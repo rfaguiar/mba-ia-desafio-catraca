@@ -1,0 +1,1 @@
+Use the instructions in the AGENTS.md file for guidance on how to interact with the agents.

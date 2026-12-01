@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "skills": {
+    "agent-browser": {
+      "source": "vercel-labs/agent-browser",
+      "commit": "f70fe8d918b364ad735d5535c853893d15d32cdb",
+      "sourceType": "github",
+      "skillPath": "skills/agent-browser/SKILL.md",
+      "computedHash": "a0dfac7503f69bcf529b2660fc79964064c4f179eb65695904ddc45fc0d99d20"
+    },
+    "docker-containerization": {
+      "source": "ailabs-393/ai-labs-claude-skills",
+      "commit": "1a12bc7aadcc7b211f77a7455db454b77a71f827",
+      "sourceType": "github",
+      "skillPath": "packages/skills/docker-containerization/SKILL.md",
+      "computedHash": "ace9cfb38a86636b16a3d8da0c04a3a30b6a92b678a28f0b8c7477a237911651"
+    }
+  }
+}
