@@ -10,9 +10,6 @@
     "apps/web"
   ],
   "scripts": {
-    "up": "node scripts/harness.mjs up",
-    "down": "node scripts/harness.mjs down",
-    "gates": "node scripts/gates.mjs",
     "test:workspace": "node --test tests/unit/workspace.test.mjs"
   }
 }

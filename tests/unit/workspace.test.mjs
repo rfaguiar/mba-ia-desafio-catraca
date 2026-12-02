@@ -16,8 +16,8 @@ test('root manifest defines a reproducible npm workspace', async () => {
   assert.equal(manifest.engines.node, '24.20.0');
   assert.deepEqual(manifest.workspaces, ['apps/backend', 'apps/web']);
   assert.deepEqual(
-    Object.keys(manifest.scripts).filter((script) => ['up', 'down', 'gates'].includes(script)),
-    ['up', 'down', 'gates'],
+    manifest.scripts,
+    { 'test:workspace': 'node --test tests/unit/workspace.test.mjs' },
   );
 });
 

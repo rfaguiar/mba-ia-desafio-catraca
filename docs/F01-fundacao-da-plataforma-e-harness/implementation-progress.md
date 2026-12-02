@@ -6,7 +6,7 @@ revisão Standards/Spec antes do início do slice seguinte.
 | Step | Slice | Commit / assunto | Gates e evidências | Critérios / itens | Revisão | Desvios |
 |---:|---|---|---|---|---|---|
 | 1 | Diário de implementação | `docs(F01): iniciar diário auditável da fundação` | Markdown validado; `git diff --check` | Governança de todos os critérios F01 | correção auditável aplicada | Nenhum |
-| 2 | Workspace raiz | `feat(F01): estabelecer workspace npm reproduzível` | Red/green do contrato do workspace; lockfile e workspaces validados | CLI-LIFECYCLE-01, CLI-PREREQUISITES-01 | pendente | Node fixado em 24.20.0 para reproduzir o runtime local ativo |
+| 2 | Workspace raiz | `feat(F01): estabelecer workspace npm reproduzível` | Red/green do contrato do workspace; lockfile e workspaces validados | CLI-LIFECYCLE-01, CLI-PREREQUISITES-01 | correção auditável aplicada | Node fixado em 24.20.0; comandos `up/down/gates` serão publicados apenas nos slices executáveis correspondentes |
 
 ## Estado da execução
 
