@@ -2,6 +2,59 @@ import js from '@eslint/js';
 import tseslint from '@typescript-eslint/eslint-plugin';
 import tsParser from '@typescript-eslint/parser';
 
+const processRestrictions = [
+  {
+    selector: "MemberExpression[object.name='process']",
+    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+  },
+  {
+    selector: "MemberExpression[property.name='process'][object.name='global']",
+    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+  },
+  {
+    selector: "MemberExpression[property.name='process'][object.name='globalThis']",
+    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+  },
+  {
+    selector:
+      "MemberExpression[computed=true][property.value='process'][object.name='global']",
+    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+  },
+  {
+    selector:
+      "MemberExpression[computed=true][property.value='process'][object.name='globalThis']",
+    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+  },
+  {
+    selector: "VariableDeclarator[init.type='Identifier'][init.name='process']",
+    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+  },
+  {
+    selector: "AssignmentExpression[right.type='Identifier'][right.name='process']",
+    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+  },
+  {
+    selector: "CallExpression[callee.name='process']",
+    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+  },
+  {
+    selector: "CallExpression[arguments.0.name='process']",
+    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+  },
+  {
+    selector: "CallExpression[arguments.1.name='process']",
+    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+  },
+  {
+    selector: "CallExpression[arguments.2.name='process']",
+    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+  },
+  {
+    selector: "ReturnStatement > Identifier[name='process']",
+    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+  },
+];
+
 export default [
   {
     ignores: [
@@ -60,18 +113,7 @@ export default [
       ],
       'no-restricted-syntax': [
         'error',
-        {
-          selector: "MemberExpression[object.name='process']",
-          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-        },
-        {
-          selector: "VariableDeclarator[init.type='Identifier'][init.name='process']",
-          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-        },
-        {
-          selector: "AssignmentExpression[right.type='Identifier'][right.name='process']",
-          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-        },
+        ...processRestrictions,
       ],
     },
   },
@@ -80,18 +122,7 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
-        {
-          selector: "MemberExpression[object.name='process']",
-          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-        },
-        {
-          selector: "VariableDeclarator[init.type='Identifier'][init.name='process']",
-          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-        },
-        {
-          selector: "AssignmentExpression[right.type='Identifier'][right.name='process']",
-          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-        },
+        ...processRestrictions,
         {
           selector: 'MethodDefinition[kind="set"]',
           message: 'Domain mutation uses domain-named methods, not setters.',
@@ -104,18 +135,7 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
-        {
-          selector: "MemberExpression[object.name='process']",
-          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-        },
-        {
-          selector: "VariableDeclarator[init.type='Identifier'][init.name='process']",
-          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-        },
-        {
-          selector: "AssignmentExpression[right.type='Identifier'][right.name='process']",
-          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-        },
+        ...processRestrictions,
         {
           selector: 'TryStatement',
           message: 'Handlers delegate errors to the central HTTP error handler.',

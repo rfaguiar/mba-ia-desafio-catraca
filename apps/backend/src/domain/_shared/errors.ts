@@ -12,12 +12,12 @@ export abstract class AppError extends Error {
 
 export abstract class DomainError extends AppError {}
 
-export abstract class NotFoundError extends AppError {}
+export abstract class NotFoundError extends DomainError {}
 
-export abstract class ConflictError extends AppError {}
+export abstract class ConflictError extends DomainError {}
 
 export class UnauthenticatedError extends AppError {
-  readonly code = 'UNAUTHENTICATED';
+  readonly code = 'unauthenticated';
   readonly status = 401;
 
   constructor(message = 'Authentication required') {
@@ -26,7 +26,7 @@ export class UnauthenticatedError extends AppError {
 }
 
 export class ForbiddenError extends AppError {
-  readonly code = 'FORBIDDEN';
+  readonly code = 'forbidden';
   readonly status = 403;
 
   constructor(message = 'Forbidden') {
@@ -35,10 +35,19 @@ export class ForbiddenError extends AppError {
 }
 
 export class InvalidIdError extends DomainError {
-  readonly code = 'INVALID_ID';
+  readonly code = 'invalid_id';
   readonly status = 422;
 
   constructor(value: string) {
     super(`Invalid id: "${value}"`);
+  }
+}
+
+export class InternalAppError extends AppError {
+  readonly code = 'internal_error';
+  readonly status = 500;
+
+  constructor(message = 'Internal application error') {
+    super(message);
   }
 }

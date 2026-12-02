@@ -4,6 +4,7 @@ import {
   ConflictError,
   ForbiddenError,
   InvalidIdError,
+  InternalAppError,
   NotFoundError,
   UnauthenticatedError,
 } from './errors.js';
@@ -25,15 +26,16 @@ describe('application errors', () => {
     expect(invalidId).toBeInstanceOf(DomainError);
     expect(invalidId).toMatchObject({
       name: 'InvalidIdError',
-      code: 'INVALID_ID',
+      code: 'invalid_id',
       status: 422,
     });
     expect(new UnauthenticatedError()).toMatchObject({
-      code: 'UNAUTHENTICATED',
+      code: 'unauthenticated',
       status: 401,
     });
-    expect(new ForbiddenError()).toMatchObject({ code: 'FORBIDDEN', status: 403 });
-    expect(new ExampleNotFoundError('missing')).toMatchObject({ status: 404 });
-    expect(new ExampleConflictError('busy')).toMatchObject({ status: 409 });
+    expect(new ForbiddenError()).toMatchObject({ code: 'forbidden', status: 403 });
+    expect(new InternalAppError()).toMatchObject({ code: 'internal_error', status: 500 });
+    expect(new ExampleNotFoundError('missing')).toBeInstanceOf(DomainError);
+    expect(new ExampleConflictError('busy')).toBeInstanceOf(DomainError);
   });
 });

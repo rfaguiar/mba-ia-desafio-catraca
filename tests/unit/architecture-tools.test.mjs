@@ -102,6 +102,29 @@ test('lint gate rejects direct process calls in inner layers', () => {
   assert.match(`${result.stdout}\n${result.stderr}`, /centralized in config\/env\.ts/);
 });
 
+test('lint gate rejects global and argument process escapes', () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      eslint,
+      '--stdin',
+      '--stdin-filename',
+      'apps/backend/src/domain/process-escape.ts',
+    ],
+    {
+      cwd: repositoryRoot,
+      encoding: 'utf8',
+      input:
+        'declare function consume(value: unknown): unknown;\n' +
+        'export const runtime = globalThis.process;\n' +
+        'export const passed = consume(process);\n',
+    },
+  );
+
+  assert.notEqual(result.status, 0);
+  assert.match(`${result.stdout}\n${result.stderr}`, /centralized in config\/env\.ts/);
+});
+
 test('cycle gate rejects a circular TypeScript dependency', async () => {
   const fixtureRoot = await createFixture();
 
