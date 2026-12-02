@@ -7,12 +7,13 @@ revisão Standards/Spec antes do início do slice seguinte.
 |---:|---|---|---|---|---|---|
 | 1 | Diário de implementação | `docs(F01): iniciar diário auditável da fundação` | Markdown validado; `git diff --check` | Governança de todos os critérios F01 | correção auditável aplicada | Nenhum |
 | 2 | Workspace raiz | `feat(F01): estabelecer workspace npm reproduzível` | Red/green do contrato do workspace; lockfile e workspaces validados | CLI-LIFECYCLE-01, CLI-PREREQUISITES-01 | correção auditável aplicada | Node fixado em 24.20.0; comandos `up/down/gates` serão publicados apenas nos slices executáveis correspondentes |
+| 3 | Qualidade compartilhada | `build(F01): instalar gates compartilhados e testes` | 5 testes unitários, 1 teste Playwright, lint, typecheck, build e `npm audit` verdes | CLI-GATES-01 | pendente | ESLint, TypeScript, Vitest e Playwright fixados em releases sem vulnerabilidades conhecidas |
 
 ## Estado da execução
 
 - Status: implementação em andamento.
 - Branch: `feature/F01-fundacao-da-plataforma-e-harness`.
-- Próximo slice: qualidade compartilhada.
+- Próximo slice: inspeções de arquitetura.
 - Avaliação canônica: não executada; reservada a contexto separado.
 
 ## Correções de revisão

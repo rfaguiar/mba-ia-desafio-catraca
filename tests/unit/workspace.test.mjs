@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import test from 'node:test';
+import { test } from 'vitest';
 
 const root = new URL('../../', import.meta.url);
 
@@ -15,10 +15,7 @@ test('root manifest defines a reproducible npm workspace', async () => {
   assert.equal(manifest.private, true);
   assert.equal(manifest.engines.node, '24.20.0');
   assert.deepEqual(manifest.workspaces, ['apps/backend', 'apps/web']);
-  assert.deepEqual(
-    manifest.scripts,
-    { 'test:workspace': 'node --test tests/unit/workspace.test.mjs' },
-  );
+  assert.equal(manifest.scripts['test:workspace'], 'vitest run tests/unit/workspace.test.mjs');
 });
 
 test('workspace manifests have stable package names', async () => {

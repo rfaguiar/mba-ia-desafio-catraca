@@ -1,0 +1,1 @@
+declare const CATRACA_BACKEND_QUALITY_CONFIG: true;
