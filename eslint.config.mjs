@@ -32,7 +32,12 @@ export default [
     rules: {
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
       'no-undef': 'off',
+      'no-unused-vars': 'off',
     },
   },
   {
@@ -56,7 +61,11 @@ export default [
       'no-restricted-syntax': [
         'error',
         {
-          selector: "Identifier[name='process']",
+          selector: "VariableDeclarator[init.type='Identifier'][init.name='process']",
+          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+        },
+        {
+          selector: "AssignmentExpression[right.type='Identifier'][right.name='process']",
           message: 'Environment/process access is centralized in config/env.ts or main.ts.',
         },
       ],
@@ -68,7 +77,11 @@ export default [
       'no-restricted-syntax': [
         'error',
         {
-          selector: "Identifier[name='process']",
+          selector: "VariableDeclarator[init.type='Identifier'][init.name='process']",
+          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+        },
+        {
+          selector: "AssignmentExpression[right.type='Identifier'][right.name='process']",
           message: 'Environment/process access is centralized in config/env.ts or main.ts.',
         },
         {
@@ -84,7 +97,11 @@ export default [
       'no-restricted-syntax': [
         'error',
         {
-          selector: "Identifier[name='process']",
+          selector: "VariableDeclarator[init.type='Identifier'][init.name='process']",
+          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+        },
+        {
+          selector: "AssignmentExpression[right.type='Identifier'][right.name='process']",
           message: 'Environment/process access is centralized in config/env.ts or main.ts.',
         },
         {

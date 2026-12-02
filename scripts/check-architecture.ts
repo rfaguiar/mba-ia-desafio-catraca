@@ -39,6 +39,7 @@ const sharedDirectory = join(sourceRoot, 'domain', '_shared');
 if (existsSync(sharedDirectory)) {
   const allowed = new Set(['id.vo.ts', 'errors.ts', 'unit-of-work.ts', 'pagination.ts']);
   for (const file of allFiles.filter((file) => dirname(file) === sharedDirectory)) {
+    if (file.endsWith('.spec.ts')) continue;
     if (!allowed.has(basename(file))) {
       report(file, 'shared-whitelist', 'domain/_shared only accepts the canonical shared contracts.');
     }

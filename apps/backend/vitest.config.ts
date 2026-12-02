@@ -3,4 +3,4 @@ import { createVitestConfig } from '../../vitest.shared.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
-export default createVitestConfig(root, ['tests/**/*.spec.ts']);
+export default createVitestConfig(root, ['src/**/*.spec.ts', 'tests/**/*.spec.ts']);

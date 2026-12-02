@@ -9,12 +9,13 @@ revisão Standards/Spec antes do início do slice seguinte.
 | 2 | Workspace raiz | `feat(F01): estabelecer workspace npm reproduzível` | Red/green do contrato do workspace; lockfile e workspaces validados | CLI-LIFECYCLE-01, CLI-PREREQUISITES-01 | correção auditável aplicada | Node fixado em 24.20.0; comandos `up/down/gates` serão publicados apenas nos slices executáveis correspondentes |
 | 3 | Qualidade compartilhada | `build(F01): instalar gates compartilhados e testes` | `npm ci`, 5 testes raiz + 1 teste por workspace, 1 teste Playwright, lint, typecheck, builds idempotentes e audit verdes | CLI-GATES-01 | correção auditável aplicada | ESLint, TypeScript, Vitest e Playwright fixados; testes e artefatos são validados independentemente por workspace |
 | 4 | Inspeções de arquitetura | `chore(F01): integrar gates de arquitetura` | 12 testes raiz, fixtures negativas/positivas, dep-cruise, fitness function, madge, knip, lint, typecheck e builds verdes | CLI-ARCHITECTURE-01 | correção auditável aplicada | Gates exercitam violações reais; allowlist externa do domínio e nomes F01 estão cobertos |
+| 5 | Estrutura Clean Architecture | `feat(F01): estruturar domínio e portas da fundação` | 3 testes de domínio, 10 módulos/8 arquivos de produção analisados, arquitetura/lint/typecheck/build verdes | CLI-ARCHITECTURE-01 | pendente | Incluído no commit corretivo para remover o estado vacuoso do gate anterior |
 
 ## Estado da execução
 
 - Status: implementação em andamento.
 - Branch: `feature/F01-fundacao-da-plataforma-e-harness`.
-- Próximo slice: estrutura Clean Architecture.
+- Próximo slice: servidor Fastify.
 - Avaliação canônica: não executada; reservada a contexto separado.
 
 ## Correções de revisão
