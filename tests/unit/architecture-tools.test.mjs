@@ -103,26 +103,28 @@ test('lint gate rejects direct process calls in inner layers', () => {
 });
 
 test('lint gate rejects global and argument process escapes', () => {
-  const result = spawnSync(
-    process.execPath,
-    [
-      eslint,
-      '--stdin',
-      '--stdin-filename',
-      'apps/backend/src/domain/process-escape.ts',
-    ],
-    {
-      cwd: repositoryRoot,
-      encoding: 'utf8',
-      input:
-        'declare function consume(value: unknown): unknown;\n' +
-        'export const runtime = globalThis.process;\n' +
-        'export const passed = consume(process);\n',
-    },
-  );
+  const cases = [
+    'export const runtime = globalThis.process;',
+    'declare function consume(...values: unknown[]): unknown;\nexport const passed = consume(1, 2, 3, process);',
+    'export const values = [process];',
+    'export const value = { process };',
+  ];
 
-  assert.notEqual(result.status, 0);
-  assert.match(`${result.stdout}\n${result.stderr}`, /centralized in config\/env\.ts/);
+  for (const input of cases) {
+    const result = spawnSync(
+      process.execPath,
+      [
+        eslint,
+        '--stdin',
+        '--stdin-filename',
+        'apps/backend/src/domain/process-escape.ts',
+      ],
+      { cwd: repositoryRoot, encoding: 'utf8', input },
+    );
+
+    assert.notEqual(result.status, 0, input);
+    assert.match(`${result.stdout}\n${result.stderr}`, /centralized in config\/env\.ts/);
+  }
 });
 
 test('cycle gate rejects a circular TypeScript dependency', async () => {

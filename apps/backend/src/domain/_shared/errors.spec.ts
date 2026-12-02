@@ -35,7 +35,11 @@ describe('application errors', () => {
     });
     expect(new ForbiddenError()).toMatchObject({ code: 'forbidden', status: 403 });
     expect(new InternalAppError()).toMatchObject({ code: 'internal_error', status: 500 });
-    expect(new ExampleNotFoundError('missing')).toBeInstanceOf(DomainError);
-    expect(new ExampleConflictError('busy')).toBeInstanceOf(DomainError);
+    const notFound = new ExampleNotFoundError('missing');
+    const conflict = new ExampleConflictError('busy');
+    expect(notFound).toBeInstanceOf(DomainError);
+    expect(notFound).toMatchObject({ code: 'EXAMPLE_NOT_FOUND', status: 404 });
+    expect(conflict).toBeInstanceOf(DomainError);
+    expect(conflict).toMatchObject({ code: 'EXAMPLE_CONFLICT', status: 409 });
   });
 });

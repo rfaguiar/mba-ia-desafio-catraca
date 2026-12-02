@@ -2,58 +2,64 @@ import js from '@eslint/js';
 import tseslint from '@typescript-eslint/eslint-plugin';
 import tsParser from '@typescript-eslint/parser';
 
-const processRestrictions = [
-  {
-    selector: "MemberExpression[object.name='process']",
-    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+const processAccessPlugin = {
+  rules: {
+    'no-process-access': {
+      meta: {
+        type: 'problem',
+        docs: {
+          description: 'Restricts process access to the composition/configuration boundary.',
+        },
+        schema: [],
+      },
+      create(context) {
+        return {
+          Identifier(node) {
+            if (node.name !== 'process') return;
+
+            const parent = node.parent;
+            if (
+              parent.type === 'MemberExpression' &&
+              parent.property === node &&
+              !(
+                parent.object.type === 'Identifier' &&
+                ['global', 'globalThis'].includes(parent.object.name)
+              )
+            ) {
+              return;
+            }
+            if (
+              (parent.type === 'MethodDefinition' ||
+                parent.type === 'PropertyDefinition' ||
+                parent.type === 'TSMethodSignature') &&
+              parent.key === node
+            ) {
+              return;
+            }
+            if (
+              parent.type === 'Property' &&
+              parent.key === node &&
+              !parent.shorthand
+            ) {
+              return;
+            }
+            if (
+              (parent.type === 'VariableDeclarator' && parent.id === node) ||
+              ['FunctionDeclaration', 'FunctionExpression'].includes(parent.type)
+            ) {
+              return;
+            }
+
+            context.report({
+              node,
+              message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+            });
+          },
+        };
+      },
+    },
   },
-  {
-    selector: "MemberExpression[property.name='process'][object.name='global']",
-    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-  },
-  {
-    selector: "MemberExpression[property.name='process'][object.name='globalThis']",
-    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-  },
-  {
-    selector:
-      "MemberExpression[computed=true][property.value='process'][object.name='global']",
-    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-  },
-  {
-    selector:
-      "MemberExpression[computed=true][property.value='process'][object.name='globalThis']",
-    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-  },
-  {
-    selector: "VariableDeclarator[init.type='Identifier'][init.name='process']",
-    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-  },
-  {
-    selector: "AssignmentExpression[right.type='Identifier'][right.name='process']",
-    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-  },
-  {
-    selector: "CallExpression[callee.name='process']",
-    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-  },
-  {
-    selector: "CallExpression[arguments.0.name='process']",
-    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-  },
-  {
-    selector: "CallExpression[arguments.1.name='process']",
-    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-  },
-  {
-    selector: "CallExpression[arguments.2.name='process']",
-    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-  },
-  {
-    selector: "ReturnStatement > Identifier[name='process']",
-    message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-  },
-];
+};
 
 export default [
   {
@@ -102,7 +108,11 @@ export default [
   {
     files: ['apps/backend/src/**/*.ts'],
     ignores: ['apps/backend/src/config/env.ts', 'apps/backend/src/main.ts'],
+    plugins: {
+      catraca: processAccessPlugin,
+    },
     rules: {
+      'catraca/no-process-access': 'error',
       'no-restricted-properties': [
         'error',
         {
@@ -111,10 +121,6 @@ export default [
           message: 'Read process.env only in src/config/env.ts.',
         },
       ],
-      'no-restricted-syntax': [
-        'error',
-        ...processRestrictions,
-      ],
     },
   },
   {
@@ -122,7 +128,6 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
-        ...processRestrictions,
         {
           selector: 'MethodDefinition[kind="set"]',
           message: 'Domain mutation uses domain-named methods, not setters.',
@@ -135,7 +140,6 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
-        ...processRestrictions,
         {
           selector: 'TryStatement',
           message: 'Handlers delegate errors to the central HTTP error handler.',
