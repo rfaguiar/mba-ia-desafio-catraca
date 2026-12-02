@@ -82,6 +82,26 @@ test('lint gate rejects aliased process access in inner layers', () => {
   assert.match(`${result.stdout}\n${result.stderr}`, /centralized in config\/env\.ts/);
 });
 
+test('lint gate rejects direct process calls in inner layers', () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      eslint,
+      '--stdin',
+      '--stdin-filename',
+      'apps/backend/src/domain/process-call.ts',
+    ],
+    {
+      cwd: repositoryRoot,
+      encoding: 'utf8',
+      input: 'export const currentDirectory = process.cwd();\n',
+    },
+  );
+
+  assert.notEqual(result.status, 0);
+  assert.match(`${result.stdout}\n${result.stderr}`, /centralized in config\/env\.ts/);
+});
+
 test('cycle gate rejects a circular TypeScript dependency', async () => {
   const fixtureRoot = await createFixture();
 

@@ -61,6 +61,10 @@ export default [
       'no-restricted-syntax': [
         'error',
         {
+          selector: "MemberExpression[object.name='process']",
+          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+        },
+        {
           selector: "VariableDeclarator[init.type='Identifier'][init.name='process']",
           message: 'Environment/process access is centralized in config/env.ts or main.ts.',
         },
@@ -76,6 +80,10 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
+        {
+          selector: "MemberExpression[object.name='process']",
+          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+        },
         {
           selector: "VariableDeclarator[init.type='Identifier'][init.name='process']",
           message: 'Environment/process access is centralized in config/env.ts or main.ts.',
@@ -96,6 +104,10 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
+        {
+          selector: "MemberExpression[object.name='process']",
+          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+        },
         {
           selector: "VariableDeclarator[init.type='Identifier'][init.name='process']",
           message: 'Environment/process access is centralized in config/env.ts or main.ts.',

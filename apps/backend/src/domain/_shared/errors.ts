@@ -1,31 +1,44 @@
 export abstract class AppError extends Error {
   abstract readonly code: string;
   abstract readonly status: number;
-}
+  readonly details?: unknown;
 
-export class NotFoundError extends AppError {
-  readonly code = 'not_found';
-  readonly status = 404;
-
-  constructor() {
-    super('Resource not found');
+  constructor(message: string, details?: unknown) {
+    super(message);
+    this.name = this.constructor.name;
+    this.details = details;
   }
 }
+
+export abstract class DomainError extends AppError {}
+
+export abstract class NotFoundError extends AppError {}
+
+export abstract class ConflictError extends AppError {}
 
 export class UnauthenticatedError extends AppError {
-  readonly code = 'unauthorized';
+  readonly code = 'UNAUTHENTICATED';
   readonly status = 401;
 
-  constructor() {
-    super('Authentication required');
+  constructor(message = 'Authentication required') {
+    super(message);
   }
 }
 
-export class InternalAppError extends AppError {
-  readonly code = 'internal_error';
-  readonly status = 500;
+export class ForbiddenError extends AppError {
+  readonly code = 'FORBIDDEN';
+  readonly status = 403;
 
-  constructor() {
-    super('Internal application error');
+  constructor(message = 'Forbidden') {
+    super(message);
+  }
+}
+
+export class InvalidIdError extends DomainError {
+  readonly code = 'INVALID_ID';
+  readonly status = 422;
+
+  constructor(value: string) {
+    super(`Invalid id: "${value}"`);
   }
 }
