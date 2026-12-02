@@ -11,7 +11,6 @@ export default [
       'coverage/**',
       'dist/**',
       'docs/**',
-      '**/*.d.ts',
       'node_modules/**',
       'playwright-report/**',
       'test-results/**',
@@ -34,6 +33,12 @@ export default [
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
       'no-undef': 'off',
+    },
+  },
+  {
+    files: ['**/*.d.ts'],
+    rules: {
+      'no-unused-vars': 'off',
     },
   },
 ];

@@ -4,6 +4,6 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["quality.d.ts", "src/**/*.ts", "tests/**/*.ts"],
+  "include": ["quality.ts", "src/**/*.ts", "tests/**/*.ts"],
   "exclude": ["dist", "node_modules"]
 }

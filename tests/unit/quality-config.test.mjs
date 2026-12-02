@@ -38,4 +38,6 @@ test('test environment documents local foundation endpoints', async () => {
   for (const key of ['WEB_BASE_URL', 'BACKEND_BASE_URL', 'DATABASE_URL', 'GATEWAY_MODE']) {
     assert.match(testEnvironment, new RegExp(`^${key}=`, 'm'));
   }
+  assert.equal(process.env['WEB_BASE_URL'], 'http://127.0.0.1:3000');
+  assert.equal(process.env['BACKEND_BASE_URL'], 'http://127.0.0.1:4000');
 });
