@@ -53,6 +53,7 @@
       "wave": 4,
       "dependencies": [
         "F01",
+        "F02",
         "F03"
       ],
       "status": "pending",
@@ -60,7 +61,7 @@
       "failure_reason": null,
       "report_path": null,
       "started_at": null,
-      "updated_at": "2026-12-01T19:53:20Z",
+      "updated_at": "2026-12-02T19:12:13Z",
       "completed_at": null
     },
     "F05": {

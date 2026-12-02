@@ -6,7 +6,7 @@ A Catraca é um MVP de venda e gestão de ingressos para eventos pequenos, como 
 
 O valor central é impedir que capacidades isoladas produzam um produto inconsistente. A lotação, os pagamentos assíncronos, o check-in, o painel financeiro e o cancelamento precisam compartilhar o mesmo estado transacional e as mesmas regras de negócio. O PostgreSQL será a fonte única de verdade; operações de compra, alteração de status e cancelamento serão atômicas e os resultados do gateway serão aplicados apenas quando a transição ainda for válida.
 
-O MVP será implementado em TypeScript sobre Node.js LTS, organizado como monorepo npm. A interface utilizará Next.js e React; o backend utilizará Fastify, Prisma, PostgreSQL e Zod; testes utilizarão Vitest e Playwright; todo o ambiente subirá com Docker Compose. O processo de entrega exige documentação por feature, contratos, avaliação independente, PRs, waves paralelas, seed reproduzível e um harness local completo.
+O MVP será implementado em TypeScript sobre Node.js LTS, organizado como monorepo npm. A interface utilizará Next.js e React e o navegador acessará um BFF same-origin do Next.js, que encaminhará as operações para Fastify sem expor o backend como segunda origem. O Fastify usará Prisma, PostgreSQL e Zod; testes utilizarão Vitest e Playwright; todo o ambiente subirá com Docker Compose. Um worker persistido no processo do backend consumirá jobs no PostgreSQL, sem exigir Redis ou serviço de fila separado. O processo de entrega exige documentação por feature, contratos, avaliação independente, PRs, waves paralelas, seed reproduzível e um harness local completo.
 
 ## 2. Problema e oportunidade
 
@@ -37,7 +37,7 @@ O MVP será implementado em TypeScript sobre Node.js LTS, organizado como monore
 
 - Uma cópia limpa do repositório deve subir com um único comando.
 - Seed, credenciais e gateway simulado devem funcionar sem configuração externa.
-- Gates precisam executar testes automatizados e passar na `main`.
+- Gates precisam executar testes automatizados e passar na `master`.
 - A rastreabilidade entre regras, features, contratos e relatórios precisa existir nos artefatos.
 
 **A API de parceiros precisa ter um contrato previsível**
@@ -106,7 +106,9 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 - Respostas do gateway recebidas entre 30 e 40 segundos não alteram ingressos cancelados.
 - Nenhum fluxo de acesso cruzado de organizador revela dados de eventos de outra conta.
 - O produto sobe a partir de um clone limpo com um comando, sem senha ou chave de gateway real.
-- Todos os gates automatizados terminam com código zero na `main`.
+- Todos os gates automatizados terminam com código zero na `master`.
+- Cada feature tem relatório imutável de avaliação independente, estado rastreável e evidência de aprovação no commit correspondente.
+- Pelo menos uma wave possui duas ou mais features implementadas em paralelo, integradas à `master` por PRs verificáveis no GitHub.
 
 ## 5. Histórias de usuário
 
@@ -183,38 +185,39 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 - Composição de containers, comandos de subir e derrubar, health checks e gateway simulado (used by F02, F03, F04, F05, F06, F07, F08).
 - Comandos de gates, testes e estrutura dos artefatos (used by every delivery feature).
 
-**Core Scope:**
+**Capabilities:**
 
 - Scaffold de monorepo npm com `apps/web` e `apps/backend`.
 - TypeScript, ESLint, typecheck, Vitest, Playwright e integração com Docker Compose.
 - PostgreSQL 16, Prisma, migrações e seed com dois organizadores e um participante.
 - Comandos únicos para subir, derrubar e rodar gates.
-- Gateway simulado no modo padrão, sem segredos reais.
-- Estrutura para PRD, specs, planos, contratos, relatórios e estado.
-
-**Full Scope additions:**
-
-- GitHub Actions que invoque os mesmos gates locais, sem se tornar uma segunda fonte de verdade.
-
-**Capabilities:**
-
+- Estrutura para PRD, specs, planos, contratos, relatórios imutáveis e estado do projeto.
+- Arquitetura do backend em `domain/`, `usecase/` e `infra/`; o composition root fica na entrada da aplicação e dependências apontam para as camadas internas.
+- O navegador consome o `apps/web` como origem única. O Next.js encaminha chamadas de aplicação ao Fastify por uma camada BFF; cookies `HttpOnly` são recebidos e repassados pelo servidor, sem exposição a JavaScript.
+- Rotas de parceiros acessam o Fastify diretamente pelo endereço da API e usam `X-Api-Key`.
+- Compra web e compra de parceiro chamam a mesma operação de reserva no domínio, sem duplicar a regra de lotação.
+- A reserva cria ingresso e job de gateway na mesma transação e serializa a disputa pela lotação no PostgreSQL.
+- O worker de gateway roda no processo do backend, lê jobs persistidos e retoma pendências após reinício; não há Redis, BullMQ ou serviço externo de fila.
+- O gateway simulado fica atrás de uma porta da aplicação, também executado localmente no modo padrão e sem chave externa.
+- Cancelamento altera o evento e os ingressos elegíveis em uma única transação PostgreSQL, sem estado intermediário utilizável.
 - Executável em máquina Linux ou macOS com Docker, Git e Node.js LTS.
 - O comando de subida constrói as imagens necessárias, aplica migrações, roda a seed e deixa web e API acessíveis.
 - O comando de derrubada encerra processos e containers iniciados pelo projeto.
 - A seed pode ser executada novamente sem duplicar contas.
 - O backend expõe health check; o web só deve ser considerado pronto quando a API estiver saudável.
 - O gateway padrão não exige chave externa e aplica os cinco comportamentos de cartão descritos em `DESAFIO.md`.
-- As automações preferem CLIs oficiais e scripts do repositório: `git`, `gh`, `docker compose`, npm/npx, Prisma, Vitest, Playwright, `curl` e `psql`.
-- Quando `psql` não estiver disponível no host, as consultas usam o binário dentro do container PostgreSQL por `docker compose exec`.
-- MCP é usado como fallback quando não houver CLI, quando o CLI não estiver autenticado ou quando uma consulta estruturada for claramente mais eficiente; a política e os comandos ficam em `docs/TOOLING.md`.
-- O workspace versiona `.mcp.json` com GitHub remoto, Playwright e DBHub. Credenciais vêm do ambiente; o DBHub usa `.dbhub.toml`, modo somente leitura e uma conta PostgreSQL de privilégios mínimos.
+- Cada relatório registra data, commit, ferramenta, modelo, veredito por item e evidência; uma correção produz relatório novo.
+- A avaliação ocorre em contexto separado da implementação e atualiza o arquivo de estado somente após produzir o relatório.
+- Um fluxo final executa as integrações na `master`, a partir de clone limpo, para detectar regressões entre features.
+- Cada PR registra uma feature isolada; a wave paralela tem branches ou worktrees simultâneos e links permanentes documentados.
 
 **Experience:**
 
-- O `README` apresenta pré-requisitos, endereços, credenciais, seed, comandos e mapa dos artefatos.
+- O `README` apresenta pré-requisitos, subir/derrubar/gates, endereços web/API, credenciais, mapa dos artefatos, decisões técnicas, regras de entrega e links dos PRs da wave paralela.
 - O `AGENTS.md` na raiz aponta para os mesmos comandos e regras.
 - O ambiente informa erro explícito quando Docker não está disponível ou um serviço não atinge o health check no prazo.
 - O comando de gates executa lint, typecheck, arquitetura, testes unitários, integração e E2E definidos pelo projeto.
+- O mapa dos artefatos permite localizar PRD, triple de cada feature, relatórios, estado, `AGENTS.md` e PRs sem instrução adicional.
 
 **Error Handling:**
 
@@ -231,7 +234,7 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 
 **Provides:**
 
-- Identidade e perfil de participante, organizador ou visitante (used by F03, F05, F07, F08).
+- Identidade e perfil de participante, organizador ou visitante (used by F03, F04, F05, F07, F08).
 - Sessão autenticada e autorização baseada em papel e propriedade do evento (used by F03, F05, F07, F08).
 
 **Capabilities:**
@@ -241,8 +244,10 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 - Senhas são armazenadas somente com hash adaptativo, nunca em texto puro.
 - Organizador não se cadastra pelo produto; suas contas são fornecidas pela seed.
 - Sessões são opacas, persistidas e transportadas em cookie `HttpOnly`.
+- O navegador fala com o BFF same-origin; o BFF encaminha a sessão ao Fastify sem copiá-la para armazenamento acessível por JavaScript.
 - Visitante não recebe dados protegidos e participante não recebe dados da área de organizador.
 - Organização de acesso usa o par papel + proprietário do recurso.
+- Requisições que alteram estado exigem uma sessão válida e validação de origem compatível com o transporte same-origin.
 
 **Experience:**
 
@@ -270,12 +275,12 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 
 - Evento com proprietário, estado, início, local, lotação e preço corrente (used by F04, F06, F07, F08).
 - Eventos publicados e não cancelados para exibição e venda (used by F04, F05, F06).
-- Snapshot do preço vigente e vínculo do ingresso ao evento (used by F04, F07).
 
 **Capabilities:**
 
 - Todo evento nasce como `draft`.
 - Nome, data/hora futura, local, lotação inteira mínima de 1 e preço maior que zero são obrigatórios.
+- O preço é representado internamente em centavos inteiros; o formulário aceita valor em reais e a API de parceiros expõe `priceCents`.
 - A data precisa continuar no futuro ao criar e editar.
 - Somente `published` e não cancelado é elegível para vitrine, API e novas compras.
 - A lotação não pode ser reduzida abaixo de pendentes + confirmados.
@@ -303,11 +308,12 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 **Consumes:**
 
 - F01: persistência transacional, worker, gateway simulado e testes.
+- F02: identidade estável do participante quando a compra se origina na vitrine.
 - F03: evento publicável, lotação, vagas ocupadas e preço vigente.
 
 **Provides:**
 
-- Ingresso único, status, preço pago, código e vínculo de canal/participante (used by F05, F06, F07, F08).
+- Ingresso único, status, preço pago, código, `checkedIn` inicialmente falso e vínculo de canal/participante (used by F05, F06, F07, F08).
 - Reserva e liberação atômica de vagas (used by F05, F06, F07, F08).
 - Estado de jobs e transições do gateway (used by F07, F08).
 
@@ -316,17 +322,21 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 - Cada compra cria exatamente um ingresso.
 - Toda compra nasce `pending`, armazena o preço vigente e ocupa uma vaga antes da resposta HTTP.
 - Compras de participantes e de parceiros usam a mesma operação de reserva e domínio.
+- Compra de participante recebe a identidade validada pelo F02 e fica vinculada à conta; compra de parceiro valida `buyerEmail`, mas não cria nem vincula uma conta de participante.
 - Número de cartão deve ter exatamente 16 dígitos antes de criar o ingresso.
+- Número completo do cartão não é persistido, devolvido pela API, escrito em logs ou incluído no ingresso.
 - O final `0001` aprova em 2–5 segundos.
 - O final `0002` recusa em 2–5 segundos.
 - O final `0003` aprova em 30–40 segundos.
 - O final `0004` recusa em 30–40 segundos.
 - Qualquer outro final recusa em 2–5 segundos.
+- O ciclo observável do ingresso usa os valores e rótulos: `pending`/pendente, `confirmed`/confirmado, `declined`/recusado, `cancelled`/cancelado e `refunded`/estornado.
 - Aprovação muda somente `pending` para `confirmed`.
 - Recusa muda somente `pending` para `declined` e libera a vaga.
-- Reserva usa transação PostgreSQL com lock ou atualização condicional que nunca permita ocupados > lotação.
-- O worker lê jobs persistidos, processa atrasos configuráveis no teste e aplica a transição de forma idempotente.
-- O modo padrão do avaliador usa os tempos fixos do desafio.
+- Reserva executa em uma transação PostgreSQL que bloqueia a linha do evento antes de contar pendentes + confirmados e inserir o ingresso; a transação nunca permite ocupados > lotação.
+- O worker lê jobs persistidos, reivindica cada job de forma segura e processa jobs independentes em paralelo, sem esperar serialmente os atrasos de gateway.
+- Os atrasos são configuráveis no teste e a transição é idempotente; o modo padrão permanece com os tempos do desafio.
+- A atualização do gateway e de cancelamento usa transição condicional do estado `pending`; uma resposta já processada ou recebida após o estado terminal não produz segundo efeito.
 
 **Experience:**
 
@@ -394,6 +404,7 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 
 - Toda rota exige `X-Api-Key`; chave ausente ou inválida responde `401` com `{"error":"unauthorized"}`.
 - `GET /api/partner/events` responde `200` com `id`, `name`, `startsAt`, `priceCents` e `availableSeats`.
+- `POST /api/partner/events/{eventId}/purchases` aceita somente o corpo JSON com `buyerEmail` e `cardNumber`.
 - `POST /api/partner/events/{eventId}/purchases` valida corpo antes do evento, e evento antes da vaga.
 - Corpo inválido responde `422` com `{"error":"invalid_request"}`.
 - Evento inexistente, rascunho ou cancelado responde `404` com `{"error":"event_not_available"}`.
@@ -402,6 +413,7 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 - `GET /api/partner/tickets/{ticketId}` responde `200` com `ticketId`, `code`, `eventId`, `status` e `checkedIn`.
 - Ingresso inexistente responde `404` com `{"error":"ticket_not_found"}`.
 - IDs são strings estáveis, documentados e opacos ao cliente.
+- Compras de parceiro não criam nem autenticam contas de participante; seu `buyerEmail` é dado da compra, não identidade de sessão.
 
 **Experience:**
 
@@ -481,8 +493,8 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 
 - Apenas evento `published` do próprio organizador pode ser cancelado.
 - Cancelamento é irreversível.
-- A marcação do evento como cancelado e a proibição de novas reservas são atômicas.
-- Em até 10 segundos, ingressos `confirmed` viram `refunded` e `pending` viram `cancelled`.
+- A marcação do evento como cancelado, o bloqueio de novas reservas e as transições dos ingressos elegíveis acontecem na mesma transação PostgreSQL.
+- Na confirmação do cancelamento, ingressos `confirmed` ficam `refunded` e ingressos `pending` ficam `cancelled`, dentro do limite de 10 segundos.
 - Ingressos `declined` ou já finalizados permanecem inalterados, salvo regra explicitamente definida.
 - Evento cancelado sai da vitrine e da API.
 - Compra após cancelamento responde como evento indisponível.
@@ -502,7 +514,7 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 - Cancelar evento rascunho: ação rejeitada.
 - Cancelar evento de outro organizador: acesso negado sem vazar dados.
 - Tentativa repetida: mantém o estado cancelado sem produzir efeitos duplicados.
-- Falha parcial de pós-processamento: job recuperável continua até concluir a transição em até 10 segundos.
+- Falha antes do commit: nenhuma alteração do evento ou dos ingressos é visível e a ação pode ser tentada novamente.
 
 ## 7. Fora de escopo
 
@@ -513,19 +525,7 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 - Mapa de assentos ou reservas de lugares específicos.
 - Cancelamento, devolução ou transferência iniciados pelo participante.
 - Atualização em tempo real por WebSocket ou server-sent events.
-- Fuso horário complexo; os fluxos do MVP usam datas com pelo menos um dia de antecedência.
-- Cupom, parcelamento, taxa de serviço, reembolso parcial e split de pagamento.
-- App mobile nativo.
-- Qualidade visual além do necessário para operar e avaliar os fluxos.
-
-### Infraestrutura e integrações
-
-- Deploy e qualquer ambiente além do local.
-- Gateway de pagamento real.
-- Envio de e-mail ou notificações.
-- Gestão de segredos para produção.
-- Alta disponibilidade, múltiplas regiões ou estratégia de disaster recovery.
-- Observabilidade distribuída de produção; logs locais mínimos são suficientes.
+- Fuso horário complexo; o fluxo usa datas com pelo menos um dia de antecedência.
 
 ## 8. Grafo de dependências
 
@@ -536,7 +536,7 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 | F01 | Fundação da plataforma e harness | 1 | Nenhuma |
 | F02 | Identidade, sessão e autorização | 1 | F01 |
 | F03 | Gestão e publicação de eventos | 1 | F01, F02 |
-| F04 | Compra, vagas e processamento do gateway | 1 | F01, F03 |
+| F04 | Compra, vagas e processamento do gateway | 1 | F01, F02, F03 |
 | F05 | Experiência do participante | 2 | F02, F03, F04 |
 | F06 | API de parceiros | 1 | F01, F03, F04 |
 | F07 | Check-in e painel operacional | 1 | F02, F03, F04 |
@@ -574,6 +574,7 @@ graph TD
   F01 --> F03[Eventos]
   F02 --> F03
   F01 --> F04[Compra]
+  F02 --> F04
   F03 --> F04
   F02 --> F05[Participante]
   F03 --> F05
@@ -597,18 +598,28 @@ graph TD
 - [ ] A subida aplica migrações, executa a seed idempotente e carrega dois organizadores e um participante.
 - [ ] Subir, derrubar e subir novamente termina sem erro, sem perder as credenciais da seed.
 - [ ] O comando de derrubada encerra todos os processos e containers iniciados e nenhuma porta exposta responde.
-- [ ] O comando de gates executa testes automatizados e termina com sucesso na `main`.
+- [ ] O comando de gates executa testes automatizados e termina com sucesso na `master`.
 - [ ] O modo padrão vende com gateway simulado e nenhuma chave real de pagamento.
+- [ ] O browser usa apenas a origem web; o BFF encaminha ao Fastify sem expor cookies de sessão ao JavaScript ou exigir CORS entre origens do produto.
+- [ ] Backend segue as fronteiras `domain`, `usecase` e `infra`, com composição na entrada da aplicação e sem dependência das camadas internas para frameworks ou banco.
 - [ ] `AGENTS.md` contém comandos, regras e mapa de artefatos; qualquer arquivo específico da ferramenta aponta para ele.
-- [ ] O `README` contém comandos, endereços, credenciais, mapa, decisões e regras de entrega.
+- [ ] O `README` contém comandos, endereços, credenciais das três contas da seed, chave de parceiro, mapa, decisões, regras de entrega e links dos PRs da wave paralela.
+- [ ] O produto final está em um único repositório público no GitHub, com a entrega na `master` e os PRs da wave paralela visíveis após o merge.
 - [ ] Docker Compose, GitHub e Node.js LTS são suficientes além do sistema Linux ou macOS.
-- [ ] `docs/TOOLING.md` documenta a ordem CLI primeiro, container e MCP de fallback para Git, GitHub, Docker, PostgreSQL, Prisma, testes e navegador.
-- [ ] `.mcp.json` configura somente GitHub, Playwright e DBHub como fallbacks, sem tokens ou DSNs literais; `.dbhub.toml` mantém consultas somente leitura.
+- [ ] Cada feature possui `spec.md`, `plan.md` e `contract.md`, e todo critério próprio ou cross-feature atribuído tem item correspondente no contrato.
+- [ ] Cada feature possui avaliação feita em contexto separado do implementador; o relatório registra data, commit, ferramenta, modelo, item a item e evidência.
+- [ ] Um relatório de avaliação é imutável: aparece em um único commit e cada nova avaliação gera outro arquivo.
+- [ ] O relatório mais recente de cada feature aprova todos os itens do seu contrato.
+- [ ] O arquivo de estado lista as oito features, seu status e o caminho existente do relatório mais recente.
+- [ ] Pelo menos uma wave com duas ou mais features tem PRs distintos e mergeados; o primeiro commit de cada PR é anterior ao último commit dos outros PRs.
+- [ ] Após o último merge, o fluxo integrado de avaliação passa na `master` a partir de clone limpo.
 
 ### F02. Identidade, sessão e autorização
 
 - [ ] Participante cria conta com nome, e-mail válido e senha e passa a ter uma sessão válida.
+- [ ] Logout invalida a sessão corrente.
 - [ ] Senhas são armazenadas por hash e não aparecem em banco, logs, API ou HTML.
+- [ ] Cookie de sessão é `HttpOnly` e o BFF encaminha a sessão sem disponibilizá-la ao código JavaScript do browser.
 - [ ] Conta de organizador vem da seed, enquanto visitante e participante não acessam a área de organizador.
 - [ ] Organizadores acessam somente eventos próprios na listagem e por URL direta (**R13**).
 - [ ] Nenhum dado de evento alheio, exceto o ID presente na própria URL, é exibido após acesso não autorizado (**R13**).
@@ -632,6 +643,7 @@ graph TD
 - [ ] `0003` confirma em 30–40 segundos e `0004` recusa em 30–40 segundos (**R08**).
 - [ ] Qualquer outro final recusa em 2–5 segundos (**R08**).
 - [ ] Cartão sem 16 dígitos é rejeitado antes da criação do ingresso.
+- [ ] O número completo do cartão não aparece em banco, ingressos, respostas, relatórios ou logs.
 - [ ] Aprovação e recusa do gateway são idempotentes e a recusa libera a vaga.
 - [ ] Cada ingresso recebe código único e registra o preço pago no momento da compra (**R09, R03**).
 
@@ -647,6 +659,7 @@ graph TD
 
 - [ ] `GET /api/partner/events` retorna somente publicados e não cancelados, com `availableSeats` correto (**R02, R05**).
 - [ ] `POST /api/partner/events/{eventId}/purchases` retorna `202`, `ticketId`, `code` e `pending` quando aceita (**R06**).
+- [ ] A compra de parceiro exige `buyerEmail` e `cardNumber`, não cria conta de participante e não vincula o ingresso a uma sessão.
 - [ ] Corpo inválido produz `422` e `invalid_request` antes das verificações de evento e vaga.
 - [ ] Evento inexistente, rascunho ou cancelado produz `404` e `event_not_available`.
 - [ ] Falta de vaga produz `409` e `sold_out` (**R07**).
@@ -673,19 +686,32 @@ graph TD
 - [ ] Evento cancelado não pode ser editado, publicado novamente ou vendido (**R11**).
 - [ ] Confirmados viram `refunded` e pendentes viram `cancelled` em até 10 segundos (**R11**).
 - [ ] Resposta do gateway que chega depois do cancelamento não altera ingressos `refunded` ou `cancelled` (**R11**).
+- [ ] O evento e os ingressos elegíveis mudam atomicamente; uma falha antes do commit não deixa cancelamento parcial visível.
 - [ ] Evento cancelado tem zero vagas disponíveis e receita zero (**R05, R12**).
 - [ ] Check-in de ingresso de evento cancelado respeita a prioridade e exibe **Evento cancelado** (**R10**).
 
 ### Integração entre features
 
-- [ ] O schema, os containers e a seed de F01 permitem login em F02, criação de eventos em F03 e compras em F04 sem configuração adicional.
-- [ ] A sessão e a propriedade de F02 são aplicadas por F03 antes de exibir ou alterar eventos.
-- [ ] A publicação, lotação e preço de F03 chegam à operação de reserva de F04 sem divergência.
-- [ ] O ingresso criado por F04 aparece em F05 somente para o participante que o comprou na vitrine.
-- [ ] A API de F06 chama o mesmo serviço de reserva e estado de F04 que a vitrine.
+- [ ] O ambiente, o schema e a seed de F01 permitem o cadastro, login e logout de participante de F02 sem configuração adicional.
+- [ ] Migrações e composition root de F01 suportam a persistência e as rotas de eventos de F03.
+- [ ] Persistência transacional, worker e gateway de F01 executam a reserva e as transições de F04.
+- [ ] Rotas Fastify, configuração segura e health check de F01 são usados pelas três rotas de parceiros de F06.
+- [ ] A sessão e a propriedade entregues por F02 são aplicadas por F03 antes de listar, exibir, alterar ou publicar eventos.
+- [ ] A identidade de participante fornecida por F02 chega à operação de reserva de F04 e vincula somente compras da vitrine à conta.
+- [ ] A sessão de F02 protege compra, listagem de ingressos e posse dos dados exibidos por F05.
+- [ ] A sessão e o papel de organizador de F02 protegem o check-in e o painel de F07.
+- [ ] A sessão e a propriedade de F02 são verificadas antes do cancelamento de F08.
+- [ ] A publicação, a lotação e o preço corrente de F03 chegam à operação de reserva de F04 sem divergência.
+- [ ] Somente eventos publicados e não cancelados de F03 são compráveis e navegáveis em F05.
+- [ ] O catálogo de F06 retorna o estado publicável e as vagas calculadas por F03.
+- [ ] F07 executa check-in somente para o evento de F03 indicado na URL própria de gestão.
+- [ ] O estado de evento entregue por F03 é alterado terminalmente por F08 e rejeita publicação, edição e venda posteriores.
+- [ ] Ingresso, status, código e vínculo de participante de F04 aparecem em F05 somente para o participante proprietário.
+- [ ] F06 chama a mesma operação de reserva e consulta os mesmos estados de ingresso de F04 usados pela vitrine.
+- [ ] Código, status, `checkedIn`, vagas e preço pago de F04 alimentam o check-in e o painel de F07.
+- [ ] Pendentes e confirmados, jobs e vagas de F04 são transicionados por F08 sem efeitos duplicados.
 - [ ] Um ingresso criado pela API de F06 aparece no check-in e no painel de F07 e participa do cancelamento de F08.
-- [ ] O código, o status e a propriedade fornecidos por F04/F02 são usados na mesma ordem pelo check-in de F07.
-- [ ] O cancelamento de F08 impede novas reservas em F04, remove o evento de F03/F06 e altera contadores em F07.
-- [ ] Uma mudança tardia de F04 é rejeitada por F08 após o cancelamento, mantendo o estado terminal.
+- [ ] O cancelamento de F08 impede novas reservas em F04, retira o evento de F03/F05/F06 e altera os contadores de F07.
+- [ ] Uma resposta tardia de F04 não altera ingressos terminais `cancelled` ou `refunded` produzidos por F08.
 - [ ] Para compras em preços diferentes, F04 preserva o preço histórico que F07 soma no painel.
 

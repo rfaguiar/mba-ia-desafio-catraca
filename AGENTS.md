@@ -1,0 +1,47 @@
+# AGENTS.md
+
+Este arquivo é o índice curto para agentes. Leia somente os guias acionados pela tarefa; não carregue toda a pasta `docs/agent-guides/` por padrão.
+
+## Fontes de verdade
+
+Antes de implementar:
+
+1. `docs/PRD.md`;
+2. `docs/F<ID>-<nome>/spec.md`;
+3. `docs/F<ID>-<nome>/plan.md`;
+4. `docs/F<ID>-<nome>/contract.md`;
+
+Precedência funcional: prompt explícito do usuário → contrato → spec → plan → este índice → guias especializados. `docs/prd_progress.json` é o estado de ciclo de vida; `implementation-progress.md` é o diário auditável.
+
+## Carregamento preguiçoso
+
+Leia o guia somente quando houver correspondência:
+
+| Situação | Guia obrigatório |
+|---|---|
+| Implementar ou alterar código, modelar domínio, testar, compilar ou executar | [implementation.md](docs/agent-guides/implementation.md) |
+| Criar/revisar commit, branch, PR, worktree, avaliação ou merge | [git-review-evaluation.md](docs/agent-guides/git-review-evaluation.md) |
+| Executar features em paralelo, abrir wave ou coordenar subagentes | [parallelism.md](docs/agent-guides/parallelism.md) |
+| Trabalho limitado a documentação, sem código ou Git | Não carregue os guias; siga as fontes de verdade e valide o Markdown |
+
+## Regras sempre ativas
+
+- Use TDD, DDD tático e Clean Architecture via `clean-arch`.
+- Não implemente sem `spec.md`, `plan.md` e `contract.md`.
+- Todo commit deve estar verde, auditável e revisável.
+- Limite cada commit a 500 linhas de código produtivo, excluindo testes, docs, migrations geradas e artefatos gerados.
+- O boundary de commit é cada step executável do `plan.md`.
+- Após **cada commit**, acione `code-review` em contexto novo com `HEAD^...HEAD`; aguarde e corrija em commit adicional até zero pendências Standards e Spec.
+- Execute `code-simplifier` no escopo recém-modificado antes do commit.
+- O `evaluator` final deve ser outro contexto, jamais o implementador.
+- Não avance um slice com revisão pendente.
+- Não faça commit direto em `master`; use `feature/*`, `fix/*` ou `merge/*` e integre por PR.
+- Não use `--no-verify`, amend para ocultar correção, squash da wave, mock em produção ou segredo.
+- Paralelize quando o grafo permitir e as features forem independentes; Foundation e dependências são sempre seriadas.
+- Atualize `docs/prd_progress.json` e o `implementation-progress.md` da feature em cada slice.
+
+## Skills
+
+Acione skills conforme o papel, sem carregá-las antecipadamente: `tdd`, `clean-arch`, `code-simplifier`, `code-review`, `git-workflow-and-versioning`, `implement-feature`, `implement-and-evaluate`, `implement-and-evaluate-tmux`, `evaluator` e a skill específica da tecnologia.
+
+Se um guia não cobrir uma situação, pare e reporte a lacuna em vez de inventar uma regra conflitante.
