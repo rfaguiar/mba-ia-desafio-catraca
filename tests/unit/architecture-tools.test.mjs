@@ -116,6 +116,10 @@ test('lint gate rejects global and argument process escapes', () => {
     'const { ...globals } = globalThis;\nexport const runtime = globals.process;',
     'const globals = globalThis;\nexport const runtime = Reflect.get(globals, "process");',
     'const holder = {};\nholder.global = globalThis;\nexport const runtime = holder.global.process;',
+    'export const getGlobal = () => globalThis;',
+    'export const getProcess = () => process;',
+    'export const runtime = Reflect.get(globalThis, "process");',
+    'declare const key: string;\nexport const runtime = Reflect.get(globalThis, key);',
     'declare function consume(...values: unknown[]): unknown;\nexport const passed = consume(1, 2, 3, process);',
     'export const values = [process];',
     'export const value = { process };',
@@ -136,7 +140,7 @@ test('lint gate rejects global and argument process escapes', () => {
     assert.notEqual(result.status, 0, input);
     assert.match(`${result.stdout}\n${result.stderr}`, /centralized in config\/env\.ts/);
   }
-}, 25_000);
+}, 40_000);
 
 test('lint gate allows unrelated global access and local global names', () => {
   const cases = [
@@ -144,6 +148,8 @@ test('lint gate allows unrelated global access and local global names', () => {
     'const global = { value: 42 };\nexport const value = global.value;',
     'const globals = globalThis;\nexport const random = globals.crypto.randomUUID();',
     'const globals = globalThis;\nexport const random = globals.crypto.randomUUID();\nfunction read(globals: { process: string }) { return globals.process; }\nexport { read };',
+    'export const crypto = Reflect.get(globalThis, "crypto");',
+    'const globals = globalThis;\nexport const crypto = Reflect.get(globals, "crypto");',
   ];
 
   for (const input of cases) {

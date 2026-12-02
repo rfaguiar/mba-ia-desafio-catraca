@@ -104,6 +104,34 @@ const processAccessPlugin = {
           return undefined;
         }
 
+        function staticStringValue(node) {
+          if (node?.type === 'Literal' && typeof node.value === 'string') {
+            return node.value;
+          }
+          if (node?.type === 'TemplateLiteral' && node.expressions.length === 0) {
+            return node.quasis[0]?.value.cooked;
+          }
+          return undefined;
+        }
+
+        function isSafeReflectiveRead(node) {
+          const call = node.parent;
+          if (
+            call.type !== 'CallExpression' ||
+            call.arguments[0] !== node ||
+            call.callee.type !== 'MemberExpression' ||
+            call.callee.object.type !== 'Identifier' ||
+            call.callee.object.name !== 'Reflect' ||
+            call.callee.property.type !== 'Identifier' ||
+            !['get', 'has'].includes(call.callee.property.name)
+          ) {
+            return false;
+          }
+
+          const property = staticStringValue(call.arguments[1]);
+          return property !== undefined && property !== 'process';
+        }
+
         function inspectObjectPattern(pattern) {
           for (const property of pattern.properties) {
             if (property.type === 'RestElement') {
@@ -156,6 +184,7 @@ const processAccessPlugin = {
             ) {
               return;
             }
+            if (isSafeReflectiveRead(node)) return;
             if (
               parent.type === 'VariableDeclarator' &&
               parent.id === node
@@ -173,7 +202,7 @@ const processAccessPlugin = {
                 ['Identifier', 'ObjectPattern'].includes(parent.left.type))
               )
               ||
-              ['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'].includes(parent.type)
+              ['FunctionDeclaration', 'FunctionExpression'].includes(parent.type)
             ) {
               return;
             }
