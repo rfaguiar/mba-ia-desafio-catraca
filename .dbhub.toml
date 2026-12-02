@@ -1,0 +1,12 @@
+[[sources]]
+id = "catraca"
+dsn = "${CATRACA_DATABASE_URL}"
+
+[[tools]]
+name = "execute_sql"
+source = "catraca"
+readonly = true
+
+[[tools]]
+name = "search_objects"
+source = "catraca"
