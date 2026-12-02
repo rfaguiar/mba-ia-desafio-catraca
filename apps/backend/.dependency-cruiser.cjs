@@ -30,13 +30,21 @@ module.exports = {
       to: { path: '^node_modules/(@prisma/client|prisma)/' },
     },
     {
-      name: 'no-http-or-storage-in-inner-layers',
+      name: 'domain-no-external-io',
       severity: 'error',
-      comment: 'Network, HTTP and filesystem I/O belong to infrastructure.',
+      comment: 'Domain and use cases may use only explicitly safe value/validation libraries.',
       from: { path: '^src/(domain|usecase)/' },
       to: {
-        path: '^(node:)?(fs|fs/promises|http|https|child_process)$|^node_modules/(axios|got|node-fetch|undici)/',
+        path: '^node_modules/',
+        pathNot: '^node_modules/(zod|valibot|class-validator|date-fns|dayjs|decimal\\.js|big\\.js|uuid)(/|$)',
       },
+    },
+    {
+      name: 'no-node-io-in-inner-layers',
+      severity: 'error',
+      comment: 'Node core I/O and process APIs belong to infrastructure.',
+      from: { path: '^src/(domain|usecase)/' },
+      to: { path: '^(node:)?(fs|fs/promises|http|https|net|tls|dgram|child_process|worker_threads|process)$' },
     },
     {
       name: 'no-tests-in-production',

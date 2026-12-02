@@ -43,7 +43,7 @@ export default [
   },
   {
     files: ['apps/backend/src/**/*.ts'],
-    ignores: ['apps/backend/src/config/env.ts'],
+    ignores: ['apps/backend/src/config/env.ts', 'apps/backend/src/main.ts'],
     rules: {
       'no-restricted-properties': [
         'error',
@@ -53,6 +53,13 @@ export default [
           message: 'Read process.env only in src/config/env.ts.',
         },
       ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "Identifier[name='process']",
+          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+        },
+      ],
     },
   },
   {
@@ -60,6 +67,10 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
+        {
+          selector: "Identifier[name='process']",
+          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+        },
         {
           selector: 'MethodDefinition[kind="set"]',
           message: 'Domain mutation uses domain-named methods, not setters.',
@@ -72,6 +83,10 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
+        {
+          selector: "Identifier[name='process']",
+          message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+        },
         {
           selector: 'TryStatement',
           message: 'Handlers delegate errors to the central HTTP error handler.',

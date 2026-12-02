@@ -93,8 +93,8 @@ for (const file of productionFiles) {
   const expectedSuffix = [
     [/^src\/domain\/(?!_shared)[^/]+\//, /\.(?:entity|vo|repository|queries|gateway)\.ts$|^errors\.ts$|\.spec\.ts$/],
     [/^src\/usecase\/[^/]+\//, /\.(?:usecase|dto)\.ts$|\.spec\.ts$/],
-    [/^src\/infra\/repository\/[^/]+\//, /\.[a-z-]+-repository\.ts$|\.mapper\.ts$|\.spec\.ts$/],
-    [/^src\/infra\/gateway\/[^/]+\//, /\.[a-z-]+gateway\.ts$|\.spec\.ts$/],
+    [/^src\/infra\/repository\/[^/]+\//, /\.(?:[a-z-]+\.)?repository\.ts$|\.in-memory-repository\.ts$|\.mapper\.ts$|\.spec\.ts$/],
+    [/^src\/infra\/gateway\/[^/]+\//, /\.gateway\.ts$|\.spec\.ts$/],
     [/^src\/infra\/http\/(?!middleware)[^/]+\//, /\.(?:handler|routes)\.ts$|\.spec\.ts$/],
   ] as const;
 

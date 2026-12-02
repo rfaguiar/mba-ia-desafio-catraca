@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { test } from 'vitest';
+
+const repositoryRoot = process.cwd();
+const backendRoot = join(repositoryRoot, 'apps', 'backend');
+const dependencyCruiser = join(
+  repositoryRoot,
+  'node_modules',
+  'dependency-cruiser',
+  'bin',
+  'dependency-cruiser.mjs',
+);
+const madge = join(repositoryRoot, 'node_modules', 'madge', 'bin', 'cli.js');
+const knip = join(repositoryRoot, 'node_modules', 'knip', 'bin', 'knip.js');
+const eslint = join(repositoryRoot, 'node_modules', 'eslint', 'bin', 'eslint.js');
+
+async function createFixture() {
+  const root = await mkdtemp(join(backendRoot, '.architecture-fixture-'));
+  await writeFile(
+    join(root, 'tsconfig.json'),
+    JSON.stringify({ compilerOptions: { module: 'NodeNext', moduleResolution: 'NodeNext' } }),
+  );
+  return root;
+}
+
+function runTool(script, args, cwd) {
+  return spawnSync(process.execPath, [script, ...args], {
+    cwd,
+    encoding: 'utf8',
+  });
+}
+
+test('dependency gate rejects framework imports from domain', async () => {
+  const fixtureRoot = await createFixture();
+
+  try {
+    await mkdir(join(fixtureRoot, 'src', 'domain'), { recursive: true });
+    await mkdir(join(fixtureRoot, 'node_modules', 'fastify'), { recursive: true });
+    await writeFile(
+      join(fixtureRoot, 'node_modules', 'fastify', 'package.json'),
+      JSON.stringify({ name: 'fastify', version: '0.0.0', main: 'index.js' }),
+    );
+    await writeFile(join(fixtureRoot, 'node_modules', 'fastify', 'index.js'), 'module.exports = {};\n');
+    await writeFile(
+      join(fixtureRoot, 'src', 'domain', 'unsafe.ts'),
+      "import fastify from 'fastify';\nexport const server = fastify;\n",
+    );
+
+    const result = runTool(
+      dependencyCruiser,
+      ['src', '--config', join(backendRoot, '.dependency-cruiser.cjs')],
+      fixtureRoot,
+    );
+
+    assert.notEqual(result.status, 0);
+    assert.match(`${result.stdout}\n${result.stderr}`, /domain-no-external-io/);
+  } finally {
+    await rm(fixtureRoot, { recursive: true, force: true });
+  }
+});
+
+test('lint gate rejects aliased process access in inner layers', () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      eslint,
+      '--stdin',
+      '--stdin-filename',
+      'apps/backend/src/domain/process-alias.ts',
+    ],
+    {
+      cwd: repositoryRoot,
+      encoding: 'utf8',
+      input: 'const runtime = process;\nexport const environment = runtime.env;\n',
+    },
+  );
+
+  assert.notEqual(result.status, 0);
+  assert.match(`${result.stdout}\n${result.stderr}`, /centralized in config\/env\.ts/);
+});
+
+test('cycle gate rejects a circular TypeScript dependency', async () => {
+  const fixtureRoot = await createFixture();
+
+  try {
+    await mkdir(join(fixtureRoot, 'src'), { recursive: true });
+    await writeFile(join(fixtureRoot, 'src', 'first.ts'), "import './second.js';\n");
+    await writeFile(join(fixtureRoot, 'src', 'second.ts'), "import './first.js';\n");
+
+    const result = runTool(madge, ['--circular', '--extensions', 'ts', 'src'], fixtureRoot);
+
+    assert.notEqual(result.status, 0);
+    assert.match(`${result.stdout}\n${result.stderr}`, /circular dependenc/i);
+  } finally {
+    await rm(fixtureRoot, { recursive: true, force: true });
+  }
+});
+
+test('exports gate rejects orphan source files', async () => {
+  const fixtureRoot = await createFixture();
+
+  try {
+    await mkdir(join(fixtureRoot, 'src'), { recursive: true });
+    await writeFile(
+      join(fixtureRoot, 'package.json'),
+      JSON.stringify({ name: 'architecture-knip-fixture', private: true, type: 'module' }),
+    );
+    await writeFile(join(fixtureRoot, 'src', 'entry.ts'), 'export const used = true;\n');
+    await writeFile(join(fixtureRoot, 'src', 'orphan.ts'), 'export const unused = true;\n');
+    await writeFile(
+      join(fixtureRoot, 'knip.json'),
+      JSON.stringify({
+        entry: ['src/entry.ts'],
+        project: ['src/**/*.ts'],
+      }),
+    );
+
+    const result = runTool(
+      knip,
+      ['--config', 'knip.json', '--include', 'files', '--no-config-hints'],
+      fixtureRoot,
+    );
+
+    assert.notEqual(result.status, 0);
+    assert.match(`${result.stdout}\n${result.stderr}`, /orphan\.ts/);
+  } finally {
+    await rm(fixtureRoot, { recursive: true, force: true });
+  }
+});

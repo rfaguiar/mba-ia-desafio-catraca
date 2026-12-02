@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'vitest';
 
@@ -46,6 +46,34 @@ test('architecture fitness function rejects violations with named diagnostics', 
 
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /shared-whitelist/);
+  } finally {
+    await rm(fixtureRoot, { recursive: true, force: true });
+  }
+});
+
+test('architecture fitness function accepts F01 infrastructure names', async () => {
+  const fixtureRoot = await mkdtemp(join(tmpdir(), 'catraca-architecture-names-'));
+
+  try {
+    const files = [
+      'src/infra/repository/foundation/job.prisma.repository.ts',
+      'src/infra/gateway/prisma-database-health.gateway.ts',
+      'src/infra/gateway/simulated-payment.gateway.ts',
+    ];
+
+    for (const file of files) {
+      const target = join(fixtureRoot, ...file.split('/'));
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, 'export class Fixture {}\n');
+    }
+
+    const result = spawnSync(
+      process.execPath,
+      [join(process.cwd(), 'scripts', 'check-architecture.ts')],
+      { cwd: fixtureRoot, encoding: 'utf8' },
+    );
+
+    assert.equal(result.status, 0, result.stderr);
   } finally {
     await rm(fixtureRoot, { recursive: true, force: true });
   }
