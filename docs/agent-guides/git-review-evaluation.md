@@ -71,7 +71,54 @@ Use “parcial” para prontidão preliminar. Somente o avaliador concede a evid
 
 ## PR
 
-Todo PR contém:
+Ao concluir uma etapa executável definida no `plan.md` ou um agrupamento coerente de steps que já tenha todos os commits revisados, abrir PR para `master`. Não acumular várias etapas independentes no mesmo PR. O PR deve permanecer pequeno o suficiente para revisão e integração segura, com estado verde em todos os commits.
+
+### Título
+
+```text
+<type>(F<ID>): <resultado entregue>
+```
+
+O título segue Conventional Commits e deve descrever o efeito observável, não os arquivos alterados.
+
+### Descrição obrigatória
+
+```markdown
+## Contexto
+
+Feature, etapa, spec/plan/contract e dependências atendidas.
+
+## O que mudou
+
+- comportamento entregue;
+- decisões relevantes;
+- riscos/limitações conhecidos.
+
+## Critérios e contrato
+
+- critérios do PRD e IDs do contrato cobertos;
+- critérios ainda parciais devem ser explicitados, sem parecer conclusão.
+
+## Validação
+
+- comandos de lint, typecheck, build, testes unitários/integração/E2E e runtime;
+- evidência do evaluator quando aplicável;
+- resultado da revisão pós-commit;
+- `git diff --check` e scan de segredos.
+
+## Plano de integração
+
+- branch/base;
+- migrações ou mudanças persistentes;
+- rollback;
+- impactos em worktrees/features paralelas.
+
+## Fora do escopo
+
+Alterações relacionadas, mas intencionalmente não incluídas.
+```
+
+Além do template, o PR contém:
 
 - feature e dependências;
 - resumo e commits auditáveis;
@@ -88,6 +135,39 @@ Antes do merge:
 - última revisão limpa;
 - diff sem segredos;
 - conflitos resolvidos por commits adicionais revisados.
+
+## Agente autônomo de revisão e merge
+
+Quando o PR está pronto, o implementador entrega o número/URL a um agente revisor novo, sem contexto da implementação. O reviewer atua de forma autônoma, mas não pode aprovar seu próprio PR nem reutilizar a sessão/identidade que o criou quando a plataforma permitir essa distinção.
+
+O reviewer deve:
+
+1. ler o PR completo, o diff contra a base, commits, checks, spec, plan e contrato;
+2. confirmar que a descrição cobre todas as seções obrigatórias;
+3. executar `code-review` no diff completo da branch contra `master`, nos eixos Standards e Spec;
+4. executar ou repetir os gates relevantes indicados no PR;
+5. conferir secrets, migrations, rollback, conflitos, contratos e `prd_progress.json`;
+6. confirmar que cada commit da etapa já recebeu revisão pós-commit;
+7. registrar `REQUEST_CHANGES` para qualquer achado bloqueante;
+8. aguardar correção do implementador em commit novo, nova revisão pós-commit e atualização do PR;
+9. quando não houver pendências, checks obrigatórios estiverem verdes e o diff final for autorizável, submeter `APPROVE`;
+10. verificar que o PR está mergeable, não está draft, não contém conflito e respeita as proteções de branch;
+11. fazer merge por merge commit, atualizar referências locais e registrar a URL/hash resultante;
+12. depois do merge, confirmar que `master` continua verde no CI integrado.
+
+O reviewer pode fazer merge automaticamente somente quando:
+
+- zero achados bloqueantes Standards e Spec;
+- zero checks obrigatórios falhando ou pendentes sem justificativa;
+- nenhuma mudança posterior à aprovação;
+- base é `master`;
+- método é merge commit;
+- evaluator final está aprovado quando o PR fecha uma feature ou altera comportamento do contrato;
+- branch protections e identidade do reviewer permitem a operação.
+
+Se GitHub bloquear aprovação ou merge por self-review, identidade, branch protection, checks pendentes ou permissão, não contorne a proteção. Registre `blocked`, preserve o PR e entregue a causa objetiva ao humano responsável. Uma aprovação de PR não substitui `evaluator`; os papéis permanecem separados.
+
+Após correções, a aprovação anterior é considerada inválida se houver commits novos: reexecute o review final antes de aprovar e fazer merge novamente.
 
 Wave:
 
