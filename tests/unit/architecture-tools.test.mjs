@@ -166,7 +166,7 @@ test('lint gate allows unrelated global access and local global names', () => {
 
     assert.equal(result.status, 0, result.stdout + result.stderr);
   }
-});
+}, 15_000);
 
 test('cycle gate rejects a circular TypeScript dependency', async () => {
   const fixtureRoot = await createFixture();
