@@ -29,7 +29,7 @@ const processAccessPlugin = {
 
         return {
           Identifier(node) {
-            if (node.name !== 'process') return;
+            if (!['global', 'globalThis', 'process'].includes(node.name)) return;
 
             const parent = node.parent;
             if (

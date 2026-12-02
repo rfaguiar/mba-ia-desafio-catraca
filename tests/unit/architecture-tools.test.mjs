@@ -106,8 +106,14 @@ test('lint gate rejects global and argument process escapes', () => {
   const cases = [
     'export const runtime = globalThis.process;',
     "export const runtime = globalThis['process'];",
+    "export const runtime = globalThis['pro' + 'cess'];",
     'export const runtime = globalThis[`process`];',
+    "export const runtime = globalThis[`pro${''}cess`];",
     'const { process: runtime } = globalThis;\nexport { runtime };',
+    'const { [`process`]: runtime } = globalThis;\nexport { runtime };',
+    'let runtime: unknown;\n({ process: runtime } = globalThis);\nexport { runtime };',
+    'const globals = globalThis;\nexport const runtime = globals.process;',
+    'const { ...globals } = globalThis;\nexport const runtime = globals.process;',
     'declare function consume(...values: unknown[]): unknown;\nexport const passed = consume(1, 2, 3, process);',
     'export const values = [process];',
     'export const value = { process };',
@@ -128,7 +134,7 @@ test('lint gate rejects global and argument process escapes', () => {
     assert.notEqual(result.status, 0, input);
     assert.match(`${result.stdout}\n${result.stderr}`, /centralized in config\/env\.ts/);
   }
-}, 15_000);
+}, 25_000);
 
 test('cycle gate rejects a circular TypeScript dependency', async () => {
   const fixtureRoot = await createFixture();
