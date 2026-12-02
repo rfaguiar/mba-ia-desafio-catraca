@@ -13,6 +13,20 @@ const processAccessPlugin = {
         schema: [],
       },
       create(context) {
+        function report(node) {
+          context.report({
+            node,
+            message: 'Environment/process access is centralized in config/env.ts or main.ts.',
+          });
+        }
+
+        function isGlobalObject(node) {
+          return (
+            node?.type === 'Identifier' &&
+            ['global', 'globalThis'].includes(node.name)
+          );
+        }
+
         return {
           Identifier(node) {
             if (node.name !== 'process') return;
@@ -50,10 +64,42 @@ const processAccessPlugin = {
               return;
             }
 
-            context.report({
-              node,
-              message: 'Environment/process access is centralized in config/env.ts or main.ts.',
-            });
+            report(node);
+          },
+          Literal(node) {
+            if (
+              node.value === 'process' &&
+              node.parent.type === 'MemberExpression' &&
+              node.parent.computed &&
+              isGlobalObject(node.parent.object)
+            ) {
+              report(node);
+            }
+          },
+          TemplateLiteral(node) {
+            if (
+              node.expressions.length === 0 &&
+              node.quasis[0]?.value.cooked === 'process' &&
+              node.parent.type === 'MemberExpression' &&
+              node.parent.computed &&
+              isGlobalObject(node.parent.object)
+            ) {
+              report(node);
+            }
+          },
+          VariableDeclarator(node) {
+            if (node.id.type !== 'ObjectPattern' || !isGlobalObject(node.init)) return;
+
+            for (const property of node.id.properties) {
+              if (property.type !== 'Property') continue;
+              const key = property.key;
+              if (
+                (key.type === 'Identifier' && key.name === 'process') ||
+                (key.type === 'Literal' && key.value === 'process')
+              ) {
+                report(key);
+              }
+            }
           },
         };
       },
