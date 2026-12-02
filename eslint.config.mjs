@@ -39,10 +39,36 @@ const processAccessPlugin = {
           return true;
         }
 
+        function variableFor(node) {
+          if (node?.type !== 'Identifier') return undefined;
+
+          let scope = context.sourceCode.getScope(node);
+          while (scope) {
+            const reference =
+              scope.references.find((candidate) => candidate.identifier === node) ??
+              scope.through.find((candidate) => candidate.identifier === node);
+            if (reference?.resolved) return reference.resolved;
+
+            const variable = scope.set.get(node.name);
+            if (variable) return variable;
+            const scopedVariable = scope.variables.find(
+              (candidate) => candidate.name === node.name,
+            );
+            if (scopedVariable) return scopedVariable;
+            scope = scope.upper;
+          }
+          return undefined;
+        }
+
+        function isAlias(node) {
+          const variable = variableFor(node);
+          return variable !== undefined && globalAliases.has(variable);
+        }
+
         function isGlobalSource(node) {
           return (
             (isUnshadowedGlobal(node) && node.name !== 'process') ||
-            (node?.type === 'Identifier' && globalAliases.has(node.name))
+            isAlias(node)
           );
         }
 
@@ -89,9 +115,16 @@ const processAccessPlugin = {
           }
         }
 
+        function registerAlias(identifier) {
+          const variable = variableFor(identifier);
+          if (variable) globalAliases.add(variable);
+        }
+
         return {
           Identifier(node) {
-            if (!isUnshadowedGlobal(node)) return;
+            const isActualGlobal = isUnshadowedGlobal(node);
+            const isTrackedAlias = isAlias(node);
+            if (!isActualGlobal && !isTrackedAlias) return;
 
             const parent = node.parent;
             if (
@@ -110,6 +143,7 @@ const processAccessPlugin = {
             if (
               (parent.type === 'MethodDefinition' ||
                 parent.type === 'PropertyDefinition' ||
+                parent.type === 'TSPropertySignature' ||
                 parent.type === 'TSMethodSignature') &&
               parent.key === node
             ) {
@@ -123,10 +157,23 @@ const processAccessPlugin = {
               return;
             }
             if (
-              node.name !== 'process' &&
-              ((parent.type === 'VariableDeclarator' && parent.init === node) ||
-                (parent.type === 'AssignmentExpression' && parent.right === node)) ||
-              ['FunctionDeclaration', 'FunctionExpression'].includes(parent.type)
+              parent.type === 'VariableDeclarator' &&
+              parent.id === node
+            ) {
+              return;
+            }
+            if (
+              (isTrackedAlias || node.name !== 'process') &&
+              (
+              (parent.type === 'VariableDeclarator' &&
+                parent.init === node &&
+                ['Identifier', 'ObjectPattern'].includes(parent.id.type)) ||
+              (parent.type === 'AssignmentExpression' &&
+                parent.right === node &&
+                ['Identifier', 'ObjectPattern'].includes(parent.left.type))
+              )
+              ||
+              ['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'].includes(parent.type)
             ) {
               return;
             }
@@ -142,7 +189,7 @@ const processAccessPlugin = {
             if (!isGlobalSource(node.init)) return;
 
             if (node.id.type === 'Identifier') {
-              globalAliases.add(node.id.name);
+              registerAlias(node.id);
             } else if (node.id.type === 'ObjectPattern') {
               inspectObjectPattern(node.id);
             }
@@ -151,9 +198,11 @@ const processAccessPlugin = {
             if (!isGlobalSource(node.right)) return;
 
             if (node.left.type === 'Identifier') {
-              globalAliases.add(node.left.name);
+              registerAlias(node.left);
             } else if (node.left.type === 'ObjectPattern') {
               inspectObjectPattern(node.left);
+            } else {
+              report(node);
             }
           },
         };
