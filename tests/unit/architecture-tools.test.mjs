@@ -136,6 +136,29 @@ test('lint gate rejects global and argument process escapes', () => {
   }
 }, 25_000);
 
+test('lint gate allows unrelated global access and local global names', () => {
+  const cases = [
+    'export const random = globalThis.crypto.randomUUID();',
+    'const global = { value: 42 };\nexport const value = global.value;',
+    'const globals = globalThis;\nexport const random = globals.crypto.randomUUID();',
+  ];
+
+  for (const input of cases) {
+    const result = spawnSync(
+      process.execPath,
+      [
+        eslint,
+        '--stdin',
+        '--stdin-filename',
+        'apps/backend/src/domain/global-safe.ts',
+      ],
+      { cwd: repositoryRoot, encoding: 'utf8', input },
+    );
+
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+  }
+});
+
 test('cycle gate rejects a circular TypeScript dependency', async () => {
   const fixtureRoot = await createFixture();
 

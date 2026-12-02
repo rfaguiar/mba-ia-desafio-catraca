@@ -13,6 +13,8 @@ const processAccessPlugin = {
         schema: [],
       },
       create(context) {
+        const globalAliases = new Set();
+
         function report(node) {
           context.report({
             node,
@@ -20,25 +22,88 @@ const processAccessPlugin = {
           });
         }
 
-        function isGlobalObject(node) {
+        function isUnshadowedGlobal(node) {
+          if (
+            node?.type !== 'Identifier' ||
+            !['global', 'globalThis', 'process'].includes(node.name)
+          ) {
+            return false;
+          }
+
+          let scope = context.sourceCode.getScope(node);
+          while (scope) {
+            const variable = scope.set.get(node.name);
+            if (variable) return variable.defs.length === 0;
+            scope = scope.upper;
+          }
+          return true;
+        }
+
+        function isGlobalSource(node) {
           return (
-            node?.type === 'Identifier' &&
-            ['global', 'globalThis'].includes(node.name)
+            (isUnshadowedGlobal(node) && node.name !== 'process') ||
+            (node?.type === 'Identifier' && globalAliases.has(node.name))
           );
+        }
+
+        function staticPropertyName(memberOrProperty) {
+          if (
+            memberOrProperty.type === 'Property' &&
+            !memberOrProperty.computed &&
+            memberOrProperty.key.type === 'Identifier'
+          ) {
+            return memberOrProperty.key.name;
+          }
+          if (
+            memberOrProperty.type === 'MemberExpression' &&
+            !memberOrProperty.computed &&
+            memberOrProperty.property.type === 'Identifier'
+          ) {
+            return memberOrProperty.property.name;
+          }
+
+          const property =
+            memberOrProperty.type === 'Property'
+              ? memberOrProperty.key
+              : memberOrProperty.property;
+          if (property.type === 'Literal' && typeof property.value === 'string') {
+            return property.value;
+          }
+          if (
+            property.type === 'TemplateLiteral' &&
+            property.expressions.length === 0
+          ) {
+            return property.quasis[0]?.value.cooked;
+          }
+          return undefined;
+        }
+
+        function inspectObjectPattern(pattern) {
+          for (const property of pattern.properties) {
+            if (property.type === 'RestElement') {
+              report(property);
+              continue;
+            }
+            const name = staticPropertyName(property);
+            if (name === undefined || name === 'process') report(property);
+          }
         }
 
         return {
           Identifier(node) {
-            if (!['global', 'globalThis', 'process'].includes(node.name)) return;
+            if (!isUnshadowedGlobal(node)) return;
 
             const parent = node.parent;
             if (
               parent.type === 'MemberExpression' &&
-              parent.property === node &&
-              !(
-                parent.object.type === 'Identifier' &&
-                ['global', 'globalThis'].includes(parent.object.name)
-              )
+              parent.property === node
+            ) {
+              return;
+            }
+            if (
+              node.name !== 'process' &&
+              parent.type === 'MemberExpression' &&
+              parent.object === node
             ) {
               return;
             }
@@ -58,7 +123,9 @@ const processAccessPlugin = {
               return;
             }
             if (
-              (parent.type === 'VariableDeclarator' && parent.id === node) ||
+              node.name !== 'process' &&
+              ((parent.type === 'VariableDeclarator' && parent.init === node) ||
+                (parent.type === 'AssignmentExpression' && parent.right === node)) ||
               ['FunctionDeclaration', 'FunctionExpression'].includes(parent.type)
             ) {
               return;
@@ -66,39 +133,27 @@ const processAccessPlugin = {
 
             report(node);
           },
-          Literal(node) {
-            if (
-              node.value === 'process' &&
-              node.parent.type === 'MemberExpression' &&
-              node.parent.computed &&
-              isGlobalObject(node.parent.object)
-            ) {
-              report(node);
-            }
-          },
-          TemplateLiteral(node) {
-            if (
-              node.expressions.length === 0 &&
-              node.quasis[0]?.value.cooked === 'process' &&
-              node.parent.type === 'MemberExpression' &&
-              node.parent.computed &&
-              isGlobalObject(node.parent.object)
-            ) {
-              report(node);
-            }
+          MemberExpression(node) {
+            if (!isGlobalSource(node.object)) return;
+            const name = staticPropertyName(node);
+            if (name === undefined || name === 'process') report(node);
           },
           VariableDeclarator(node) {
-            if (node.id.type !== 'ObjectPattern' || !isGlobalObject(node.init)) return;
+            if (!isGlobalSource(node.init)) return;
 
-            for (const property of node.id.properties) {
-              if (property.type !== 'Property') continue;
-              const key = property.key;
-              if (
-                (key.type === 'Identifier' && key.name === 'process') ||
-                (key.type === 'Literal' && key.value === 'process')
-              ) {
-                report(key);
-              }
+            if (node.id.type === 'Identifier') {
+              globalAliases.add(node.id.name);
+            } else if (node.id.type === 'ObjectPattern') {
+              inspectObjectPattern(node.id);
+            }
+          },
+          AssignmentExpression(node) {
+            if (!isGlobalSource(node.right)) return;
+
+            if (node.left.type === 'Identifier') {
+              globalAliases.add(node.left.name);
+            } else if (node.left.type === 'ObjectPattern') {
+              inspectObjectPattern(node.left);
             }
           },
         };
