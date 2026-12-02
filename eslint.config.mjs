@@ -41,4 +41,42 @@ export default [
       'no-unused-vars': 'off',
     },
   },
+  {
+    files: ['apps/backend/src/**/*.ts'],
+    ignores: ['apps/backend/src/config/env.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'process',
+          property: 'env',
+          message: 'Read process.env only in src/config/env.ts.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/backend/src/domain/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'MethodDefinition[kind="set"]',
+          message: 'Domain mutation uses domain-named methods, not setters.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/backend/src/infra/http/**/*.handler.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'TryStatement',
+          message: 'Handlers delegate errors to the central HTTP error handler.',
+        },
+      ],
+    },
+  },
 ];

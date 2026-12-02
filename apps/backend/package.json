@@ -7,6 +7,15 @@
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "tsc -p tsconfig.build.json",
-    "test": "vitest run --config vitest.config.ts"
+    "test": "vitest run --config vitest.config.ts",
+    "architecture:dependencies": "depcruise src --config .dependency-cruiser.cjs",
+    "architecture:structure": "node ../../scripts/check-architecture.ts",
+    "architecture:cycles": "madge --circular --extensions ts src",
+    "architecture:exports": "knip --config knip.json --no-config-hints",
+    "architecture": "npm run architecture:dependencies && npm run architecture:structure && npm run architecture:cycles && npm run architecture:exports"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "18.9.0",
+    "vitest": "4.1.12"
   }
 }
