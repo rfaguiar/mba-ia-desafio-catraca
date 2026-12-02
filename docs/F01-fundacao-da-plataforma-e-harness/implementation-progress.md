@@ -5,11 +5,17 @@ revisão Standards/Spec antes do início do slice seguinte.
 
 | Step | Slice | Commit / assunto | Gates e evidências | Critérios / itens | Revisão | Desvios |
 |---:|---|---|---|---|---|---|
-| 1 | Diário de implementação | `docs(F01): iniciar diário auditável da fundação` | Markdown validado; `git diff --check` | Governança de todos os critérios F01 | pendente | Nenhum |
+| 1 | Diário de implementação | `docs(F01): iniciar diário auditável da fundação` | Markdown validado; `git diff --check` | Governança de todos os critérios F01 | correção auditável aplicada | Nenhum |
 
 ## Estado da execução
 
 - Status: implementação em andamento.
-- Branch: `feature/F01-platform-foundation`.
+- Branch: `feature/F01-fundacao-da-plataforma-e-harness`.
 - Próximo slice: workspace raiz.
 - Avaliação canônica: não executada; reservada a contexto separado.
+
+## Correções de revisão
+
+| Commit | Achado | Correção |
+|---|---|---|
+| `7db72c5` | Branch e timestamps do estado divergiam do ciclo real | Branch alinhada à spec e horários registrados entre início da tarefa e criação do commit |
