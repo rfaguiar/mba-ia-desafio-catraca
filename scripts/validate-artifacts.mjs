@@ -54,6 +54,7 @@ async function validateTriplesAndCoverage() {
   const featureFolders = docsEntries
     .filter((entry) => entry.isDirectory() && /^F\d+-/.test(entry.name))
     .map((entry) => entry.name);
+  const coveredCriteria = new Set();
 
   for (const featureId of featureIds) {
     const matches = featureFolders.filter((folder) =>
@@ -99,6 +100,26 @@ async function validateTriplesAndCoverage() {
         throw new Error(`${featureId} referencia item desconhecido ${itemId}.`);
       }
     }
+
+    for (const line of manifest.split(/\r?\n/)) {
+      if (!line.startsWith('|') || line.startsWith('|---')) continue;
+      const criterion = line.split('|')[1]?.trim();
+      if (criterion && criterion !== 'PRD Acceptance Criterion') {
+        coveredCriteria.add(criterion);
+      }
+    }
+  }
+
+  const prd = await readFile(resolve(root, 'docs/PRD.md'), 'utf8');
+  const acceptanceSection = prd.split('## 9. Critérios de aceite')[1];
+  if (!acceptanceSection) throw new Error('PRD sem critérios de aceite.');
+  const criteria = [...acceptanceSection.matchAll(/^- \[ \] (.+)$/gm)].map(
+    (match) => match[1],
+  );
+  for (const criterion of criteria) {
+    if (!coveredCriteria.has(criterion)) {
+      throw new Error(`Critério do PRD sem cobertura de contrato: ${criterion}`);
+    }
   }
 }
 
@@ -118,6 +139,12 @@ async function validateStateAndReports() {
     const feature = state.features[featureId];
     if (!Array.isArray(feature.dependencies)) {
       throw new Error(`${featureId} não declara dependências no estado.`);
+    }
+    if (
+      ['done', 'implemented'].includes(feature.status) &&
+      (feature.report_path === null || feature.report_path === undefined)
+    ) {
+      throw new Error(`${featureId} está ${feature.status} sem relatório canônico.`);
     }
     if (feature.report_path !== null && feature.report_path !== undefined) {
       await readFile(resolve(root, feature.report_path));

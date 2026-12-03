@@ -14,6 +14,6 @@ test('job repository port exposes claim and terminal transitions', async () => {
   };
 
   await expect(repository.claimNext(new Date())).resolves.toBeNull();
-  await repository.complete('job-id', new Date());
+  await repository.complete('job-id', 1, new Date());
   expect(calls).toEqual(['complete']);
 });

@@ -69,6 +69,7 @@ test.describe.serial('F01 foundation', () => {
   test('supports up, down and up while preserving seeded accounts', async () => {
     test.setTimeout(8 * 60_000);
 
+    const attemptsBeforeRestart = await expectSeedAuthenticatable();
     await runNpm('down');
     await expectUnreachable(webBaseUrl);
     await expectUnreachable(`${backendBaseUrl}/health`);
@@ -76,7 +77,8 @@ test.describe.serial('F01 foundation', () => {
     await runNpm('up');
     await expectHealthy(webBaseUrl);
     await expectHealthy(`${backendBaseUrl}/health`);
-    await expectSeedAuthenticatable();
+    const attemptsAfterRestart = await expectSeedAuthenticatable();
+    expect(attemptsAfterRestart).toBe(attemptsBeforeRestart);
   });
 });
 
@@ -111,7 +113,7 @@ async function expectUnreachable(url: string): Promise<void> {
   await expect(fetch(url)).rejects.toThrow();
 }
 
-async function expectSeedAuthenticatable(): Promise<void> {
+async function expectSeedAuthenticatable(): Promise<number> {
   const databaseUrl = process.env['DATABASE_URL'];
   if (!databaseUrl) throw new Error('DATABASE_URL is required for seed verification');
 
@@ -140,7 +142,25 @@ async function expectSeedAuthenticatable(): Promise<void> {
     for (const user of users) {
       await expect(verify(user.passwordHash, 'Catraca123!')).resolves.toBe(true);
     }
+
+    const job = await waitForCompletedPreparationJob(prisma);
+    expect(job.completedAt).not.toBeNull();
+    expect(job.attempts).toBeGreaterThan(0);
+    return job.attempts;
   } finally {
     await prisma.$disconnect();
   }
+}
+
+async function waitForCompletedPreparationJob(prisma: PrismaClient) {
+  const id = '00000000-0000-4000-8000-000000000001';
+  const deadline = Date.now() + 15_000;
+
+  while (Date.now() < deadline) {
+    const job = await prisma.foundationJob.findUnique({ where: { id } });
+    if (job?.status === 'completed') return job;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+
+  throw new Error('Preparation job did not complete before the restart');
 }

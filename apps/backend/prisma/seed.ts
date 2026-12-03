@@ -73,18 +73,7 @@ async function seed(): Promise<void> {
         },
         status: 'pending',
       },
-      update: {
-        kind: 'payment_preparation',
-        payload: {
-          handle: 'foundation-job-preparation',
-          cardSuffix: '0001',
-        },
-        status: 'pending',
-        attempts: 0,
-        lockedAt: null,
-        completedAt: null,
-        lastError: null,
-      },
+      update: {},
     });
   });
 }

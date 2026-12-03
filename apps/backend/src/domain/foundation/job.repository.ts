@@ -14,6 +14,11 @@ export type FoundationJob = {
 
 export interface JobRepository {
   claimNext(now: Date): Promise<FoundationJob | null>;
-  complete(id: string, completedAt: Date): Promise<void>;
-  fail(id: string, error: string, availableAt: Date): Promise<void>;
+  complete(id: string, attempt: number, completedAt: Date): Promise<void>;
+  fail(
+    id: string,
+    attempt: number,
+    error: string,
+    availableAt: Date,
+  ): Promise<void>;
 }

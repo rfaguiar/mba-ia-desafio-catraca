@@ -60,12 +60,13 @@ export class PaymentJobWorker {
 
     try {
       await this.processPaymentJob.execute({ job });
-      await this.jobs.complete(job.id, new Date());
+      await this.jobs.complete(job.id, job.attempts, new Date());
       return true;
     } catch (error) {
       this.options.reportError(sanitizeError(error));
       await this.jobs.fail(
         job.id,
+        job.attempts,
         sanitizeError(error),
         new Date(Date.now() + this.options.retryDelayMs),
       );

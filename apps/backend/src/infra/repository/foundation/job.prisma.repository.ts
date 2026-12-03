@@ -65,10 +65,15 @@ export class JobPrismaRepository implements JobRepository {
     return row ? toFoundationJob(row) : null;
   }
 
-  async complete(id: string, completedAt: Date): Promise<void> {
-    await this.prisma.foundationJob.updateMany({
+  async complete(
+    id: string,
+    attempt: number,
+    completedAt: Date,
+  ): Promise<void> {
+    const result = await this.prisma.foundationJob.updateMany({
       where: {
         id,
+        attempts: attempt,
         status: 'processing',
       },
       data: {
@@ -77,12 +82,21 @@ export class JobPrismaRepository implements JobRepository {
         completedAt,
       },
     });
+    if (result.count !== 1) {
+      throw new Error('Foundation job completion rejected an obsolete claim');
+    }
   }
 
-  async fail(id: string, error: string, availableAt: Date): Promise<void> {
-    await this.prisma.foundationJob.updateMany({
+  async fail(
+    id: string,
+    attempt: number,
+    error: string,
+    availableAt: Date,
+  ): Promise<void> {
+    const result = await this.prisma.foundationJob.updateMany({
       where: {
         id,
+        attempts: attempt,
         status: 'processing',
       },
       data: {
@@ -92,6 +106,9 @@ export class JobPrismaRepository implements JobRepository {
         availableAt,
       },
     });
+    if (result.count !== 1) {
+      throw new Error('Foundation job retry rejected an obsolete claim');
+    }
   }
 }
 
