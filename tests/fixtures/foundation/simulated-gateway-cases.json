@@ -1,0 +1,27 @@
+[
+  {
+    "cardSuffix": "0001",
+    "result": "approved",
+    "delayRangeMs": [2000, 5000]
+  },
+  {
+    "cardSuffix": "0002",
+    "result": "declined",
+    "delayRangeMs": [2000, 5000]
+  },
+  {
+    "cardSuffix": "0003",
+    "result": "approved",
+    "delayRangeMs": [30000, 40000]
+  },
+  {
+    "cardSuffix": "0004",
+    "result": "declined",
+    "delayRangeMs": [30000, 40000]
+  },
+  {
+    "cardSuffix": "9999",
+    "result": "declined",
+    "delayRangeMs": [2000, 5000]
+  }
+]

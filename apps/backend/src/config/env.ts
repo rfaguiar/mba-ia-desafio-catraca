@@ -1,15 +1,35 @@
 import { z } from 'zod';
 
-const schema = z.object({
-  port: z.coerce.number().int().min(1).max(65535).default(4000),
-  logLevel: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
-  databaseUrl: z.string().min(1, 'DATABASE_URL is required'),
-});
+const schema = z
+  .object({
+    nodeEnv: z
+      .enum(['development', 'test', 'production'])
+      .default('development'),
+    port: z.coerce.number().int().min(1).max(65535).default(4000),
+    logLevel: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+    databaseUrl: z.string().min(1, 'DATABASE_URL is required'),
+    gatewayMode: z.literal('simulated').default('simulated'),
+    gatewayShortDelayMs: z.coerce.number().int().positive().optional(),
+    gatewayLongDelayMs: z.coerce.number().int().positive().optional(),
+  })
+  .refine(
+    (value) =>
+      value.nodeEnv === 'test' ||
+      (value.gatewayShortDelayMs === undefined &&
+        value.gatewayLongDelayMs === undefined),
+    {
+      message: 'Gateway delay overrides are restricted to test environments',
+    },
+  );
 
 const parsed = schema.safeParse({
+  nodeEnv: process.env['NODE_ENV'],
   port: process.env['BACKEND_PORT'] ?? process.env['PORT'],
   logLevel: process.env['LOG_LEVEL'],
   databaseUrl: process.env['DATABASE_URL'],
+  gatewayMode: process.env['GATEWAY_MODE'],
+  gatewayShortDelayMs: process.env['GATEWAY_SHORT_DELAY_MS'],
+  gatewayLongDelayMs: process.env['GATEWAY_LONG_DELAY_MS'],
 });
 
 if (!parsed.success) {
