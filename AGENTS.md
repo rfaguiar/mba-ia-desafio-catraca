@@ -2,6 +2,18 @@
 
 Este arquivo é o índice curto para agentes. Leia somente os guias acionados pela tarefa; não carregue toda a pasta `docs/agent-guides/` por padrão.
 
+## Comandos operacionais
+
+```bash
+npm run up
+npm run down
+npm run gates
+```
+
+O mapa está em `README.md`: PRD, triples por feature, estado, relatórios,
+diários, scripts e Compose. O detalhe de implementação está nos guias abaixo;
+arquivos específicos de ferramentas devem apontar para este índice.
+
 ## Fontes de verdade
 
 Antes de implementar:

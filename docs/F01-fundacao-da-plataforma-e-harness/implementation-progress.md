@@ -24,13 +24,14 @@ ao final dos critérios.
 | 16 | Comando de derrubada | `feat(F01): encerrar somente o runtime da fundação` | `npm run down` removeu containers/rede, tolerou liberação assíncrona dos sockets e confirmou as três portas livres | CLI-LIFECYCLE-03, E2E-RESTART-01 | revisão global pendente | Volume PostgreSQL preservado para `up/down/up` sem perder credenciais |
 | 17 | Comando de gates | `feat(F01): centralizar verificações globais finais` | Agregador implementado para qualidade, builds, arquitetura, dependências, segredos, artefatos, E2E e teardown; execução conscientemente adiada à revisão global | CLI-GATES-01, CLI-ARCHITECTURE-01 | revisão global pendente | Unitários/integração não são exigidos nem invocados pelo agregador da F01 |
 | 18 | Preparação dependente | `feat(F01): declarar seams para features consumidoras` | Endpoint manual e validador exercitados: capacidades F02/F03/F04/F06 presentes; consumidor inválido retorna `400 invalid_consumer` | CLI-PREPARATION-01, CLI-PREPARATION-02, CLI-PREPARATION-03, CLI-PREPARATION-04 | revisão global pendente | Endpoint só compõe rotas em desenvolvimento/teste; nenhum comportamento de produto futuro |
+| 19 | Documentação operacional | `docs(F01): publicar operação e mapa da fundação` | README cobre comandos, URLs, três credenciais, chave local, mapa, decisões e entrega; AGENTS aponta ao mesmo índice | CLI-DOCS-01, CLI-DOCS-02 | revisão global pendente | Link da listagem de PRs permanece permanente; o PR concreto será registrado no fechamento |
 | — | Protocolo da F01 | `docs(F01): adotar revisão global de critérios` | Markdown, referências cruzadas e `git diff --check` | Processo de validação e revisão da F01 | revisão global pendente | Exceção autorizada: sem TDD, unitários/integração ou revisão por commit |
 
 ## Estado da execução
 
 - Status: implementação em andamento.
 - Branch: `feature/F01-fundacao-da-plataforma-e-harness`.
-- Próximo slice: documentação operacional.
+- Próximo slice: validadores de artefatos e avaliações.
 - Avaliação canônica: não executada; será realizada na revisão global final da F01.
 
 ## Correções de revisão
