@@ -1,44 +1,44 @@
 # F02 — Progresso de implementação
 
-<!-- markdownlint-disable MD013 -->
-
 ## Estado atual
 
 - Status: implementando
 - Branch: `feature/F02-identidade-sessao-e-autorizacao`
 - Início: 2026-12-03T20:51:04Z
-- Escopo em execução: fase 1 — rastreabilidade e núcleo de identidade
+- Escopo: fase 1 — rastreabilidade e núcleo de identidade
 
 ## Slices auditáveis
 
-| Step | Resultado | Commit | Gates | Contrato/PRD | Revisão | Desvios |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | Diário de implementação criado | série iniciada em `16a77493023fe024865c5ced4bd029b33ed810ab` e detalhada em `review-log-step-1.md` | gates por boundary em `review-log-step-1.md`; correção atual verde | `plan.md` step 1 e P-SLICE | ver o log imutável; a última correção é revisada isoladamente antes do step 2 | o projeto não fornece validador Markdown |
-| 2 | VOs, papel, usuário e erros de identidade | pendente | pendente | API-REGISTER-01; API-REGISTER-02 | pendente | nenhum |
-| 3 | Cadastro de participante por caso de uso | pendente | pendente | API-REGISTER-01; API-REGISTER-02; API-REGISTER-04 | pendente | nenhum |
-| 4 | Hash adaptativo de senha | pendente | pendente | API-REGISTER-01; API-LOGIN-02; E2E-SECURITY-01 | pendente | nenhum |
-| 5 | Persistência de usuários com Prisma | pendente | pendente | E2E-FOUNDATION-01; E2E-FOUNDATION-02; E2E-FOUNDATION-03 | pendente | nenhum |
-
-## Evidências por slice
-
 ### Step 1 — Diário de implementação
 
-- Resultado: estrutura auditável iniciada.
-- Validação: blobs Git imutáveis em `99963e20cc3a2623e8509193589099ebd306932a`: JSON parseado com `node -e` e Markdown validado com `npx --yes markdownlint-cli2@0.20.0`; ambos passaram.
-- Revisão: achados e disposições persistidos em
-  `review-log-step-1.md`; boundaries corrigidos revisados isoladamente.
-- Observações: o diário será atualizado após cada commit e revisão da fase 1.
+- Resultado: estrutura auditável criada.
+- Commit inicial:
+  `16a77493023fe024865c5ced4bd029b33ed810ab`.
+- Gates: `git diff --check`, parse JSON e markdownlint; resultados
+  e comandos por boundary estão em `review-log-step-1.md`.
+- Critério: `plan.md` step 1 e P-SLICE.
+- Revisão: achados e disposições estão em
+  `review-log-step-1.md`; a correção mais recente é revisada antes
+  de iniciar o step 2.
+- Desvio: o projeto não define um validador Markdown oficial.
 
-Comandos reproduzíveis dos blobs:
+### Step 2 — Linguagem e identidade
 
-```powershell
-$ref = '99963e20cc3a2623e8509193589099ebd306932a'
-$json = Join-Path $env:TEMP 'f02-prd-progress-99963e2.json'
-$markdown = Join-Path $env:TEMP 'f02-progress-99963e2.md'
-git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...$ref
-git show "${ref}:docs/prd_progress.json" > $json
-git show "${ref}:docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md" > $markdown
-node -e "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))" $json
-npx --yes markdownlint-cli2@0.20.0 $markdown
-Remove-Item -LiteralPath $json, $markdown
-```
+- Status: pendente.
+- Contrato: API-REGISTER-01 e API-REGISTER-02.
+
+### Step 3 — Cadastro de participante
+
+- Status: pendente.
+- Contrato: API-REGISTER-01, API-REGISTER-02 e API-REGISTER-04.
+
+### Step 4 — Hash adaptativo de senha
+
+- Status: pendente.
+- Contrato: API-REGISTER-01, API-LOGIN-02 e E2E-SECURITY-01.
+
+### Step 5 — Persistência de usuários
+
+- Status: pendente.
+- Contrato: E2E-FOUNDATION-01, E2E-FOUNDATION-02 e
+  E2E-FOUNDATION-03.

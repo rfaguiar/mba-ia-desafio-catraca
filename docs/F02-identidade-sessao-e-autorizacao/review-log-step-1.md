@@ -63,6 +63,12 @@
 11. `154e8fb8bc46f94b99535429619694bdf9fa523d`
     - Standards 1 / Spec 2.
     - MD013 dependia de disable e comandos ainda eram prosa.
+    - Corrigido em
+      `63b6d1b67b722dbdb1fa1e02cb6150bc9c34f62d`.
+12. `63b6d1b67b722dbdb1fa1e02cb6150bc9c34f62d`
+    - Standards 1 / Spec 1.
+    - Os gates tardios liam o worktree e `implementation-progress.md`
+      ainda continha o disable MD013.
     - Corrigido neste commit.
 
 ## Gates reproduzíveis
@@ -156,20 +162,35 @@ Exits em cada SHA: diff `0`; Markdown `0`.
 ### Boundary 0223cc3e34181c978b3860716f1120a3f5497a13
 
 ```powershell
-npx --yes markdownlint-cli2@0.20.0 `
-  docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md `
-  docs/F02-identidade-sessao-e-autorizacao/review-log-step-1.md
+$base='7c2230f045c54c21ac698fae41977698a45aa3f4'
+$r='0223cc3e34181c978b3860716f1120a3f5497a13'
+git diff --check "$base...$r"
+$a=Join-Path $env:TEMP 'f02-022-progress.md'
+$b=Join-Path $env:TEMP 'f02-022-review.md'
+$pa='docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md'
+$pb='docs/F02-identidade-sessao-e-autorizacao/review-log-step-1.md'
+git show "${r}:$pa" > $a
+git show "${r}:$pb" > $b
+npx --yes markdownlint-cli2@0.20.0 $a $b
+Remove-Item -LiteralPath $a,$b
 ```
 
-Exit: `1`, com seis MD013. Este boundary não é apresentado como verde.
+Exits: diff `0`; Markdown `1`, com seis MD013.
 
 ### Boundary a31005892478f3ac230daad56347bc571a41df2f
 
 ```powershell
-git diff --check 0223cc3e34181c978b3860716f1120a3f5497a13...a31005892478f3ac230daad56347bc571a41df2f
-npx --yes markdownlint-cli2@0.20.0 `
-  docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md `
-  docs/F02-identidade-sessao-e-autorizacao/review-log-step-1.md
+$base='0223cc3e34181c978b3860716f1120a3f5497a13'
+$r='a31005892478f3ac230daad56347bc571a41df2f'
+git diff --check "$base...$r"
+$a=Join-Path $env:TEMP 'f02-a31-progress.md'
+$b=Join-Path $env:TEMP 'f02-a31-review.md'
+$pa='docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md'
+$pb='docs/F02-identidade-sessao-e-autorizacao/review-log-step-1.md'
+git show "${r}:$pa" > $a
+git show "${r}:$pb" > $b
+npx --yes markdownlint-cli2@0.20.0 $a $b
+Remove-Item -LiteralPath $a,$b
 ```
 
 Exits: diff `0`; Markdown `0`.
@@ -177,10 +198,17 @@ Exits: diff `0`; Markdown `0`.
 ### Boundary ac090ec5d34c09f39843d1703a3f60fdc8eac1e1
 
 ```powershell
-git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...ac090ec5d34c09f39843d1703a3f60fdc8eac1e1
-npx --yes markdownlint-cli2@0.20.0 `
-  docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md `
-  docs/F02-identidade-sessao-e-autorizacao/review-log-step-1.md
+$base='7c2230f045c54c21ac698fae41977698a45aa3f4'
+$r='ac090ec5d34c09f39843d1703a3f60fdc8eac1e1'
+git diff --check "$base...$r"
+$a=Join-Path $env:TEMP 'f02-ac0-progress.md'
+$b=Join-Path $env:TEMP 'f02-ac0-review.md'
+$pa='docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md'
+$pb='docs/F02-identidade-sessao-e-autorizacao/review-log-step-1.md'
+git show "${r}:$pa" > $a
+git show "${r}:$pb" > $b
+npx --yes markdownlint-cli2@0.20.0 $a $b
+Remove-Item -LiteralPath $a,$b
 ```
 
 Exits: diff `0`; Markdown `0`.
@@ -188,11 +216,38 @@ Exits: diff `0`; Markdown `0`.
 ### Boundary 154e8fb8bc46f94b99535429619694bdf9fa523d
 
 ```powershell
-git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...154e8fb8bc46f94b99535429619694bdf9fa523d
-npx --yes markdownlint-cli2@0.20.0 `
-  docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md `
-  docs/F02-identidade-sessao-e-autorizacao/review-log-step-1.md
+$base='7c2230f045c54c21ac698fae41977698a45aa3f4'
+$r='154e8fb8bc46f94b99535429619694bdf9fa523d'
+git diff --check "$base...$r"
+$a=Join-Path $env:TEMP 'f02-154-progress.md'
+$b=Join-Path $env:TEMP 'f02-154-review.md'
+$pa='docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md'
+$pb='docs/F02-identidade-sessao-e-autorizacao/review-log-step-1.md'
+git show "${r}:$pa" > $a
+git show "${r}:$pb" > $b
+npx --yes markdownlint-cli2@0.20.0 $a $b
+Remove-Item -LiteralPath $a,$b
 ```
 
 Exits: diff `0`; Markdown `0`, mas a revisão identificou que o disable
 de MD013 mascarava erros de linha. Corrigido no commit atual.
+
+### Boundary 63b6d1b67b722dbdb1fa1e02cb6150bc9c34f62d
+
+```powershell
+$base='7c2230f045c54c21ac698fae41977698a45aa3f4'
+$r='63b6d1b67b722dbdb1fa1e02cb6150bc9c34f62d'
+git diff --check "$base...$r"
+$a=Join-Path $env:TEMP 'f02-63b-progress.md'
+$b=Join-Path $env:TEMP 'f02-63b-review.md'
+$pa='docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md'
+$pb='docs/F02-identidade-sessao-e-autorizacao/review-log-step-1.md'
+git show "${r}:$pa" > $a
+git show "${r}:$pb" > $b
+npx --yes markdownlint-cli2@0.20.0 $a $b
+Remove-Item -LiteralPath $a,$b
+```
+
+Exits: diff `0`; Markdown `0` apenas enquanto o disable de MD013
+permanecia em `implementation-progress.md`. A revisão retornou
+Standards 1 / Spec 1.
