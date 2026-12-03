@@ -37,7 +37,8 @@
 - Revisão Standards: remover DTO público do domínio e adicionar
   igualdade aos VOs.
 - Revisão Spec: contar caracteres Unicode por code point nos limites
-  de nome e senha; correção aplicada e retestada.
+  de nome e senha e cobrir 2/120/121 e 8/128/129 por code point;
+  correção aplicada e retestada (10 testes).
 
 ### Step 3 — Cadastro de participante
 

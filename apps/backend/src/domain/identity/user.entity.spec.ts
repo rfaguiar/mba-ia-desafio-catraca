@@ -163,4 +163,29 @@ describe('User', () => {
       'Do not serialize User directly. Use an application DTO.',
     );
   });
+
+  test.each([
+    { name: '💥💥', password: '💥'.repeat(8), valid: true },
+    { name: '💥'.repeat(120), password: '💥'.repeat(128), valid: true },
+    { name: '💥'.repeat(121), password: '💥'.repeat(8), valid: false },
+    { name: '💥💥', password: '💥'.repeat(129), valid: false },
+  ])(
+    'enforces Unicode boundaries for $name and password',
+    ({ name, password, valid }) => {
+      const create = (): User =>
+        User.create({
+          name,
+          email: 'unicode@example.com',
+          password,
+          passwordHash: '$argon2id$valid',
+        });
+
+      if (valid) {
+        expect(create()).toBeInstanceOf(User);
+        return;
+      }
+
+      expect(create).toThrow(AppError);
+    },
+  );
 });
