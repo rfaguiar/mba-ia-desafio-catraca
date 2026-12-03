@@ -1,0 +1,34 @@
+import { describe, expect, test } from 'vitest';
+import { Argon2PasswordGateway } from './argon2-password.gateway.js';
+
+describe('Argon2PasswordGateway', () => {
+  test('hashes and verifies a password without storing plaintext', async () => {
+    const gateway = new Argon2PasswordGateway({
+      memoryCost: 1_024,
+      timeCost: 1,
+      parallelism: 1,
+    });
+
+    const password = 'SenhaSegura123';
+    const passwordHash = await gateway.hash(password);
+
+    expect(passwordHash).toMatch(/^\$argon2id\$/);
+    expect(passwordHash).not.toContain(password);
+    await expect(gateway.verify(password, passwordHash)).resolves.toBe(true);
+  });
+
+  test('uses injected adaptive parameters and rejects a different password', async () => {
+    const gateway = new Argon2PasswordGateway({
+      memoryCost: 2_048,
+      timeCost: 2,
+      parallelism: 1,
+    });
+
+    const passwordHash = await gateway.hash('SenhaSegura123');
+
+    expect(passwordHash).toContain('$m=2048,t=2,p=1$');
+    await expect(
+      gateway.verify('SenhaIncorreta123', passwordHash),
+    ).resolves.toBe(false);
+  });
+});

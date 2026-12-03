@@ -58,8 +58,13 @@
 
 ### Step 4 — Hash adaptativo de senha
 
-- Status: pendente.
+- Status: implementado e validado; revisão pós-commit pendente.
+- Commit: `feat(F02): implementar hash adaptativo de senha`.
+- Gates: teste focado 2/2; typecheck, lint, arquitetura, build e
+  `git diff --check` verdes.
 - Contrato: API-REGISTER-01, API-LOGIN-02 e E2E-SECURITY-01.
+- Seams: hash Argon2id não contém plaintext, senha válida verifica,
+  senha diferente falha e parâmetros são injetados.
 
 ### Step 5 — Persistência de usuários
 
