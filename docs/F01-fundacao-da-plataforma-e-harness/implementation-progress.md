@@ -52,3 +52,4 @@ ao final dos critérios.
 | validador do fechamento | `done` poderia perder a distinção entre avaliação automática e waiver humano | O gate aceita `done` somente com evaluator sem FAIL/BLOCKED e relatório manual imutável cobrindo os três itens |
 | revisão do fechamento | Waiver poderia ser aplicado aos itens de repositório e a branch documental violava a convenção | Somente a wave aceita waiver; repositório/PR exigem PASS; branch publicada como `fix/F01-manual-closeout` |
 | revisão final do fechamento | O validador podia confiar apenas no status/resumo do evaluator e ignorar itens FAIL/BLOCKED | Verifica cada `Verdict` e as contagens antes de permitir `done` |
+| revisão de evidência manual | Relatório manual podia ser externo à feature e waivers sem fato/evidência | Exige path Git da própria feature, fechamento para qualquer MANUAL e falha/evidência explícitas no waiver |
