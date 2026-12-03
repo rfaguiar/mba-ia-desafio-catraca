@@ -182,7 +182,9 @@ async function validateStateAndReports() {
     encoding: 'utf8',
   })
     .split('\0')
-    .filter((path) => /(?:^|\/)eval-report-[^/]+\.(?:md|json)$/.test(path));
+    .filter((path) =>
+      /(?:^|\/)(?:eval-report|manual-review)-[^/]+\.(?:md|json)$/.test(path),
+    );
   const reportsByFeature = groupReportsByFeature(trackedReports);
 
   for (const featureId of featureIds) {
@@ -212,8 +214,16 @@ async function validateStateAndReports() {
       }
       if (feature.status === 'done') {
         const report = await readFile(resolve(root, newest), 'utf8');
-        if (!/^\*\*Status:\*\* `clean`$/m.test(report)) {
-          throw new Error(`${featureId} está done sem relatório canônico aprovado.`);
+        validateEvaluatorHasNoFailures(featureId, report);
+        const evaluatorApproved = /^\*\*Status:\*\* `clean`$/m.test(report);
+        const hasManualItems = /^\*\*Verdict:\*\* MANUAL\b/m.test(report);
+        if (!evaluatorApproved || hasManualItems) {
+          await validateManualCloseout(
+            featureId,
+            feature,
+            report,
+            trackedReports,
+          );
         }
       }
     }
@@ -232,6 +242,82 @@ async function validateStateAndReports() {
     if (commits.length !== 1) {
       throw new Error(`Relatório alterado após criação: ${path}.`);
     }
+  }
+
+}
+
+async function validateManualCloseout(
+  featureId,
+  feature,
+  evaluatorReport,
+  trackedReports,
+) {
+  validateEvaluatorHasNoFailures(featureId, evaluatorReport);
+  if (
+    !feature.manual_review_path ||
+    feature.manual_review_status !== 'approved_with_waiver'
+  ) {
+    throw new Error(`${featureId} está done sem fechamento manual auditável.`);
+  }
+  if (!trackedReports.includes(feature.manual_review_path)) {
+    throw new Error(
+      `${featureId} aponta para fechamento manual não rastreado pelo Git.`,
+    );
+  }
+  const expectedPrefix = `docs/${featureId}-`;
+  if (!feature.manual_review_path.startsWith(expectedPrefix)) {
+    throw new Error(
+      `${featureId} aponta para fechamento manual de outra feature.`,
+    );
+  }
+
+  const manualReview = await readFile(
+    resolve(root, feature.manual_review_path),
+    'utf8',
+  );
+  if (!/^\*\*Status:\*\* `approved_with_waiver`$/m.test(manualReview)) {
+    throw new Error(`${featureId} possui fechamento manual não aprovado.`);
+  }
+  for (const itemId of ['MANUAL-REPOSITORY-01', 'MANUAL-REPOSITORY-02']) {
+    if (!new RegExp(`^### \`${itemId}\` — PASS$`, 'm').test(manualReview)) {
+      throw new Error(`${featureId} não possui fechamento manual para ${itemId}.`);
+    }
+  }
+  const waveHeading = manualReview.match(
+    /^### `MANUAL-WAVE-01` — (PASS|WAIVED)$/m,
+  );
+  if (!waveHeading) {
+    throw new Error(`${featureId} não possui fechamento manual para MANUAL-WAVE-01.`);
+  }
+  if (waveHeading[1] === 'WAIVED') {
+    if (
+      !/^\*\*Formal result:\*\* FAIL\./m.test(manualReview) ||
+      !/^\*\*Human override:\*\*/m.test(manualReview) ||
+      !/PR #1:/.test(manualReview) ||
+      !/PR #2:/.test(manualReview)
+    ) {
+      throw new Error(
+        `${featureId} possui waiver da wave sem falha formal e evidência cronológica.`,
+      );
+    }
+  }
+}
+
+function validateEvaluatorHasNoFailures(featureId, evaluatorReport) {
+  if (/^\*\*Verdict:\*\* (?:FAIL|BLOCKED)\b/m.test(evaluatorReport)) {
+    throw new Error(
+      `${featureId} está done apesar de item FAIL/BLOCKED no relatório do evaluator.`,
+    );
+  }
+  if (/^\*\*Items:\*\*.*\b[1-9]\d* FAIL\b/m.test(evaluatorReport)) {
+    throw new Error(
+      `${featureId} está done apesar de contagem FAIL no relatório do evaluator.`,
+    );
+  }
+  if (/^\*\*Items:\*\*.*\b[1-9]\d* BLOCKED\b/m.test(evaluatorReport)) {
+    throw new Error(
+      `${featureId} está done apesar de contagem BLOCKED no relatório do evaluator.`,
+    );
   }
 }
 

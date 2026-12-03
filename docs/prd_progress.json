@@ -8,13 +8,15 @@
       "priority": 1,
       "wave": 1,
       "dependencies": [],
-      "status": "implementing",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
       "report_path": "docs/F01-fundacao-da-plataforma-e-harness/eval-report-2026-12-03T19-26-35Z.md",
+      "manual_review_path": "docs/F01-fundacao-da-plataforma-e-harness/manual-review-2026-12-03T20-11-36Z.md",
+      "manual_review_status": "approved_with_waiver",
       "started_at": "2026-12-02T22:14:25Z",
-      "updated_at": "2026-12-03T19:45:00Z",
-      "completed_at": null
+      "updated_at": "2026-12-03T20:11:36Z",
+      "completed_at": "2026-12-03T20:11:36Z"
     },
     "F02": {
       "name": "Identidade, sessão e autorização",
