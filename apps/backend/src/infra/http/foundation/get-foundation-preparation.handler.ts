@@ -21,6 +21,14 @@ export class GetFoundationPreparationHandler implements Handler {
     const output = await this.getFoundationPreparation.execute({
       consumer: parsed.data.consumer,
     });
-    return { status: 200, body: output };
+    return {
+      status: 200,
+      body: output,
+      headers: {
+        'x-foundation-session-forwarded': request.headers['cookie']
+          ? 'yes'
+          : 'no',
+      },
+    };
   }
 }

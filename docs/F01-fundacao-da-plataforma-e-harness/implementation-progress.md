@@ -27,13 +27,14 @@ ao final dos critérios.
 | 19 | Documentação operacional | `docs(F01): publicar operação e mapa da fundação` | README cobre comandos, URLs, três credenciais, chave local, mapa, decisões e entrega; AGENTS aponta ao mesmo índice | CLI-DOCS-01, CLI-DOCS-02 | revisão global pendente | Link da listagem de PRs permanece permanente; o PR concreto será registrado no fechamento |
 | 20 | Validadores de artefatos | `feat(F01): rastrear triples estado e avaliações` | Validador manual passou pelas oito features, manifests, fixture de avaliação independente, estado e histórico Git de relatórios | CLI-ARTIFACTS-01, CLI-ARTIFACTS-02, CLI-EVALUATION-01, CLI-EVALUATION-02, CLI-EVALUATION-03, CLI-EVALUATION-04, CLI-STATE-01, CLI-STATE-02 | revisão global pendente | Estado real não fabrica relatórios para features pendentes; a fixture prova o contrato completo |
 | 21 | Evidência de entrega | `ci(F01): integrar gates e evidência de wave` | CI executa `npm run gates` com histórico completo; validador manual passou links, convenção de branch, commits e fixture temporal da wave | CLI-INTEGRATED-01, MANUAL-REPOSITORY-01, MANUAL-REPOSITORY-02, MANUAL-WAVE-01 | revisão global pendente | Evidência real da PR/wave permanece sujeita à inspeção manual do GitHub no fechamento |
+| 22 | E2E de fundação | `test(F01): codificar jornadas críticas do harness` | E2E serial cobre origem web, BFF, cookie `HttpOnly`, `up/down/up`, health e as três credenciais verificadas diretamente no banco | E2E-BFF-01, E2E-RESTART-01, E2E-RESTART-02, CLI-INTEGRATED-01 | revisão global pendente | Execução completa adiada ao único `npm run gates` final |
 | — | Protocolo da F01 | `docs(F01): adotar revisão global de critérios` | Markdown, referências cruzadas e `git diff --check` | Processo de validação e revisão da F01 | revisão global pendente | Exceção autorizada: sem TDD, unitários/integração ou revisão por commit |
 
 ## Estado da execução
 
 - Status: implementação em andamento.
 - Branch: `feature/F01-fundacao-da-plataforma-e-harness`.
-- Próximo slice: E2E de fundação.
+- Próximo slice: revisão global e integração em master.
 - Avaliação canônica: não executada; será realizada na revisão global final da F01.
 
 ## Correções de revisão

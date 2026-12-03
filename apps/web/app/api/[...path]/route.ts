@@ -22,6 +22,7 @@ const forwardedResponseHeaders = [
   'content-type',
   'location',
   'www-authenticate',
+  'x-foundation-session-forwarded',
 ] as const;
 
 export function GET(request: Request, context: RouteContext): Promise<Response> {
