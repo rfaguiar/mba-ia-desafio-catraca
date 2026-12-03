@@ -42,8 +42,15 @@
 
 ### Step 3 — Cadastro de participante
 
-- Status: pendente.
+- Status: implementado e validado; revisão pós-commit pendente.
+- Commit: `feat(F02): cadastrar participante sem promoção de papel`.
+- Gates: teste focado 3/3; typecheck, lint, arquitetura, build e
+  `git diff --check` verdes.
 - Contrato: API-REGISTER-01, API-REGISTER-02 e API-REGISTER-04.
+- Seams: duplicidade normalizada, papel ignorado e falha de hash sem
+  persistência parcial.
+- Desvio: a porta de hash foi introduzida neste step porque o caso
+  de uso depende dela; o adapter Argon2 permanece no step 4.
 
 ### Step 4 — Hash adaptativo de senha
 

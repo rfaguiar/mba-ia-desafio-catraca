@@ -1,4 +1,4 @@
-import { DomainError } from '../_shared/errors.js';
+import { ConflictError, DomainError } from '../_shared/errors.js';
 
 export class InvalidNameError extends DomainError {
   readonly code = 'invalid_name';
@@ -33,5 +33,14 @@ export class InvalidRoleError extends DomainError {
 
   constructor(value: string) {
     super(`Invalid role: "${value}"`);
+  }
+}
+
+export class EmailAlreadyTakenError extends ConflictError {
+  readonly code = 'email_taken';
+  readonly status = 409;
+
+  constructor() {
+    super('Email already taken');
   }
 }
