@@ -25,7 +25,8 @@
 
 - Resultado: estrutura auditável iniciada.
 - Validação: blobs Git imutáveis em `99963e20cc3a2623e8509193589099ebd306932a`: JSON parseado com `node -e` e Markdown validado com `npx --yes markdownlint-cli2@0.20.0`; ambos passaram.
-- Revisão: Standards/Spec encontraram falta de hash/gates e de validação Markdown reproduzível; correções aplicadas em commits adicionais.
+- Revisão: achados e disposições persistidos em
+  `review-log-step-1.md`; boundaries corrigidos revisados isoladamente.
 - Observações: o diário será atualizado após cada commit e revisão da fase 1.
 
 Comandos reproduzíveis dos blobs:
