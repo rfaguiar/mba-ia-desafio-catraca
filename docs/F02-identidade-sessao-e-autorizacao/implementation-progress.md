@@ -64,7 +64,10 @@
   `git diff --check` verdes.
 - Contrato: API-REGISTER-01, API-LOGIN-02 e E2E-SECURITY-01.
 - Seams: hash Argon2id não contém plaintext, senha válida verifica,
-  senha diferente falha e parâmetros são injetados.
+  senha diferente ou hash malformado falha como credencial falsa e
+  parâmetros são injetados.
+- Revisão Standards/Spec: converter hash malformado em `false` no
+  adapter, sem transformar falhas operacionais inesperadas em sucesso.
 
 ### Step 5 — Persistência de usuários
 

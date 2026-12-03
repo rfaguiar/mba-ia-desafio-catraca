@@ -19,6 +19,13 @@ export class Argon2PasswordGateway implements PasswordHasherGateway {
   }
 
   async verify(password: string, passwordHash: string): Promise<boolean> {
-    return verify(passwordHash, password);
+    if (!passwordHash.startsWith('$argon2')) return false;
+
+    try {
+      return await verify(passwordHash, password);
+    } catch (error) {
+      if (error instanceof TypeError) return false;
+      throw error;
+    }
   }
 }

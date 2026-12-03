@@ -31,4 +31,19 @@ describe('Argon2PasswordGateway', () => {
       gateway.verify('SenhaIncorreta123', passwordHash),
     ).resolves.toBe(false);
   });
+
+  test('treats malformed stored hashes as non-matching credentials', async () => {
+    const gateway = new Argon2PasswordGateway({
+      memoryCost: 1_024,
+      timeCost: 1,
+      parallelism: 1,
+    });
+
+    await expect(
+      gateway.verify('SenhaSegura123', 'not-an-argon2-hash'),
+    ).resolves.toBe(false);
+    await expect(
+      gateway.verify('SenhaSegura123', '$argon2id$broken'),
+    ).resolves.toBe(false);
+  });
 });
