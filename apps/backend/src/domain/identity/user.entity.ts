@@ -21,13 +21,6 @@ type RestoreUserInput = {
   updatedAt: Date;
 };
 
-export type UserProfile = {
-  id: string;
-  name: string;
-  email: string;
-  role: RoleValue;
-};
-
 export class User {
   private constructor(
     private readonly _id: UserId,
@@ -74,6 +67,18 @@ export class User {
     return this._passwordHash;
   }
 
+  get name(): string {
+    return this._name;
+  }
+
+  get email(): string {
+    return this._email.value;
+  }
+
+  get role(): RoleValue {
+    return this._role.value;
+  }
+
   get createdAt(): Date {
     return this._createdAt;
   }
@@ -82,22 +87,14 @@ export class User {
     return this._updatedAt;
   }
 
-  get profile(): UserProfile {
-    return {
-      id: this.id,
-      name: this._name,
-      email: this._email.value,
-      role: this._role.value,
-    };
-  }
-
   toJSON(): never {
-    throw new Error('Do not serialize User directly. Use profile.');
+    throw new Error('Do not serialize User directly. Use an application DTO.');
   }
 }
 
 function normalizeName(raw: string): string {
   const name = raw.trim();
-  if (name.length < 2 || name.length > 120) throw new InvalidNameError();
+  const length = [...name].length;
+  if (length < 2 || length > 120) throw new InvalidNameError();
   return name;
 }

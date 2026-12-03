@@ -19,7 +19,12 @@ describe('User', () => {
       passwordHash: '$argon2id$valid',
     });
 
-    expect(user.profile).toEqual({
+    expect({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    }).toEqual({
       id: user.id,
       name: 'Nova Pessoa',
       email: 'nova-pessoa@example.com',
@@ -28,7 +33,12 @@ describe('User', () => {
     expect(user.id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
-    expect(JSON.stringify(user.profile)).not.toContain('argon2id');
+    expect(JSON.stringify({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    })).not.toContain('argon2id');
   });
 
   test('rejects malformed registration values with public errors', () => {
@@ -57,6 +67,22 @@ describe('User', () => {
           password: 'curta',
         },
       },
+      {
+        error: InvalidNameError,
+        input: {
+          name: '💥',
+          email: 'ana@example.com',
+          password: 'SenhaSegura123',
+        },
+      },
+      {
+        error: InvalidPasswordError,
+        input: {
+          name: 'Ana Silva',
+          email: 'ana@example.com',
+          password: '💥💥💥💥',
+        },
+      },
     ] as const;
 
     for (const { error, input } of cases) {
@@ -80,7 +106,12 @@ describe('User', () => {
       updatedAt: new Date('2026-12-02T00:00:00Z'),
     });
 
-    expect(user.profile).toEqual({
+    expect({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    }).toEqual({
       id: validId,
       name: 'Organizador A',
       email: 'organizer-a@catraca.local',
@@ -129,7 +160,7 @@ describe('User', () => {
     });
 
     expect(() => JSON.stringify(user)).toThrow(
-      'Do not serialize User directly. Use profile.',
+      'Do not serialize User directly. Use an application DTO.',
     );
   });
 });

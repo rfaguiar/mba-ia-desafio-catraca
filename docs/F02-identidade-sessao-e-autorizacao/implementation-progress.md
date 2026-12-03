@@ -34,6 +34,10 @@
   serialização da entidade.
 - Desvios: `role.ts` da spec foi nomeado `role.vo.ts`; a entidade
   usa `create`, exigidos pelo gate de arquitetura do repositório.
+- Revisão Standards: remover DTO público do domínio e adicionar
+  igualdade aos VOs.
+- Revisão Spec: contar caracteres Unicode por code point nos limites
+  de nome e senha; correção aplicada e retestada.
 
 ### Step 3 — Cadastro de participante
 

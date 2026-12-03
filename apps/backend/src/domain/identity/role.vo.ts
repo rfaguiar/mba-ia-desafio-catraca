@@ -14,4 +14,8 @@ export class Role {
 
     throw new InvalidRoleError(value);
   }
+
+  equals(other: Role): boolean {
+    return this.value === other.value;
+  }
 }
