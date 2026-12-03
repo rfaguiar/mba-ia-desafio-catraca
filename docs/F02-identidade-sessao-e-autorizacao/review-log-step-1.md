@@ -21,15 +21,31 @@
 | `99963e20cc3a2623e8509193589099ebd306932a` | 0 | 2 | Havia referência mutável ao commit e `git diff --check` sem range auditável. Corrigidos em `84c9b99f2e5e5038c33926eb7519224fc297e9d4`. |
 | `84c9b99f2e5e5038c33926eb7519224fc297e9d4` | 1 | 1 | Faltavam hashes completos, blobs imutáveis e o verdict explícito. Corrigidos em `24807153f039cbafa7601e9fbdfb14212f3287e0`. |
 | `24807153f039cbafa7601e9fbdfb14212f3287e0` | 1 | 2 | Faltavam resultados de commits anteriores e gates cobrindo as correções posteriores. Corrigidos em `1eb47ac4ef4c02cc40200cb219b154b2d19c6d4d`. |
+| `1eb47ac4ef4c02cc40200cb219b154b2d19c6d4d` | 0 | 2 | A evidência por revisão ainda não era verificável e não cobria as correções `84c9b99...`/`2480715...`. Corrigido em `0223cc3e34181c978b3860716f1120a3f5497a13`. |
+| `0223cc3e34181c978b3860716f1120a3f5497a13` | 1 | 2 | O gate Markdown do log novo falhou com seis MD013. Critérios e gates por correção ainda estavam incompletos; corrigidos em `a310058` e neste commit. |
 
 ## Gates dos boundaries corrigidos
 
-Os boundaries `c91e29d...`, `99963e2...`, `84c9b99...`,
-`2480715...` e `1eb47ac...` passaram:
+Base imutável: `7c2230f045c54c21ac698fae41977698a45aa3f4`.
+Boundaries validados:
+
+- `c91e29ddd1c3f79e6183a53367d70cb902168c3d`;
+- `99963e20cc3a2623e8509193589099ebd306932a`;
+- `84c9b99f2e5e5038c33926eb7519224fc297e9d4`;
+- `24807153f039cbafa7601e9fbdfb14212f3287e0`;
+- `1eb47ac4ef4c02cc40200cb219b154b2d19c6d4d`;
+- `0223cc3e34181c978b3860716f1120a3f5497a13`;
+- `a31005892478f3ac230daad56347bc571a41df2f`.
+
+Para cada boundary:
 
 1. `git diff --check` entre `7c2230f...` e cada SHA completo;
-2. `markdownlint-cli2@0.20.0` sobre o blob de
-   `implementation-progress.md` de cada SHA.
+2. `markdownlint-cli2@0.20.0` sobre os blobs Markdown existentes no SHA;
+3. resultado esperado: código zero.
+
+O boundary `0223cc3...` contém a falha MD013 observada no histórico; ela foi
+corrigida em `a31005892478f3ac230daad56347bc571a41df2f`, cujo diff
+isolado passou e foi revisado em seguida.
 
 O Markdown e o JSON do boundary `99963e2...` também foram validados por
 arquivo temporário extraído com `git show`, como registrado no diário.
