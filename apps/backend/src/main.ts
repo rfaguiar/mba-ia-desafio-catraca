@@ -6,12 +6,14 @@ import { config } from './config/env.js';
 import type { DatabaseHealthGateway } from './domain/health/database-health.gateway.js';
 import { PrismaDatabaseHealthGateway } from './infra/gateway/prisma-database-health.gateway.js';
 import { SimulatedPaymentGateway } from './infra/gateway/simulated-payment.gateway.js';
+import { GetFoundationPreparationHandler } from './infra/http/foundation/get-foundation-preparation.handler.js';
 import { GetHealthHandler } from './infra/http/health/get-health.handler.js';
 import { buildHttpRoutes } from './infra/http/index.js';
 import { buildFastifyServer } from './infra/http/fastify-server.js';
 import { JobPrismaRepository } from './infra/repository/foundation/job.prisma-repository.js';
 import { PaymentJobWorker } from './infra/worker/payment-job.worker.js';
 import { ProcessPaymentJobUseCase } from './usecase/foundation/process-payment-job.usecase.js';
+import { GetFoundationPreparationUseCase } from './usecase/foundation/get-foundation-preparation.usecase.js';
 import { GetHealthUseCase } from './usecase/health/get-health.usecase.js';
 
 export type BootstrapDependencies = {
@@ -27,7 +29,19 @@ export function bootstrap(
     runtime.worker.isRunning.bind(runtime.worker),
   );
   const getHealthHandler = new GetHealthHandler(getHealth);
-  const routes = buildHttpRoutes({ getHealthHandler });
+  const preparationDependencies =
+    config.nodeEnv === 'production'
+      ? {}
+      : {
+          getFoundationPreparationHandler:
+            new GetFoundationPreparationHandler(
+              new GetFoundationPreparationUseCase(),
+            ),
+        };
+  const routes = buildHttpRoutes({
+    getHealthHandler,
+    ...preparationDependencies,
+  });
   const app = buildFastifyServer({
     routes,
     logger: { level: config.logLevel },
