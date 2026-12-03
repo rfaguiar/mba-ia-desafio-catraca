@@ -37,15 +37,40 @@ async function validateFixture() {
     if (!entry.itemIds?.length) {
       throw new Error(`${featureId} não possui itens/evidência na fixture.`);
     }
-  }
-
-  for (const field of ['date', 'commit', 'tool', 'model', 'verdict', 'evidence']) {
-    if (!fixture.reportShape[field]) {
-      throw new Error(`A fixture de relatório não contém ${field}.`);
+    if (!Array.isArray(entry.evaluations) || entry.evaluations.length < 2) {
+      throw new Error(`${featureId} deve possuir histórico com avaliações antigas e recentes.`);
     }
-  }
-  if (fixture.reportShape.verdict !== 'approved') {
-    throw new Error('A fixture de relatório mais recente deve estar aprovada.');
+
+    for (const evaluation of entry.evaluations) {
+      for (const field of [
+        'date',
+        'commit',
+        'tool',
+        'model',
+        'verdict',
+        'evidence',
+        'items',
+      ]) {
+        if (!evaluation[field]) {
+          throw new Error(`${featureId} possui relatório sem ${field}.`);
+        }
+      }
+    }
+
+    const latest = [...entry.evaluations].sort(
+      (left, right) => Date.parse(right.date) - Date.parse(left.date),
+    )[0];
+    if (latest.verdict !== 'approved') {
+      throw new Error(`${featureId} possui relatório mais recente reprovado.`);
+    }
+    for (const itemId of entry.itemIds) {
+      const item = latest.items.find((candidate) => candidate.id === itemId);
+      if (!item || item.verdict !== 'PASS') {
+        throw new Error(
+          `${featureId} possui avaliação recente incompleta ou reprovada em ${itemId}.`,
+        );
+      }
+    }
   }
 }
 
@@ -86,27 +111,28 @@ async function validateTriplesAndCoverage() {
       throw new Error(`${featureId} não possui Coverage Manifest.`);
     }
 
-    const referencedItems = [
-      ...manifest.matchAll(/\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b/g),
-    ]
-      .map((match) => match[0])
-      .filter((item) => !ignoredCoverageIds.has(item));
-    if (referencedItems.length === 0) {
-      throw new Error(`${featureId} possui Coverage Manifest vazio.`);
-    }
-
-    for (const itemId of referencedItems) {
-      if (!declaredItems.has(itemId)) {
-        throw new Error(`${featureId} referencia item desconhecido ${itemId}.`);
-      }
-    }
-
     for (const line of manifest.split(/\r?\n/)) {
       if (!line.startsWith('|') || line.startsWith('|---')) continue;
-      const criterion = line.split('|')[1]?.trim();
-      if (criterion && criterion !== 'PRD Acceptance Criterion') {
-        coveredCriteria.add(criterion);
+      const [, criterionCell, itemsCell] = line.split('|');
+      const criterion = criterionCell?.trim();
+      if (!criterion || criterion === 'PRD Acceptance Criterion') continue;
+
+      const itemIds = [
+        ...(itemsCell ?? '').matchAll(/\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b/g),
+      ]
+        .map((match) => match[0])
+        .filter((item) => !ignoredCoverageIds.has(item));
+      if (itemIds.length === 0) {
+        throw new Error(
+          `${featureId} não atribui item ao critério: ${criterion}`,
+        );
       }
+      for (const itemId of itemIds) {
+        if (!declaredItems.has(itemId)) {
+          throw new Error(`${featureId} referencia item desconhecido ${itemId}.`);
+        }
+      }
+      coveredCriteria.add(criterion);
     }
   }
 
@@ -151,21 +177,16 @@ async function validateStateAndReports() {
     }
   }
 
-  let reportPaths = [];
-  try {
-    reportPaths = execFileSync(
-      'git',
-      ['ls-files', 'docs/eval-reports/*.json'],
-      { cwd: root, encoding: 'utf8' },
-    )
-      .split(/\r?\n/)
-      .filter(Boolean);
-  } catch {
-    reportPaths = [];
-  }
+  const reportPaths = execFileSync('git', ['ls-files', '-z'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter((path) => /(?:^|\/)eval-report-[^/]+\.(?:md|json)$/.test(path));
 
   for (const path of reportPaths) {
-    JSON.parse(await readFile(resolve(root, path), 'utf8'));
+    const report = await readFile(resolve(root, path), 'utf8');
+    if (path.endsWith('.json')) JSON.parse(report);
     const commits = execFileSync(
       'git',
       ['log', '--follow', '--format=%H', '--', path],

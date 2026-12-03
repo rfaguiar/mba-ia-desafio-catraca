@@ -29,13 +29,14 @@ ao final dos critérios.
 | 21 | Evidência de entrega | `ci(F01): integrar gates e evidência de wave` | CI executa `npm run gates` com histórico completo; validador manual passou links, convenção de branch, commits e fixture temporal da wave | CLI-INTEGRATED-01, MANUAL-REPOSITORY-01, MANUAL-REPOSITORY-02, MANUAL-WAVE-01 | revisão global pendente | Evidência real da PR/wave permanece sujeita à inspeção manual do GitHub no fechamento |
 | 22 | E2E de fundação | `test(F01): codificar jornadas críticas do harness` | E2E serial cobre origem web, BFF, cookie `HttpOnly`, `up/down/up`, health e as três credenciais verificadas diretamente no banco | E2E-BFF-01, E2E-RESTART-01, E2E-RESTART-02, CLI-INTEGRATED-01 | revisão global pendente | Execução completa adiada ao único `npm run gates` final |
 | 23 | Revisão e avaliação global | `fix(F01): fechar critérios da revisão global` | `npm run gates` verde; reavaliação independente: 31 PASS, 0 FAIL, 2 BLOCKED por branch `master` e 3 MANUAL de publicação/wave | Todos os critérios F01 | avaliação canônica pendente para master/publicação | Relatório mais recente: `eval-report-2026-12-03T15-41-17Z.md`; CI Ubuntu 24.04 e rollback `--purge` revalidados |
+| 24 | Correções do review do PR | `fix(F01): endereçar comentários de revisão do PR` | Limites e isolamento exercitados; lint/typecheck, validadores e regressões focadas verdes; `npm run gates` pendente como fechamento global | E2E-BFF-01, API-HEALTH-02, CLI-GATES-01, CLI-ARTIFACTS-02, CLI-EVALUATION-03, CLI-LIFECYCLE-01 | revisão global pendente | Abrange todos os 13 comentários abertos do Copilot PR Reviewer |
 | — | Protocolo da F01 | `docs(F01): adotar revisão global de critérios` | Markdown, referências cruzadas e `git diff --check` | Processo de validação e revisão da F01 | revisão global pendente | Exceção autorizada: sem TDD, unitários/integração ou revisão por commit |
 
 ## Estado da execução
 
 - Status: implementação concluída; avaliação canônica pendente somente nos itens condicionados à `master`, publicação e wave.
-- Branch: `feature/F01-fundacao-da-plataforma-e-harness`.
-- Próximo slice: PR e integração em `master`, seguida da reavaliação condicionada.
+- Branch: `fix/F01-pr-review-comments`.
+- Próximo slice: commit, PR de correção e nova revisão global.
 - Avaliação canônica: relatório independente gerado com 31 PASS, 2 BLOCKED e 3 MANUAL.
 
 ## Correções de revisão
@@ -43,3 +44,4 @@ ao final dos critérios.
 | Commit | Achado | Correção |
 |---|---|---|
 | `7db72c5` | Branch e timestamps do estado divergiam do ciclo real | Branch alinhada à spec e horários registrados entre início da tarefa e criação do commit |
+| revisão PR #1 | 13 comentários sobre limites, isolamento, lifecycle e validadores | Todos os comentários foram corrigidos no branch `fix/F01-pr-review-comments` e passam por regressão focada/global |

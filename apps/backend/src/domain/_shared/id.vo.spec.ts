@@ -31,4 +31,11 @@ describe('Id', () => {
     expect(UserId.from(value).equals(EventId.from(value))).toBe(false);
     expect(() => Id.from('not-a-uuid')).toThrow(InvalidIdError);
   });
+
+  test('normalizes UUID casing before equality checks', () => {
+    const value = '123e4567-e89b-12d3-a456-426614174000';
+
+    expect(UserId.from(value.toUpperCase()).value).toBe(value);
+    expect(UserId.from(value).equals(UserId.from(value.toUpperCase()))).toBe(true);
+  });
 });

@@ -80,6 +80,23 @@ test.describe.serial('F01 foundation', () => {
     const attemptsAfterRestart = await expectSeedAuthenticatable();
     expect(attemptsAfterRestart).toBe(attemptsBeforeRestart);
   });
+
+  test('rejects oversized request bodies at the web boundary', async ({
+    request,
+  }) => {
+    const response = await request.post(
+      '/api/foundation/preparation?consumer=F02',
+      {
+        data: Buffer.alloc(1024 * 1024 + 1, 'x'),
+        headers: {
+          'content-type': 'application/octet-stream',
+        },
+      },
+    );
+
+    expect(response.status()).toBe(413);
+    expect(await response.json()).toEqual({ error: 'payload_too_large' });
+  });
 });
 
 async function runNpm(command: 'up' | 'down'): Promise<void> {

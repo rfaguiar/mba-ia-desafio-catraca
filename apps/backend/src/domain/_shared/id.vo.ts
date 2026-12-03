@@ -5,7 +5,11 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class Id {
-  protected constructor(readonly value: string) {}
+  readonly value: string;
+
+  protected constructor(value: string) {
+    this.value = value.toLowerCase();
+  }
 
   static generate(): Id {
     return new Id(randomUUID());
