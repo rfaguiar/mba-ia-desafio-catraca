@@ -14,6 +14,7 @@ const [readme, agents, workflow, fixtureText] = await Promise.all([
 for (const required of [
   'npm run up',
   'npm run down',
+  'npm run down -- --purge',
   'npm run gates',
   'organizer-a@catraca.local',
   'organizer-b@catraca.local',

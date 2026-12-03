@@ -7,10 +7,11 @@ const projectLabel = 'com.catraca.project=catraca-f01';
 const ports = [3000, 4000, 5433];
 
 export async function runDown() {
+  const purge = process.argv.includes('--purge');
   await ensureDocker();
-  await run('docker', ['compose', 'down', '--remove-orphans'], {
-    allowFailure: false,
-  });
+  const arguments_ = ['compose', 'down', '--remove-orphans'];
+  if (purge) arguments_.push('--volumes');
+  await run('docker', arguments_, { allowFailure: false });
 
   const remainingContainers = (
     await capture('docker', [
@@ -34,7 +35,11 @@ export async function runDown() {
   }
 
   console.log('Catraca encerrada; containers, rede e portas do projeto estão livres.');
-  console.log('O volume catraca-f01-postgres foi preservado para reinício idempotente.');
+  console.log(
+    purge
+      ? 'O volume catraca-f01-postgres e seu schema foram removidos para rollback total.'
+      : 'O volume catraca-f01-postgres foi preservado para reinício idempotente.',
+  );
 }
 
 async function ensureDocker() {

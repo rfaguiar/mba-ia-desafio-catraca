@@ -16,6 +16,7 @@ Prisma, gateway simulado, worker persistente e o harness local.
 ```bash
 npm run up
 npm run down
+npm run down -- --purge
 npm run gates
 ```
 
@@ -23,6 +24,9 @@ npm run gates
 migração, executa a seed e anuncia prontidão somente após PostgreSQL, backend e
 web atingirem health. `down` encerra somente os recursos rotulados da Catraca,
 confirma que as portas foram liberadas e preserva o volume da seed.
+Para rollback destrutivo da F01, `npm run down -- --purge` também remove o
+volume `catraca-f01-postgres`, apagando schema e dados persistidos. Não use essa
+opção em um ciclo comum de `up/down/up`.
 
 `gates` executa lint, typecheck, arquitetura, builds, auditoria de dependências,
 scan de segredos, validadores de artefatos e E2E crítico antes de encerrar o
