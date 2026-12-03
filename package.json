@@ -9,6 +9,9 @@
     "apps/backend",
     "apps/web"
   ],
+  "overrides": {
+    "effect": "3.22.1"
+  },
   "scripts": {
     "up": "node scripts/harness.mjs up",
     "down": "node scripts/harness.mjs down",

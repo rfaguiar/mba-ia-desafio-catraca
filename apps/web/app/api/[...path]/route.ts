@@ -67,7 +67,7 @@ async function proxyRequest(
   }
 
   const requestUrl = new URL(request.url);
-  const targetPath = path.map(encodeURIComponent).join('/');
+  const targetPath = `api/${path.map(encodeURIComponent).join('/')}`;
   let target: URL;
 
   try {

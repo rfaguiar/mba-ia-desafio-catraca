@@ -13,7 +13,7 @@
     "test": "vitest run --config vitest.config.ts",
     "architecture:dependencies": "depcruise src --config .dependency-cruiser.cjs",
     "architecture:structure": "node ../../scripts/check-architecture.ts",
-    "architecture:cycles": "madge --circular --extensions ts src",
+    "architecture:cycles": "madge --circular --extensions ts --exclude \"^../generated/\" src",
     "architecture:exports": "knip --config knip.json --no-config-hints",
     "architecture": "npm run architecture:dependencies && npm run architecture:structure && npm run architecture:cycles && npm run architecture:exports"
   },

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const repositoryRoot = resolve(import.meta.dirname, '..');
@@ -25,13 +25,18 @@ const patterns = [
   },
 ];
 
-const paths = execFileSync('git', ['ls-files', '-z'], {
+const paths = execFileSync(
+  'git',
+  ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
+  {
   cwd: repositoryRoot,
   encoding: 'utf8',
-})
+  },
+)
   .split('\0')
   .filter(Boolean)
-  .filter((path) => !skipped.has(path));
+  .filter((path) => !skipped.has(path))
+  .filter((path) => existsSync(resolve(repositoryRoot, path)));
 
 const findings = [];
 

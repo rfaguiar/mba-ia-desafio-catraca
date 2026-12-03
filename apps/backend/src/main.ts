@@ -10,7 +10,7 @@ import { GetFoundationPreparationHandler } from './infra/http/foundation/get-fou
 import { GetHealthHandler } from './infra/http/health/get-health.handler.js';
 import { buildHttpRoutes } from './infra/http/index.js';
 import { buildFastifyServer } from './infra/http/fastify-server.js';
-import { JobPrismaRepository } from './infra/repository/foundation/job.prisma-repository.js';
+import { JobPrismaRepository } from './infra/repository/foundation/job.prisma.repository.js';
 import { PaymentJobWorker } from './infra/worker/payment-job.worker.js';
 import { ProcessPaymentJobUseCase } from './usecase/foundation/process-payment-job.usecase.js';
 import { GetFoundationPreparationUseCase } from './usecase/foundation/get-foundation-preparation.usecase.js';

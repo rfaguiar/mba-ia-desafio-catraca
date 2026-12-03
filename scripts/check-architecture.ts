@@ -61,7 +61,12 @@ for (const file of productionFiles) {
     const source = readFileSync(file, 'utf8');
     const methodMatches = [...source.matchAll(/^\s*(?:public\s+)?(?:async\s+)?([a-z]\w*)\s*\(/gm)]
       .map((match) => match[1])
-      .filter((method) => method !== 'constructor');
+      .filter(
+        (method) =>
+          !['constructor', 'if', 'for', 'while', 'switch', 'catch'].includes(
+            method,
+          ),
+      );
     if (methodMatches.length !== 1 || methodMatches[0] !== 'execute') {
       report(file, 'usecase-single-execute', 'A use case must expose only execute(input).');
     }

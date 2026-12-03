@@ -11,7 +11,7 @@ const requiredConsumers = ['F02', 'F03', 'F04', 'F06'];
 const evidencePaths = [
   'apps/backend/prisma/migrations/20261203125200_foundation/migration.sql',
   'apps/backend/prisma/seed.ts',
-  'apps/backend/src/infra/repository/foundation/job.prisma-repository.ts',
+  'apps/backend/src/infra/repository/foundation/job.prisma.repository.ts',
   'apps/backend/src/infra/gateway/simulated-payment.gateway.ts',
   'apps/backend/src/infra/http/index.ts',
   'apps/backend/src/config/env.ts',

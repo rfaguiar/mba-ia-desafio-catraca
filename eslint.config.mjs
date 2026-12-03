@@ -245,9 +245,10 @@ export default [
     ignores: [
       '.agents/**',
       '.git/**',
-      '.next/**',
+      '**/.next/**',
       'coverage/**',
-      'dist/**',
+      '**/dist/**',
+      'apps/backend/generated/**',
       'docs/**',
       'node_modules/**',
       'playwright-report/**',
