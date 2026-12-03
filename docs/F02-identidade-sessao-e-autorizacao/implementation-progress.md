@@ -24,8 +24,16 @@
 
 ### Step 2 — Linguagem e identidade
 
-- Status: pendente.
+- Status: implementado e validado; revisão pós-commit pendente.
+- Commit: `feat(F02): modelar identidade confiável do usuário`.
+- Gates: teste focado 6/6; typecheck, lint, arquitetura, build e
+  `git diff --check` verdes.
 - Contrato: API-REGISTER-01 e API-REGISTER-02.
+- Itens: domínio normaliza e valida nome/e-mail, valida senha,
+  fixa participante na criação, restaura papel persistido e impede
+  serialização da entidade.
+- Desvios: `role.ts` da spec foi nomeado `role.vo.ts`; a entidade
+  usa `create`, exigidos pelo gate de arquitetura do repositório.
 
 ### Step 3 — Cadastro de participante
 
