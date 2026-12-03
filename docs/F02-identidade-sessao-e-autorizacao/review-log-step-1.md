@@ -24,23 +24,29 @@
 | `1eb47ac4ef4c02cc40200cb219b154b2d19c6d4d` | 0 | 2 | A evidência por revisão ainda não era verificável e não cobria as correções `84c9b99...`/`2480715...`. Corrigido em `0223cc3e34181c978b3860716f1120a3f5497a13`. |
 | `0223cc3e34181c978b3860716f1120a3f5497a13` | 1 | 2 | O gate Markdown do log novo falhou com seis MD013. Critérios e gates por correção ainda estavam incompletos; corrigidos em `a310058` e neste commit. |
 | `a31005892478f3ac230daad56347bc571a41df2f` | 1 | 2 | O formato Markdown foi corrigido, mas o ledger ainda omitia o próprio review, o boundary `39e0183...` e o resultado falho de `0223cc3...`. Corrigido neste commit. |
+| `ac090ec5d34c09f39843d1703a3f60fdc8eac1e1` | 1 | 2 | O ledger ainda tinha comandos abreviados, sem exit code inequívoco, e omitia o boundary `a310058...`. Corrigido neste commit. |
 
 ## Gates por boundary
 
 Base imutável: `7c2230f045c54c21ac698fae41977698a45aa3f4`.
 
-| Boundary | Critério P-SLICE | Comandos | Resultado |
+| Boundary | Critério | Gate e alvo | Exit |
 | --- | --- | --- | --- |
-| `39e0183a0078c7c5465f24a59740fed9eb1d9321` | auditoria de commit/gates | `git diff --check 7c2230f...`...`39e0183...`; validação estrutural com `node`; `markdownlint-cli2@0.20.0` | O diff e o JSON passaram; Markdown ainda falhou em 21 itens, exigindo correção. |
-| `c91e29ddd1c3f79e6183a53367d70cb902168c3d` | gate Markdown reproduzível | diff-check do boundary; `npx --yes markdownlint-cli2@0.20.0` sobre blob | 0/0. |
-| `99963e20cc3a2623e8509193589099ebd306932a` | gates sobre blobs imutáveis | diff-check; parse JSON de `git show`; Markdown sobre blob extraído | 0/0. |
-| `84c9b99f2e5e5038c33926eb7519224fc297e9d4` | histórico de correções | diff-check; Markdown sobre blob | 0/0. |
-| `24807153f039cbafa7601e9fbdfb14212f3287e0` | revisão e reprodutibilidade | diff-check; Markdown sobre blob | 0/0. |
-| `1eb47ac4ef4c02cc40200cb219b154b2d19c6d4d` | ledger de revisão | diff-check; Markdown sobre ambos os blobs | 0/0. |
-| `0223cc3e34181c978b3860716f1120a3f5497a13` | Markdown do novo log | Markdown sobre `implementation-progress.md` e `review-log-step-1.md` | Falhou com seis MD013; nunca apresentado como verde. |
-| `a31005892478f3ac230daad56347bc571a41df2f` | correção do Markdown do log | `git diff --check`; `npx --yes markdownlint-cli2@0.20.0` nos dois arquivos | 0/0 e review posterior Standards 1/Spec 2. |
+| `39e0183a0078c7c5465f24a59740fed9eb1d9321` | auditoria commit/gates | `git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...39e0183a0078c7c5465f24a59740fed9eb1d9321`; `node -e` sobre `docs/prd_progress.json` de `HEAD` | 0/0 |
+| `39e0183a0078c7c5465f24a59740fed9eb1d9321` | Markdown do diário | `npx --yes markdownlint-cli2@0.20.0` sobre blob `docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md` | 1; 21 erros |
+| `c91e29ddd1c3f79e6183a53367d70cb902168c3d` | Markdown reproduzível | `git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...c91e29ddd1c3f79e6183a53367d70cb902168c3d`; markdownlint sobre blob do diário | 0/0 |
+| `99963e20cc3a2623e8509193589099ebd306932a` | gates imutáveis | diff-check do range completo; `node -e` sobre blob `docs/prd_progress.json`; markdownlint sobre blob do diário extraído por `git show` | 0/0/0 |
+| `84c9b99f2e5e5038c33926eb7519224fc297e9d4` | evidência imutável | diff-check do range completo; markdownlint sobre blob do diário extraído por `git show` | 0/0 |
+| `24807153f039cbafa7601e9fbdfb14212f3287e0` | revisão reproduzível | diff-check do range completo; markdownlint sobre blob do diário extraído por `git show` | 0/0 |
+| `1eb47ac4ef4c02cc40200cb219b154b2d19c6d4d` | ledger de revisão | diff-check do range completo; markdownlint sobre blobs do diário e `review-log-step-1.md` | 0/0 |
+| `0223cc3e34181c978b3860716f1120a3f5497a13` | log Markdown | markdownlint sobre `implementation-progress.md` e `review-log-step-1.md` | 1; seis MD013 |
+| `a31005892478f3ac230daad56347bc571a41df2f` | correção do log | `git diff --check`; markdownlint sobre os dois arquivos Markdown | 0/0 |
+| `ac090ec5d34c09f39843d1703a3f60fdc8eac1e1` | revisão individual | `git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...ac090ec5d34c09f39843d1703a3f60fdc8eac1e1`; markdownlint sobre os dois Markdown blobs | 0/0 |
 
-Para ranges longos, `...SHA` significa o SHA completo da coluna Boundary.
+Resultados de review:
 
-O Markdown e o JSON do boundary `99963e2...` também foram validados por
-arquivo temporário extraído com `git show`, como registrado no diário.
+- `a31005892478f3ac230daad56347bc571a41df2f`:
+  Standards 1/Spec 2, corrigido em
+  `ac090ec5d34c09f39843d1703a3f60fdc8eac1e1`.
+- `ac090ec5d34c09f39843d1703a3f60fdc8eac1e1`:
+  Standards 1/Spec 2, corrigido neste commit.
