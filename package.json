@@ -10,6 +10,7 @@
     "apps/web"
   ],
   "scripts": {
+    "up": "node scripts/harness.mjs up",
     "test:workspace": "vitest run tests/unit/workspace.test.mjs",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "npm run typecheck --workspaces --if-present",
