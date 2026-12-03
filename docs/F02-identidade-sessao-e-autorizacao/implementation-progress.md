@@ -24,7 +24,9 @@
 
 ### Step 2 — Linguagem e identidade
 
-- Status: concluído; Standards 0 / Spec 0.
+- Status: concluído; review final em
+  `346d50dd0b84d9e48e8c7274cff7092492139537`
+  com Standards 0 / Spec 0.
 - Commit: `feat(F02): modelar identidade confiável do usuário`.
 - Gates: teste focado 6/6; typecheck, lint, arquitetura, build e
   `git diff --check` verdes.
@@ -42,7 +44,9 @@
 
 ### Step 3 — Cadastro de participante
 
-- Status: concluído; Standards 0 / Spec 0.
+- Status: concluído; review final em
+  `57d75974596d118e07ce0bda5e09ded6f5755894`
+  com Standards 0 / Spec 0.
 - Commit: `feat(F02): cadastrar participante sem promoção de papel`.
 - Gates: teste focado 3/3; typecheck, lint, arquitetura, build e
   `git diff --check` verdes.
@@ -58,7 +62,9 @@
 
 ### Step 4 — Hash adaptativo de senha
 
-- Status: concluído; Standards 0 / Spec 0.
+- Status: concluído; review final em
+  `59b5987034f0f66d9c62754f14d6a8b99313a23a`
+  com Standards 0 / Spec 0.
 - Commit: `feat(F02): implementar hash adaptativo de senha`.
 - Gates: teste focado 2/2; typecheck, lint, arquitetura, build e
   `git diff --check` verdes.
@@ -73,7 +79,9 @@
 
 ### Step 5 — Persistência de usuários
 
-- Status: concluído; Standards 0 / Spec 0.
+- Status: concluído; review final em
+  `25c0131a82341aa1eabd351ec1a8e50817d187e5`
+  com Standards 0 / Spec 0 sobre `HEAD^...HEAD` naquele commit.
 - Commit: `feat(F02): persistir identidade com Prisma`.
 - Gates: integração PostgreSQL e fake 4/4; typecheck, lint,
   arquitetura, build e `git diff --check` verdes.
@@ -86,13 +94,22 @@
 
 ## Verificação final da fase 1
 
-- `npm run test:unit`: 16 testes root + 37 backend + 1 web verdes.
-- `npm run test:integration`: sem arquivos no boundary raiz; a
-  integração de repositório executou em PostgreSQL 16.
-- `npm run gates`: lint, typecheck, arquitetura, build, audit,
-  secrets, preparação, artefatos, runtime e 3 E2E verdes.
+- PostgreSQL local: `docker compose -f docker-compose.yml up -d
+  postgres`; URL
+  `postgresql://catraca:catraca@127.0.0.1:5433/catraca?schema=public`.
+- Com o banco saudável, `npm run test:unit` passou com 16 testes
+  root, 37 backend e 1 web. Os 3 testes Prisma ficam no padrão
+  co-localizado backend e exigem esse serviço.
+- Com o mesmo ambiente, `npm run test:integration` saiu 0, mas não
+  encontrou arquivos na pasta raiz `tests/integration`.
+- `npm run gates` passou antes do closeout documental: lint,
+  typecheck, arquitetura, build, audit, secrets, preparação,
+  artefatos, runtime e 3 E2E. A primeira linha documental posterior
+  não altera o runtime.
 - Contrato: readiness parcial por execução deliberada somente da
   fase 1; itens de sessão, HTTP, BFF, UI e E2E F02 permanecem para
   as próximas fases.
-- Regressões: nenhuma.
-- Pre-existentes/soft-fails: nenhum.
+- Regressões na execução verde: nenhuma.
+- Reexecução de reviewer sem PostgreSQL/harness: bloqueada por
+  infraestrutura; essa limitação não foi apresentada como resultado
+  verde.
