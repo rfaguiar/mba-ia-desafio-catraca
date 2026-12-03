@@ -47,3 +47,4 @@ ao final dos critérios.
 | revisão PR #1 | 13 comentários sobre limites, isolamento, lifecycle e validadores | Todos os comentários foram corrigidos no branch `fix/F01-pr-review-comments` e passam por regressão focada/global |
 | revisão da correção | Datas inválidas e `report_path` antigo poderiam ser aceitos | Timestamps são validados e o estado deve apontar para o relatório mais recente da feature |
 | revisão final do validador | Datas impossíveis e itens extras reprovados ainda passavam | Datas são verificadas por round-trip UTC e todo item do relatório recente deve ser `PASS` |
+| revisão PR #2 | A guarda de banco externo rodava no import e bloqueava `down` | Validação movida para `runUp`; `up` rejeita URL externa e `down` continua independente |

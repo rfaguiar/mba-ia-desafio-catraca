@@ -8,9 +8,9 @@ const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const ports = [3000, 4000, 5433];
 const localDatabaseUrl =
   'postgresql://catraca:catraca@127.0.0.1:5433/catraca?schema=public';
-const databaseUrl = resolveLocalDatabaseUrl();
 
 export async function runUp() {
+  const databaseUrl = resolveLocalDatabaseUrl();
   await preflight();
   await ensureDependencies();
   await assertPortsAvailable();
