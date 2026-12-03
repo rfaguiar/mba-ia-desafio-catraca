@@ -24,7 +24,7 @@
 
 ### Step 2 — Linguagem e identidade
 
-- Status: implementado e validado; revisão pós-commit pendente.
+- Status: concluído; Standards 0 / Spec 0.
 - Commit: `feat(F02): modelar identidade confiável do usuário`.
 - Gates: teste focado 6/6; typecheck, lint, arquitetura, build e
   `git diff --check` verdes.
@@ -42,7 +42,7 @@
 
 ### Step 3 — Cadastro de participante
 
-- Status: implementado e validado; revisão pós-commit pendente.
+- Status: concluído; Standards 0 / Spec 0.
 - Commit: `feat(F02): cadastrar participante sem promoção de papel`.
 - Gates: teste focado 3/3; typecheck, lint, arquitetura, build e
   `git diff --check` verdes.
@@ -58,7 +58,7 @@
 
 ### Step 4 — Hash adaptativo de senha
 
-- Status: implementado e validado; revisão pós-commit pendente.
+- Status: concluído; Standards 0 / Spec 0.
 - Commit: `feat(F02): implementar hash adaptativo de senha`.
 - Gates: teste focado 2/2; typecheck, lint, arquitetura, build e
   `git diff --check` verdes.
@@ -73,7 +73,7 @@
 
 ### Step 5 — Persistência de usuários
 
-- Status: implementado e validado; revisão pós-commit pendente.
+- Status: concluído; Standards 0 / Spec 0.
 - Commit: `feat(F02): persistir identidade com Prisma`.
 - Gates: integração PostgreSQL e fake 4/4; typecheck, lint,
   arquitetura, build e `git diff --check` verdes.
@@ -83,3 +83,16 @@
   delete; adapters Prisma/in-memory obedecem ao mesmo contrato.
 - Desvio: o schema F01 já continha colunas/constraint necessárias;
   nenhuma migration duplicada foi criada nesta etapa.
+
+## Verificação final da fase 1
+
+- `npm run test:unit`: 16 testes root + 37 backend + 1 web verdes.
+- `npm run test:integration`: sem arquivos no boundary raiz; a
+  integração de repositório executou em PostgreSQL 16.
+- `npm run gates`: lint, typecheck, arquitetura, build, audit,
+  secrets, preparação, artefatos, runtime e 3 E2E verdes.
+- Contrato: readiness parcial por execução deliberada somente da
+  fase 1; itens de sessão, HTTP, BFF, UI e E2E F02 permanecem para
+  as próximas fases.
+- Regressões: nenhuma.
+- Pre-existentes/soft-fails: nenhum.
