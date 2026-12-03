@@ -1,0 +1,26 @@
+{
+  "features": {
+    "F01": { "implementationContext": "impl-f01", "evaluationContext": "eval-f01", "itemIds": ["API-HEALTH-01"] },
+    "F02": { "implementationContext": "impl-f02", "evaluationContext": "eval-f02", "itemIds": ["API-LOGIN-01"] },
+    "F03": { "implementationContext": "impl-f03", "evaluationContext": "eval-f03", "itemIds": ["API-CREATE-01"] },
+    "F04": { "implementationContext": "impl-f04", "evaluationContext": "eval-f04", "itemIds": ["SVC-RESERVE-01"] },
+    "F05": { "implementationContext": "impl-f05", "evaluationContext": "eval-f05", "itemIds": ["UI-TICKETS-01"] },
+    "F06": { "implementationContext": "impl-f06", "evaluationContext": "eval-f06", "itemIds": ["API-CATALOG-01"] },
+    "F07": { "implementationContext": "impl-f07", "evaluationContext": "eval-f07", "itemIds": ["API-CHECKIN-01"] },
+    "F08": { "implementationContext": "impl-f08", "evaluationContext": "eval-f08", "itemIds": ["SVC-CANCEL-01"] }
+  },
+  "reportShape": {
+    "date": "2026-12-03T00:00:00Z",
+    "commit": "fixture-commit",
+    "tool": "contract-evaluator",
+    "model": "fixture-model",
+    "verdict": "approved",
+    "evidence": ["fixture:evidence"]
+  },
+  "state": {
+    "status": "done",
+    "dependencies": [],
+    "reportPath": "docs/eval-reports/feature.json",
+    "pullRequest": "https://github.com/rfaguiar/mba-ia-desafio-catraca/pulls"
+  }
+}

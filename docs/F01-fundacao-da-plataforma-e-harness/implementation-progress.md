@@ -25,13 +25,14 @@ ao final dos critérios.
 | 17 | Comando de gates | `feat(F01): centralizar verificações globais finais` | Agregador implementado para qualidade, builds, arquitetura, dependências, segredos, artefatos, E2E e teardown; execução conscientemente adiada à revisão global | CLI-GATES-01, CLI-ARCHITECTURE-01 | revisão global pendente | Unitários/integração não são exigidos nem invocados pelo agregador da F01 |
 | 18 | Preparação dependente | `feat(F01): declarar seams para features consumidoras` | Endpoint manual e validador exercitados: capacidades F02/F03/F04/F06 presentes; consumidor inválido retorna `400 invalid_consumer` | CLI-PREPARATION-01, CLI-PREPARATION-02, CLI-PREPARATION-03, CLI-PREPARATION-04 | revisão global pendente | Endpoint só compõe rotas em desenvolvimento/teste; nenhum comportamento de produto futuro |
 | 19 | Documentação operacional | `docs(F01): publicar operação e mapa da fundação` | README cobre comandos, URLs, três credenciais, chave local, mapa, decisões e entrega; AGENTS aponta ao mesmo índice | CLI-DOCS-01, CLI-DOCS-02 | revisão global pendente | Link da listagem de PRs permanece permanente; o PR concreto será registrado no fechamento |
+| 20 | Validadores de artefatos | `feat(F01): rastrear triples estado e avaliações` | Validador manual passou pelas oito features, manifests, fixture de avaliação independente, estado e histórico Git de relatórios | CLI-ARTIFACTS-01, CLI-ARTIFACTS-02, CLI-EVALUATION-01, CLI-EVALUATION-02, CLI-EVALUATION-03, CLI-EVALUATION-04, CLI-STATE-01, CLI-STATE-02 | revisão global pendente | Estado real não fabrica relatórios para features pendentes; a fixture prova o contrato completo |
 | — | Protocolo da F01 | `docs(F01): adotar revisão global de critérios` | Markdown, referências cruzadas e `git diff --check` | Processo de validação e revisão da F01 | revisão global pendente | Exceção autorizada: sem TDD, unitários/integração ou revisão por commit |
 
 ## Estado da execução
 
 - Status: implementação em andamento.
 - Branch: `feature/F01-fundacao-da-plataforma-e-harness`.
-- Próximo slice: validadores de artefatos e avaliações.
+- Próximo slice: evidência de entrega e wave.
 - Avaliação canônica: não executada; será realizada na revisão global final da F01.
 
 ## Correções de revisão
