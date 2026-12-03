@@ -69,6 +69,11 @@
     - Standards 1 / Spec 1.
     - Os gates tardios liam o worktree e `implementation-progress.md`
       ainda continha o disable MD013.
+    - Corrigido em
+      `4b7f6bcdd38d24b5f0d726d6434b53303d900b43`.
+13. `4b7f6bcdd38d24b5f0d726d6434b53303d900b43`
+    - Standards 1 / Spec 0.
+    - O log passou, mas o diário ainda continha o disable MD013.
     - Corrigido neste commit.
 
 ## Gates reproduzíveis
@@ -251,3 +256,22 @@ Remove-Item -LiteralPath $a,$b
 Exits: diff `0`; Markdown `0` apenas enquanto o disable de MD013
 permanecia em `implementation-progress.md`. A revisão retornou
 Standards 1 / Spec 1.
+
+### Boundary 4b7f6bcdd38d24b5f0d726d6434b53303d900b43
+
+```powershell
+$base='7c2230f045c54c21ac698fae41977698a45aa3f4'
+$r='4b7f6bcdd38d24b5f0d726d6434b53303d900b43'
+git diff --check "$base...$r"
+$a=Join-Path $env:TEMP 'f02-4b7-progress.md'
+$b=Join-Path $env:TEMP 'f02-4b7-review.md'
+$pa='docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md'
+$pb='docs/F02-identidade-sessao-e-autorizacao/review-log-step-1.md'
+git show "${r}:$pa" > $a
+git show "${r}:$pb" > $b
+npx --yes markdownlint-cli2@0.20.0 $a $b
+Remove-Item -LiteralPath $a,$b
+```
+
+Exits: diff `0`; Markdown `0`, com MD013 ainda suprimido apenas no
+diário. A revisão retornou Standards 1 / Spec 0.
