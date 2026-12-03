@@ -14,13 +14,14 @@ ao final dos critérios.
 | 6 | Servidor Fastify | `feat(F01): expor health do servidor Fastify` | Build local e smoke manual com `inject()`: `200` pronto e `503 service_not_ready`; gates globais adiados ao fechamento | API-HEALTH-01, API-HEALTH-02, CLI-ARCHITECTURE-01 | revisão global pendente | Composition root recebe a porta de saúde por injeção até o adapter Prisma do Step 7 |
 | 7 | Prisma e migração inicial | `feat(F01): conectar fundação ao PostgreSQL` | Schema `prisma validate`/geração, build local e smoke de readiness com PostgreSQL indisponível; gates globais adiados ao fechamento | API-HEALTH-01, API-HEALTH-02, CLI-ARCHITECTURE-01 | revisão global pendente | Prisma 7.10.1 estável por decisão explícita; o registry não publicava a linha 8 estável exigida pela spec |
 | 8 | Seed idempotente | `feat(F01): prover contas locais da fundação` | Smoke local Argon2id com hash/verificação; upsert transacional e parâmetros documentados; gates globais adiados ao fechamento | CLI-LIFECYCLE-02, E2E-RESTART-02 | revisão global pendente | Senha pública de desenvolvimento `Catraca123!`, hash regenerado a cada seed sem duplicar contas |
+| 9 | Jobs persistentes | `feat(F01): implementar claim recuperável de jobs` | Smoke manual do adapter: claim, mapeamento, conclusão e reprogramação; seed materializa o job de preparação | SVC-WORKER-01, SVC-WORKER-02 | revisão global pendente | Locks de processing expiram após 5 minutos; `SKIP LOCKED` preserva concorrência sem fila externa |
 | — | Protocolo da F01 | `docs(F01): adotar revisão global de critérios` | Markdown, referências cruzadas e `git diff --check` | Processo de validação e revisão da F01 | revisão global pendente | Exceção autorizada: sem TDD, unitários/integração ou revisão por commit |
 
 ## Estado da execução
 
 - Status: implementação em andamento.
 - Branch: `feature/F01-fundacao-da-plataforma-e-harness`.
-- Próximo slice: jobs persistentes.
+- Próximo slice: porta de gateway simulado.
 - Avaliação canônica: não executada; será realizada na revisão global final da F01.
 
 ## Correções de revisão

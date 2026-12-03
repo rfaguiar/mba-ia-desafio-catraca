@@ -23,6 +23,8 @@ const accounts = [
   },
 ] as const;
 
+const preparationJobId = '00000000-0000-4000-8000-000000000001';
+
 const databaseUrl = process.env['DATABASE_URL'];
 if (!databaseUrl) {
   throw new Error('DATABASE_URL is required to seed the foundation');
@@ -59,6 +61,25 @@ async function seed(): Promise<void> {
         },
       });
     }
+
+    await transaction.foundationJob.upsert({
+      where: { id: preparationJobId },
+      create: {
+        id: preparationJobId,
+        kind: 'payment_preparation',
+        payload: { handle: 'foundation-job-preparation' },
+        status: 'pending',
+      },
+      update: {
+        kind: 'payment_preparation',
+        payload: { handle: 'foundation-job-preparation' },
+        status: 'pending',
+        attempts: 0,
+        lockedAt: null,
+        completedAt: null,
+        lastError: null,
+      },
+    });
   });
 }
 
