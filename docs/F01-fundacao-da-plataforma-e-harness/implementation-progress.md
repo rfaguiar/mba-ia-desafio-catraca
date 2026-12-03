@@ -12,13 +12,14 @@ ao final dos critérios.
 | 4 | Inspeções de arquitetura | `chore(F01): integrar gates de arquitetura` | 12 testes raiz, fixtures negativas/positivas, dep-cruise, fitness function, madge, knip, lint, typecheck e builds verdes | CLI-ARCHITECTURE-01 | correção auditável aplicada | Gates exercitam violações reais; allowlist externa do domínio e nomes F01 estão cobertos |
 | 5 | Estrutura Clean Architecture | `feat(F01): estruturar domínio e portas da fundação` | 8 testes de domínio, 14 módulos de produção analisados, arquitetura/lint/typecheck/build verdes | CLI-ARCHITECTURE-01 | correção auditável aplicada | Hierarquia tipada e códigos públicos lowercase; acesso a `process` validado contra aliases/globais |
 | 6 | Servidor Fastify | `feat(F01): expor health do servidor Fastify` | Build local e smoke manual com `inject()`: `200` pronto e `503 service_not_ready`; gates globais adiados ao fechamento | API-HEALTH-01, API-HEALTH-02, CLI-ARCHITECTURE-01 | revisão global pendente | Composition root recebe a porta de saúde por injeção até o adapter Prisma do Step 7 |
+| 7 | Prisma e migração inicial | `feat(F01): conectar fundação ao PostgreSQL` | Schema `prisma validate`/geração, build local e smoke de readiness com PostgreSQL indisponível; gates globais adiados ao fechamento | API-HEALTH-01, API-HEALTH-02, CLI-ARCHITECTURE-01 | revisão global pendente | Prisma 7.10.1 estável por decisão explícita; o registry não publicava a linha 8 estável exigida pela spec |
 | — | Protocolo da F01 | `docs(F01): adotar revisão global de critérios` | Markdown, referências cruzadas e `git diff --check` | Processo de validação e revisão da F01 | revisão global pendente | Exceção autorizada: sem TDD, unitários/integração ou revisão por commit |
 
 ## Estado da execução
 
 - Status: implementação em andamento.
 - Branch: `feature/F01-fundacao-da-plataforma-e-harness`.
-- Próximo slice: Prisma e migração inicial.
+- Próximo slice: seed idempotente.
 - Avaliação canônica: não executada; será realizada na revisão global final da F01.
 
 ## Correções de revisão

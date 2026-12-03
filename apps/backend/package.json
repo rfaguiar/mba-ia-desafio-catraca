@@ -7,6 +7,8 @@
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "tsc -p tsconfig.build.json",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate:deploy": "prisma migrate deploy",
     "test": "vitest run --config vitest.config.ts",
     "architecture:dependencies": "depcruise src --config .dependency-cruiser.cjs",
     "architecture:structure": "node ../../scripts/check-architecture.ts",
@@ -15,11 +17,17 @@
     "architecture": "npm run architecture:dependencies && npm run architecture:structure && npm run architecture:cycles && npm run architecture:exports"
   },
   "devDependencies": {
+    "@types/pg": "8.16.0",
     "dependency-cruiser": "18.9.0",
+    "prisma": "7.10.1",
     "vitest": "4.1.12"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "dotenv": "17.2.3",
     "fastify": "5.12.8",
+    "pg": "8.16.3",
     "zod": "4.6.7"
   }
 }
