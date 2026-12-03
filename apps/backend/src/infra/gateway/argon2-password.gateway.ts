@@ -37,6 +37,10 @@ function isValidArgon2IdHash(value: string): boolean {
   const lanes = Number(parallelism);
   if (
     version !== '19' ||
+    !isCanonicalDecimal(version) ||
+    !isCanonicalDecimal(memoryCost) ||
+    !isCanonicalDecimal(timeCost) ||
+    !isCanonicalDecimal(parallelism) ||
     !Number.isSafeInteger(memory) ||
     !Number.isSafeInteger(time) ||
     !Number.isSafeInteger(lanes) ||
@@ -67,4 +71,9 @@ function isDecodableBase64(value: string | undefined, minimumBytes: number): boo
   } catch {
     return false;
   }
+}
+
+function isCanonicalDecimal(value: string | undefined): boolean {
+  if (!value || !/^(0|[1-9]\d*)$/u.test(value)) return false;
+  return String(Number(value)) === value;
 }

@@ -91,6 +91,12 @@ describe('Argon2PasswordGateway', () => {
     await expect(
       gateway.verify(
         'SenhaSegura123',
+        passwordHash.replace('m=1024', 'm=01024').replace('t=1', 't=01'),
+      ),
+    ).resolves.toBe(false);
+    await expect(
+      gateway.verify(
+        'SenhaSegura123',
         '$argon2id$v=19$m=8,t=1,p=2$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
       ),
     ).resolves.toBe(false);
