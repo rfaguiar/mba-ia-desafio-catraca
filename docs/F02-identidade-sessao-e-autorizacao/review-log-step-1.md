@@ -1,52 +1,198 @@
 # F02 — Log de revisão do step 1
 
-<!-- markdownlint-disable MD013 -->
-
 ## Escopo e fontes
 
 - Diff fixado: `HEAD^...HEAD` em cada revisão.
 - Spec: `plan.md` step 1 e P-SLICE.
-- Standards: `AGENTS.md`,
-  `docs/agent-guides/implementation.md` e
-  `docs/agent-guides/git-review-evaluation.md`.
-- Todo revisor foi criado em contexto isolado e não alterou o worktree.
+- Standards: `AGENTS.md`, `implementation.md` e
+  `git-review-evaluation.md`.
+- Revisões executadas em contextos isolados, sem alterar o worktree.
 
-## Resultado por commit
+## Revisões e disposição
 
-| Commit completo | Standards | Spec | Achados e disposição |
-| --- | --- | --- | --- |
-| `16a77493023fe024865c5ced4bd029b33ed810ab` | 2 | 1 | Faltavam hash/gates na tabela e validação Markdown. Corrigidos em `39e0183a0078c7c5465f24a59740fed9eb1d9321`. |
-| `39e0183a0078c7c5465f24a59740fed9eb1d9321` | 1 | 0 | A validação Markdown não era reproduzível. Corrigida em `c91e29ddd1c3f79e6183a53367d70cb902168c3d`. |
-| `c91e29ddd1c3f79e6183a53367d70cb902168c3d` | 0 | 2 | O parse JSON era vago e o commit corrente não tinha hash imutável. Corrigidos em `99963e20cc3a2623e8509193589099ebd306932a`. |
-| `99963e20cc3a2623e8509193589099ebd306932a` | 0 | 2 | Havia referência mutável ao commit e `git diff --check` sem range auditável. Corrigidos em `84c9b99f2e5e5038c33926eb7519224fc297e9d4`. |
-| `84c9b99f2e5e5038c33926eb7519224fc297e9d4` | 1 | 1 | Faltavam hashes completos, blobs imutáveis e o verdict explícito. Corrigidos em `24807153f039cbafa7601e9fbdfb14212f3287e0`. |
-| `24807153f039cbafa7601e9fbdfb14212f3287e0` | 1 | 2 | Faltavam resultados de commits anteriores e gates cobrindo as correções posteriores. Corrigidos em `1eb47ac4ef4c02cc40200cb219b154b2d19c6d4d`. |
-| `1eb47ac4ef4c02cc40200cb219b154b2d19c6d4d` | 0 | 2 | A evidência por revisão ainda não era verificável e não cobria as correções `84c9b99...`/`2480715...`. Corrigido em `0223cc3e34181c978b3860716f1120a3f5497a13`. |
-| `0223cc3e34181c978b3860716f1120a3f5497a13` | 1 | 2 | O gate Markdown do log novo falhou com seis MD013. Critérios e gates por correção ainda estavam incompletos; corrigidos em `a310058` e neste commit. |
-| `a31005892478f3ac230daad56347bc571a41df2f` | 1 | 2 | O formato Markdown foi corrigido, mas o ledger ainda omitia o próprio review, o boundary `39e0183...` e o resultado falho de `0223cc3...`. Corrigido neste commit. |
-| `ac090ec5d34c09f39843d1703a3f60fdc8eac1e1` | 1 | 2 | O ledger ainda tinha comandos abreviados, sem exit code inequívoco, e omitia o boundary `a310058...`. Corrigido neste commit. |
+1. `16a77493023fe024865c5ced4bd029b33ed810ab`
+   - Standards 2 / Spec 1.
+   - Faltavam commit/gates na tabela e validação Markdown.
+   - Corrigido em
+     `39e0183a0078c7c5465f24a59740fed9eb1d9321`.
+2. `39e0183a0078c7c5465f24a59740fed9eb1d9321`
+   - Standards 1 / Spec 0.
+   - Markdown sem evidência reproduzível.
+   - Corrigido em
+     `c91e29ddd1c3f79e6183a53367d70cb902168c3d`.
+3. `c91e29ddd1c3f79e6183a53367d70cb902168c3d`
+   - Standards 0 / Spec 2.
+   - Parse JSON vago e hash da correção ausente.
+   - Corrigido em
+     `99963e20cc3a2623e8509193589099ebd306932a`.
+4. `99963e20cc3a2623e8509193589099ebd306932a`
+   - Standards 0 / Spec 2.
+   - Referência mutável e diff-check sem range fixo.
+   - Corrigido em
+     `84c9b99f2e5e5038c33926eb7519224fc297e9d4`.
+5. `84c9b99f2e5e5038c33926eb7519224fc297e9d4`
+   - Standards 1 / Spec 1.
+   - Faltavam hashes completos, blobs e verdict explícito.
+   - Corrigido em
+     `24807153f039cbafa7601e9fbdfb14212f3287e0`.
+6. `24807153f039cbafa7601e9fbdfb14212f3287e0`
+   - Standards 1 / Spec 2.
+   - Faltavam reviews anteriores e gates posteriores.
+   - Corrigido em
+     `1eb47ac4ef4c02cc40200cb219b154b2d19c6d4d`.
+7. `1eb47ac4ef4c02cc40200cb219b154b2d19c6d4d`
+   - Standards 0 / Spec 2.
+   - Evidência não verificável por boundary.
+   - Corrigido em
+     `0223cc3e34181c978b3860716f1120a3f5497a13`.
+8. `0223cc3e34181c978b3860716f1120a3f5497a13`
+   - Standards 1 / Spec 2.
+   - Markdown falhou com seis MD013.
+   - Corrigido em
+     `a31005892478f3ac230daad56347bc571a41df2f`.
+9. `a31005892478f3ac230daad56347bc571a41df2f`
+   - Standards 1 / Spec 2.
+   - Ledger ainda omitia boundaries e resultados.
+   - Corrigido em
+     `ac090ec5d34c09f39843d1703a3f60fdc8eac1e1`.
+10. `ac090ec5d34c09f39843d1703a3f60fdc8eac1e1`
+    - Standards 1 / Spec 2.
+    - Comandos abreviados; SHA/paths/exit codes incompletos.
+    - Corrigido em
+      `154e8fb8bc46f94b99535429619694bdf9fa523d`.
+11. `154e8fb8bc46f94b99535429619694bdf9fa523d`
+    - Standards 1 / Spec 2.
+    - MD013 dependia de disable e comandos ainda eram prosa.
+    - Corrigido neste commit.
 
-## Gates por boundary
+## Gates reproduzíveis
 
-Base imutável: `7c2230f045c54c21ac698fae41977698a45aa3f4`.
+Base:
 
-| Boundary | Critério | Gate e alvo | Exit |
-| --- | --- | --- | --- |
-| `39e0183a0078c7c5465f24a59740fed9eb1d9321` | auditoria commit/gates | `git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...39e0183a0078c7c5465f24a59740fed9eb1d9321`; `node -e` sobre `docs/prd_progress.json` de `HEAD` | 0/0 |
-| `39e0183a0078c7c5465f24a59740fed9eb1d9321` | Markdown do diário | `npx --yes markdownlint-cli2@0.20.0` sobre blob `docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md` | 1; 21 erros |
-| `c91e29ddd1c3f79e6183a53367d70cb902168c3d` | Markdown reproduzível | `git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...c91e29ddd1c3f79e6183a53367d70cb902168c3d`; markdownlint sobre blob do diário | 0/0 |
-| `99963e20cc3a2623e8509193589099ebd306932a` | gates imutáveis | diff-check do range completo; `node -e` sobre blob `docs/prd_progress.json`; markdownlint sobre blob do diário extraído por `git show` | 0/0/0 |
-| `84c9b99f2e5e5038c33926eb7519224fc297e9d4` | evidência imutável | diff-check do range completo; markdownlint sobre blob do diário extraído por `git show` | 0/0 |
-| `24807153f039cbafa7601e9fbdfb14212f3287e0` | revisão reproduzível | diff-check do range completo; markdownlint sobre blob do diário extraído por `git show` | 0/0 |
-| `1eb47ac4ef4c02cc40200cb219b154b2d19c6d4d` | ledger de revisão | diff-check do range completo; markdownlint sobre blobs do diário e `review-log-step-1.md` | 0/0 |
-| `0223cc3e34181c978b3860716f1120a3f5497a13` | log Markdown | markdownlint sobre `implementation-progress.md` e `review-log-step-1.md` | 1; seis MD013 |
-| `a31005892478f3ac230daad56347bc571a41df2f` | correção do log | `git diff --check`; markdownlint sobre os dois arquivos Markdown | 0/0 |
-| `ac090ec5d34c09f39843d1703a3f60fdc8eac1e1` | revisão individual | `git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...ac090ec5d34c09f39843d1703a3f60fdc8eac1e1`; markdownlint sobre os dois Markdown blobs | 0/0 |
+```text
+7c2230f045c54c21ac698fae41977698a45aa3f4
+```
 
-Resultados de review:
+### Boundary 16a77493023fe024865c5ced4bd029b33ed810ab
 
-- `a31005892478f3ac230daad56347bc571a41df2f`:
-  Standards 1/Spec 2, corrigido em
-  `ac090ec5d34c09f39843d1703a3f60fdc8eac1e1`.
-- `ac090ec5d34c09f39843d1703a3f60fdc8eac1e1`:
-  Standards 1/Spec 2, corrigido neste commit.
+```powershell
+git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...16a77493023fe024865c5ced4bd029b33ed810ab
+git show 16a77493023fe024865c5ced4bd029b33ed810ab:docs/prd_progress.json |
+  node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>JSON.parse(s))"
+```
+
+Exits: `0`, `0`. Markdown ainda não tinha validador fixado.
+
+### Boundary 39e0183a0078c7c5465f24a59740fed9eb1d9321
+
+```powershell
+$base='7c2230f045c54c21ac698fae41977698a45aa3f4'
+$r='39e0183a0078c7c5465f24a59740fed9eb1d9321'
+git diff --check "$base...$r"
+$f=Join-Path $env:TEMP 'f02-39e.md'
+$p='docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md'
+git show "${r}:$p" > $f
+npx --yes markdownlint-cli2@0.20.0 $f
+Remove-Item -LiteralPath $f
+```
+
+Exits: diff `0`; markdownlint `1` com 21 erros.
+
+### Boundary c91e29ddd1c3f79e6183a53367d70cb902168c3d
+
+```powershell
+$base='7c2230f045c54c21ac698fae41977698a45aa3f4'
+$r='c91e29ddd1c3f79e6183a53367d70cb902168c3d'
+git diff --check "$base...$r"
+$f=Join-Path $env:TEMP 'f02-c91.md'
+$p='docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md'
+git show "${r}:$p" > $f
+npx --yes markdownlint-cli2@0.20.0 $f
+Remove-Item -LiteralPath $f
+```
+
+Exits: `0`, `0`.
+
+### Boundary 99963e20cc3a2623e8509193589099ebd306932a
+
+```powershell
+$r='99963e20cc3a2623e8509193589099ebd306932a'
+git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...$r
+$j=Join-Path $env:TEMP 'f02-999.json'
+$m=Join-Path $env:TEMP 'f02-999.md'
+git show "${r}:docs/prd_progress.json" > $j
+$p='docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md'
+git show "${r}:$p" > $m
+node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'))" $j
+npx --yes markdownlint-cli2@0.20.0 $m
+Remove-Item -LiteralPath $j,$m
+```
+
+Exits: diff `0`; JSON `0`; Markdown `0`.
+
+### Boundaries 84c9b99 a 1eb47ac
+
+Aplicar o mesmo shape substituindo `$r` por:
+
+```text
+84c9b99f2e5e5038c33926eb7519224fc297e9d4
+24807153f039cbafa7601e9fbdfb14212f3287e0
+1eb47ac4ef4c02cc40200cb219b154b2d19c6d4d
+```
+
+Comando comum:
+
+```powershell
+git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...$r
+$f=Join-Path $env:TEMP "f02-$r.md"
+$p='docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md'
+git show "${r}:$p" > $f
+npx --yes markdownlint-cli2@0.20.0 $f
+Remove-Item -LiteralPath $f
+```
+
+Exits em cada SHA: diff `0`; Markdown `0`.
+
+### Boundary 0223cc3e34181c978b3860716f1120a3f5497a13
+
+```powershell
+npx --yes markdownlint-cli2@0.20.0 `
+  docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md `
+  docs/F02-identidade-sessao-e-autorizacao/review-log-step-1.md
+```
+
+Exit: `1`, com seis MD013. Este boundary não é apresentado como verde.
+
+### Boundary a31005892478f3ac230daad56347bc571a41df2f
+
+```powershell
+git diff --check 0223cc3e34181c978b3860716f1120a3f5497a13...a31005892478f3ac230daad56347bc571a41df2f
+npx --yes markdownlint-cli2@0.20.0 `
+  docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md `
+  docs/F02-identidade-sessao-e-autorizacao/review-log-step-1.md
+```
+
+Exits: diff `0`; Markdown `0`.
+
+### Boundary ac090ec5d34c09f39843d1703a3f60fdc8eac1e1
+
+```powershell
+git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...ac090ec5d34c09f39843d1703a3f60fdc8eac1e1
+npx --yes markdownlint-cli2@0.20.0 `
+  docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md `
+  docs/F02-identidade-sessao-e-autorizacao/review-log-step-1.md
+```
+
+Exits: diff `0`; Markdown `0`.
+
+### Boundary 154e8fb8bc46f94b99535429619694bdf9fa523d
+
+```powershell
+git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...154e8fb8bc46f94b99535429619694bdf9fa523d
+npx --yes markdownlint-cli2@0.20.0 `
+  docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md `
+  docs/F02-identidade-sessao-e-autorizacao/review-log-step-1.md
+```
+
+Exits: diff `0`; Markdown `0`, mas a revisão identificou que o disable
+de MD013 mascarava erros de linha. Corrigido no commit atual.
