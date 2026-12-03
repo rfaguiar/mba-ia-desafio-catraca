@@ -19,13 +19,40 @@ export class Argon2PasswordGateway implements PasswordHasherGateway {
   }
 
   async verify(password: string, passwordHash: string): Promise<boolean> {
-    if (!passwordHash.startsWith('$argon2')) return false;
+    if (!isValidArgon2IdHash(passwordHash)) return false;
+    return verify(passwordHash, password);
+  }
+}
 
-    try {
-      return await verify(passwordHash, password);
-    } catch (error) {
-      if (error instanceof TypeError) return false;
-      throw error;
-    }
+function isValidArgon2IdHash(value: string): boolean {
+  const match =
+    /^\$argon2id\$v=(\d+)\$m=(\d+),t=(\d+),p=(\d+)\$([A-Za-z0-9+/]+)\$([A-Za-z0-9+/]+)$/.exec(
+      value,
+    );
+  if (!match) return false;
+
+  const [, version, memoryCost, timeCost, parallelism, salt, hash] = match;
+  if (
+    version !== '19' ||
+    Number(memoryCost) < 8 ||
+    Number(timeCost) < 1 ||
+    Number(parallelism) < 1
+  ) {
+    return false;
+  }
+
+  return (
+    isDecodableBase64(salt, 16) &&
+    isDecodableBase64(hash, 32)
+  );
+}
+
+function isDecodableBase64(value: string | undefined, minimumBytes: number): boolean {
+  if (!value) return false;
+
+  try {
+    return Buffer.from(value, 'base64').byteLength >= minimumBytes;
+  } catch {
+    return false;
   }
 }

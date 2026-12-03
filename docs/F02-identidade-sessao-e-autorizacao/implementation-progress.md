@@ -66,8 +66,9 @@
 - Seams: hash Argon2id não contém plaintext, senha válida verifica,
   senha diferente ou hash malformado falha como credencial falsa e
   parâmetros são injetados.
-- Revisão Standards/Spec: converter hash malformado em `false` no
-  adapter, sem transformar falhas operacionais inesperadas em sucesso.
+- Revisão Standards/Spec: validar PHC Argon2id antes da chamada
+  nativa, rejeitar variantes e converter somente hash malformado em
+  `false`, preservando erros operacionais inesperados.
 
 ### Step 5 — Persistência de usuários
 
