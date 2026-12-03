@@ -73,6 +73,13 @@
 
 ### Step 5 — Persistência de usuários
 
-- Status: pendente.
+- Status: implementado e validado; revisão pós-commit pendente.
+- Commit: `feat(F02): persistir identidade com Prisma`.
+- Gates: integração PostgreSQL e fake 4/4; typecheck, lint,
+  arquitetura, build e `git diff --check` verdes.
 - Contrato: E2E-FOUNDATION-01, E2E-FOUNDATION-02 e
   E2E-FOUNDATION-03.
+- Seams: round-trip, busca normalizada, conflito de e-mail único e
+  delete; adapters Prisma/in-memory obedecem ao mesmo contrato.
+- Desvio: o schema F01 já continha colunas/constraint necessárias;
+  nenhuma migration duplicada foi criada nesta etapa.
