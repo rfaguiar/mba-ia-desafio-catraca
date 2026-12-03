@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { pathToFileURL } from 'node:url';
 import { PrismaClient } from '../generated/client/client.js';
 import { config } from './config/env.js';
 import type { DatabaseHealthGateway } from './domain/health/database-health.gateway.js';
@@ -77,4 +78,21 @@ function createRuntime(dependencies: BootstrapDependencies): {
       await prisma.$disconnect();
     },
   };
+}
+
+async function start(): Promise<void> {
+  const app = bootstrap();
+  const shutdown = async (): Promise<void> => app.close();
+
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
+
+  await app.listen({
+    host: '0.0.0.0',
+    port: config.port,
+  });
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  await start();
 }

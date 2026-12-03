@@ -8,7 +8,7 @@ RUN npm ci --workspace @catraca/web --include-workspace-root
 FROM node:24.20.0-alpine AS build
 WORKDIR /app
 COPY --from=dependencies /app/node_modules ./node_modules
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json tsconfig.base.json vitest.shared.ts ./
 COPY apps/backend/package.json apps/backend/package.json
 COPY apps/web ./apps/web
 RUN npm run build --workspace @catraca/web

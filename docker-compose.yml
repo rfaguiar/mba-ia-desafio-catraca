@@ -1,0 +1,97 @@
+name: catraca-f01
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: catraca
+      POSTGRES_USER: catraca
+      POSTGRES_PASSWORD: catraca
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - foundation
+    labels:
+      com.catraca.project: catraca-f01
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U catraca -d catraca"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    environment:
+      NODE_ENV: development
+      BACKEND_PORT: 4000
+      LOG_LEVEL: info
+      DATABASE_URL: postgresql://catraca:catraca@postgres:5432/catraca?schema=public
+      GATEWAY_MODE: simulated
+      SEED_PASSWORD: Catraca123!
+    ports:
+      - "4000:4000"
+    networks:
+      - foundation
+    labels:
+      com.catraca.project: catraca-f01
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      NODE_ENV: production
+      WEB_PORT: 3000
+      WEB_BASE_URL: http://127.0.0.1:3000
+      BFF_BACKEND_URL: http://backend:4000
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    networks:
+      - foundation
+    labels:
+      com.catraca.project: catraca-f01
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+networks:
+  foundation:
+    name: catraca-f01-foundation
+    labels:
+      com.catraca.project: catraca-f01
+
+volumes:
+  postgres_data:
+    name: catraca-f01-postgres
+    labels:
+      com.catraca.project: catraca-f01

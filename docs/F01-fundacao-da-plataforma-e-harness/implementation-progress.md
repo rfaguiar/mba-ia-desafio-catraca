@@ -19,13 +19,14 @@ ao final dos critérios.
 | 11 | Worker no backend | `feat(F01): executar jobs no ciclo do backend` | Smoke manual: claim único, conclusão, retry observável e shutdown aguardado; health passa a ler estado real do worker | SVC-WORKER-01, SVC-WORKER-02, API-HEALTH-01, API-HEALTH-02 | revisão global pendente | Polling de 1s e retry de 5s permanecem no processo, sem Redis ou serviço externo |
 | 12 | Workspace web | `feat(F01): publicar origem web de prontidão` | Browser local verificou a página server-rendered, texto de prontidão e card sem clipping; imagem standalone preparada | E2E-BFF-01 (preparação) | revisão global pendente | Sem componentes client-side ou comportamento de produto futuro |
 | 13 | BFF same-origin | `feat(F01): encaminhar chamadas pelo BFF` | Browser real chamou apenas `127.0.0.1:3000/api`; cookie `HttpOnly` chegou ao backend e permaneceu invisível a `document.cookie` | E2E-BFF-01 | revisão global pendente | Destino e host permitido existem somente no ambiente servidor do web |
+| 14 | Docker Compose | `feat(F01): orquestrar runtime local isolado` | Compose validado, duas imagens construídas e stack real observado healthy; health API e página web responderam antes do teardown | CLI-LIFECYCLE-01, CLI-LIFECYCLE-03, E2E-RESTART-01 | revisão global pendente | Nome, rede, volume e labels usam o namespace exclusivo `catraca-f01` |
 | — | Protocolo da F01 | `docs(F01): adotar revisão global de critérios` | Markdown, referências cruzadas e `git diff --check` | Processo de validação e revisão da F01 | revisão global pendente | Exceção autorizada: sem TDD, unitários/integração ou revisão por commit |
 
 ## Estado da execução
 
 - Status: implementação em andamento.
 - Branch: `feature/F01-fundacao-da-plataforma-e-harness`.
-- Próximo slice: Docker Compose.
+- Próximo slice: comando de subida.
 - Avaliação canônica: não executada; será realizada na revisão global final da F01.
 
 ## Correções de revisão
