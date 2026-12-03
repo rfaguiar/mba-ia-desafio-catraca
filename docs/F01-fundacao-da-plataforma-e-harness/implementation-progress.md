@@ -21,13 +21,14 @@ ao final dos critérios.
 | 13 | BFF same-origin | `feat(F01): encaminhar chamadas pelo BFF` | Browser real chamou apenas `127.0.0.1:3000/api`; cookie `HttpOnly` chegou ao backend e permaneceu invisível a `document.cookie` | E2E-BFF-01 | revisão global pendente | Destino e host permitido existem somente no ambiente servidor do web |
 | 14 | Docker Compose | `feat(F01): orquestrar runtime local isolado` | Compose validado, duas imagens construídas e stack real observado healthy; health API e página web responderam antes do teardown | CLI-LIFECYCLE-01, CLI-LIFECYCLE-03, E2E-RESTART-01 | revisão global pendente | Nome, rede, volume e labels usam o namespace exclusivo `catraca-f01` |
 | 15 | Comando de subida | `feat(F01): entregar subida completa e idempotente` | `npm run up` executado duas vezes: migração, seed e três health checks verdes sem duplicar estado | CLI-LIFECYCLE-01, CLI-LIFECYCLE-02, CLI-PREREQUISITES-01, E2E-RESTART-01 | revisão global pendente | A instalação roda apenas quando Prisma não está disponível localmente; ports externos são diagnosticados |
+| 16 | Comando de derrubada | `feat(F01): encerrar somente o runtime da fundação` | `npm run down` removeu containers/rede, tolerou liberação assíncrona dos sockets e confirmou as três portas livres | CLI-LIFECYCLE-03, E2E-RESTART-01 | revisão global pendente | Volume PostgreSQL preservado para `up/down/up` sem perder credenciais |
 | — | Protocolo da F01 | `docs(F01): adotar revisão global de critérios` | Markdown, referências cruzadas e `git diff --check` | Processo de validação e revisão da F01 | revisão global pendente | Exceção autorizada: sem TDD, unitários/integração ou revisão por commit |
 
 ## Estado da execução
 
 - Status: implementação em andamento.
 - Branch: `feature/F01-fundacao-da-plataforma-e-harness`.
-- Próximo slice: comando de derrubada.
+- Próximo slice: comando de gates.
 - Avaliação canônica: não executada; será realizada na revisão global final da F01.
 
 ## Correções de revisão
