@@ -51,3 +51,4 @@ ao final dos critérios.
 | fechamento manual F01 | A wave não cumpriu sobreposição cronológica formal | Responsável aceitou waiver explícito; 2 itens manuais passaram e o waiver permanece imutável no relatório humano |
 | validador do fechamento | `done` poderia perder a distinção entre avaliação automática e waiver humano | O gate aceita `done` somente com evaluator sem FAIL/BLOCKED e relatório manual imutável cobrindo os três itens |
 | revisão do fechamento | Waiver poderia ser aplicado aos itens de repositório e a branch documental violava a convenção | Somente a wave aceita waiver; repositório/PR exigem PASS; branch publicada como `fix/F01-manual-closeout` |
+| revisão final do fechamento | O validador podia confiar apenas no status/resumo do evaluator e ignorar itens FAIL/BLOCKED | Verifica cada `Verdict` e as contagens antes de permitir `done` |
