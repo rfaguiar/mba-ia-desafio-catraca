@@ -74,7 +74,8 @@
 13. `4b7f6bcdd38d24b5f0d726d6434b53303d900b43`
     - Standards 1 / Spec 0.
     - O log passou, mas o diário ainda continha o disable MD013.
-    - Corrigido neste commit.
+    - Corrigido em
+      `46f1042a429faa4f9a7353b8c8055f400f845421`.
 
 ## Gates reproduzíveis
 
