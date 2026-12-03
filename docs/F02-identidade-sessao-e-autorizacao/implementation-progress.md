@@ -26,7 +26,8 @@
 
 - Status: concluído; review final em
   `346d50dd0b84d9e48e8c7274cff7092492139537`
-  com Standards 0 / Spec 0.
+  com Standards 0 / Spec 0 registrados em
+  `review-log-phase-1.md`.
 - Commit: `feat(F02): modelar identidade confiável do usuário`.
 - Gates: teste focado 6/6; typecheck, lint, arquitetura, build e
   `git diff --check` verdes.
@@ -46,7 +47,8 @@
 
 - Status: concluído; review final em
   `57d75974596d118e07ce0bda5e09ded6f5755894`
-  com Standards 0 / Spec 0.
+  com Standards 0 / Spec 0 registrados em
+  `review-log-phase-1.md`.
 - Commit: `feat(F02): cadastrar participante sem promoção de papel`.
 - Gates: teste focado 3/3; typecheck, lint, arquitetura, build e
   `git diff --check` verdes.
@@ -64,7 +66,8 @@
 
 - Status: concluído; review final em
   `59b5987034f0f66d9c62754f14d6a8b99313a23a`
-  com Standards 0 / Spec 0.
+  com Standards 0 / Spec 0 registrados em
+  `review-log-phase-1.md`.
 - Commit: `feat(F02): implementar hash adaptativo de senha`.
 - Gates: teste focado 2/2; typecheck, lint, arquitetura, build e
   `git diff --check` verdes.
@@ -81,7 +84,8 @@
 
 - Status: concluído; review final em
   `25c0131a82341aa1eabd351ec1a8e50817d187e5`
-  com Standards 0 / Spec 0 sobre `HEAD^...HEAD` naquele commit.
+  com Standards 0 / Spec 0 registrados em
+  `review-log-phase-1.md`.
 - Commit: `feat(F02): persistir identidade com Prisma`.
 - Gates: integração PostgreSQL e fake 4/4; typecheck, lint,
   arquitetura, build e `git diff --check` verdes.
@@ -94,9 +98,22 @@
 
 ## Verificação final da fase 1
 
-- PostgreSQL local: `docker compose -f docker-compose.yml up -d
-  postgres`; URL
+- Pré-requisitos: Node 24.20.0, npm, Git, Docker/Compose, dependências
+  instaladas e portas 3000, 4000 e 5433 livres.
+- Início do banco:
+  `docker compose -f docker-compose.yml up -d postgres`.
+- URL local:
   `postgresql://catraca:catraca@127.0.0.1:5433/catraca?schema=public`.
+- Migração e seed:
+
+  ```powershell
+  $env:DATABASE_URL='postgresql://catraca:catraca@127.0.0.1:5433/catraca?schema=public'
+  $env:SEED_PASSWORD='Catraca123!'
+  npm run prisma:generate --workspace @catraca/backend
+  npm run prisma:migrate:deploy --workspace @catraca/backend
+  npm run prisma:seed --workspace @catraca/backend
+  ```
+
 - Com o banco saudável, `npm run test:unit` passou com 16 testes
   root, 37 backend e 1 web. Os 3 testes Prisma ficam no padrão
   co-localizado backend e exigem esse serviço.
