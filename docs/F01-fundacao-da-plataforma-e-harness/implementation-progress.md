@@ -16,13 +16,14 @@ ao final dos critérios.
 | 8 | Seed idempotente | `feat(F01): prover contas locais da fundação` | Smoke local Argon2id com hash/verificação; upsert transacional e parâmetros documentados; gates globais adiados ao fechamento | CLI-LIFECYCLE-02, E2E-RESTART-02 | revisão global pendente | Senha pública de desenvolvimento `Catraca123!`, hash regenerado a cada seed sem duplicar contas |
 | 9 | Jobs persistentes | `feat(F01): implementar claim recuperável de jobs` | Smoke manual do adapter: claim, mapeamento, conclusão e reprogramação; seed materializa o job de preparação | SVC-WORKER-01, SVC-WORKER-02 | revisão global pendente | Locks de processing expiram após 5 minutos; `SKIP LOCKED` preserva concorrência sem fila externa |
 | 10 | Gateway simulado | `feat(F01): implementar decisões do gateway local` | Smoke manual dos cinco finais com metadados temporais e fixture declarativa | SVC-GATEWAY-01, SVC-GATEWAY-02, SVC-GATEWAY-03, SVC-GATEWAY-04, SVC-GATEWAY-05 | revisão global pendente | Atrasos reduzidos só são permitidos quando `NODE_ENV=test` |
+| 11 | Worker no backend | `feat(F01): executar jobs no ciclo do backend` | Smoke manual: claim único, conclusão, retry observável e shutdown aguardado; health passa a ler estado real do worker | SVC-WORKER-01, SVC-WORKER-02, API-HEALTH-01, API-HEALTH-02 | revisão global pendente | Polling de 1s e retry de 5s permanecem no processo, sem Redis ou serviço externo |
 | — | Protocolo da F01 | `docs(F01): adotar revisão global de critérios` | Markdown, referências cruzadas e `git diff --check` | Processo de validação e revisão da F01 | revisão global pendente | Exceção autorizada: sem TDD, unitários/integração ou revisão por commit |
 
 ## Estado da execução
 
 - Status: implementação em andamento.
 - Branch: `feature/F01-fundacao-da-plataforma-e-harness`.
-- Próximo slice: worker no backend.
+- Próximo slice: workspace web.
 - Avaliação canônica: não executada; será realizada na revisão global final da F01.
 
 ## Correções de revisão

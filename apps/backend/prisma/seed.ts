@@ -67,12 +67,18 @@ async function seed(): Promise<void> {
       create: {
         id: preparationJobId,
         kind: 'payment_preparation',
-        payload: { handle: 'foundation-job-preparation' },
+        payload: {
+          handle: 'foundation-job-preparation',
+          cardSuffix: '0001',
+        },
         status: 'pending',
       },
       update: {
         kind: 'payment_preparation',
-        payload: { handle: 'foundation-job-preparation' },
+        payload: {
+          handle: 'foundation-job-preparation',
+          cardSuffix: '0001',
+        },
         status: 'pending',
         attempts: 0,
         lockedAt: null,

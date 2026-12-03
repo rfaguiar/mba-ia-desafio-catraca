@@ -2,12 +2,15 @@ import type { DatabaseHealthGateway } from '../../domain/health/database-health.
 import type { GetHealthInput, GetHealthOutput } from './get-health.dto.js';
 
 export class GetHealthUseCase {
-  constructor(private readonly databaseHealth: DatabaseHealthGateway) {}
+  constructor(
+    private readonly databaseHealth: DatabaseHealthGateway,
+    private readonly workerIsRunning: () => boolean,
+  ) {}
 
   async execute(_input: GetHealthInput): Promise<GetHealthOutput> {
     const database = await this.databaseHealth.check();
 
-    if (database === 'unreachable') {
+    if (database === 'unreachable' || !this.workerIsRunning()) {
       return { error: 'service_not_ready' };
     }
 
