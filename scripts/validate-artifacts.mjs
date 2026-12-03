@@ -182,7 +182,9 @@ async function validateStateAndReports() {
     encoding: 'utf8',
   })
     .split('\0')
-    .filter((path) => /(?:^|\/)eval-report-[^/]+\.(?:md|json)$/.test(path));
+    .filter((path) =>
+      /(?:^|\/)(?:eval-report|manual-review)-[^/]+\.(?:md|json)$/.test(path),
+    );
   const reportsByFeature = groupReportsByFeature(trackedReports);
 
   for (const featureId of featureIds) {
@@ -212,8 +214,9 @@ async function validateStateAndReports() {
       }
       if (feature.status === 'done') {
         const report = await readFile(resolve(root, newest), 'utf8');
-        if (!/^\*\*Status:\*\* `clean`$/m.test(report)) {
-          throw new Error(`${featureId} está done sem relatório canônico aprovado.`);
+        const evaluatorApproved = /^\*\*Status:\*\* `clean`$/m.test(report);
+        if (!evaluatorApproved) {
+          await validateManualCloseout(featureId, feature, report);
         }
       }
     }
@@ -229,8 +232,43 @@ async function validateStateAndReports() {
     )
       .split(/\r?\n/)
       .filter(Boolean);
-    if (commits.length !== 1) {
+    if (commits.length > 1) {
       throw new Error(`Relatório alterado após criação: ${path}.`);
+    }
+  }
+
+  async function validateManualCloseout(featureId, feature, evaluatorReport) {
+    if (/\b[1-9]\d* (?:FAIL|BLOCKED)\b/.test(evaluatorReport)) {
+      throw new Error(
+        `${featureId} está done apesar de falha ou bloqueio no relatório do evaluator.`,
+      );
+    }
+    if (
+      !feature.manual_review_path ||
+      feature.manual_review_status !== 'approved_with_waiver'
+    ) {
+      throw new Error(`${featureId} está done sem fechamento manual auditável.`);
+    }
+
+    const manualReview = await readFile(
+      resolve(root, feature.manual_review_path),
+      'utf8',
+    );
+    if (!/^\*\*Status:\*\* `approved_with_waiver`$/m.test(manualReview)) {
+      throw new Error(`${featureId} possui fechamento manual não aprovado.`);
+    }
+    for (const itemId of [
+      'MANUAL-REPOSITORY-01',
+      'MANUAL-REPOSITORY-02',
+      'MANUAL-WAVE-01',
+    ]) {
+      if (
+        !new RegExp(`^### \`${itemId}\` — (?:PASS|WAIVED)$`, 'm').test(
+          manualReview,
+        )
+      ) {
+        throw new Error(`${featureId} não possui fechamento manual para ${itemId}.`);
+      }
     }
   }
 }

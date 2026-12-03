@@ -34,10 +34,10 @@ ao final dos critérios.
 
 ## Estado da execução
 
-- Status: implementação e revisão global automatizada concluídas; avaliação canônica `pending` somente pelos itens manuais.
-- Branch avaliada: `master` em `f0d22a7`.
-- Próximo slice: satisfazer/verificar MANUAL-REPOSITORY-01, MANUAL-REPOSITORY-02 e MANUAL-WAVE-01.
-- Avaliação canônica: relatório independente gerado com 33 PASS, 0 FAIL, 0 BLOCKED e 3 MANUAL.
+- Status: `done` por fechamento humano; repositório e PRs passaram, e a wave recebeu waiver explícito.
+- Branch avaliada: `master` em `e986d5f`.
+- Próximo slice: F02.
+- Avaliação canônica: 33 PASS, 0 FAIL, 0 BLOCKED e 3 MANUAL; os três itens manuais constam no relatório de fechamento humano.
 
 ## Correções de revisão
 
@@ -48,3 +48,5 @@ ao final dos critérios.
 | revisão da correção | Datas inválidas e `report_path` antigo poderiam ser aceitos | Timestamps são validados e o estado deve apontar para o relatório mais recente da feature |
 | revisão final do validador | Datas impossíveis e itens extras reprovados ainda passavam | Datas são verificadas por round-trip UTC e todo item do relatório recente deve ser `PASS` |
 | revisão PR #2 | A guarda de banco externo rodava no import e bloqueava `down` | Validação movida para `runUp`; `up` rejeita URL externa e `down` continua independente |
+| fechamento manual F01 | A wave não cumpriu sobreposição cronológica formal | Responsável aceitou waiver explícito; 2 itens manuais passaram e o waiver permanece imutável no relatório humano |
+| validador do fechamento | `done` poderia perder a distinção entre avaliação automática e waiver humano | O gate aceita `done` somente com evaluator sem FAIL/BLOCKED e relatório manual imutável cobrindo os três itens |
