@@ -12,6 +12,7 @@
   "scripts": {
     "up": "node scripts/harness.mjs up",
     "down": "node scripts/harness.mjs down",
+    "gates": "node scripts/gates.mjs",
     "test:workspace": "vitest run tests/unit/workspace.test.mjs",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "npm run typecheck --workspaces --if-present",
