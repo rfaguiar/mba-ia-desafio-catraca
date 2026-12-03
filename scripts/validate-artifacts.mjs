@@ -257,18 +257,15 @@ async function validateStateAndReports() {
     if (!/^\*\*Status:\*\* `approved_with_waiver`$/m.test(manualReview)) {
       throw new Error(`${featureId} possui fechamento manual não aprovado.`);
     }
-    for (const itemId of [
-      'MANUAL-REPOSITORY-01',
-      'MANUAL-REPOSITORY-02',
-      'MANUAL-WAVE-01',
-    ]) {
-      if (
-        !new RegExp(`^### \`${itemId}\` — (?:PASS|WAIVED)$`, 'm').test(
-          manualReview,
-        )
-      ) {
+    for (const itemId of ['MANUAL-REPOSITORY-01', 'MANUAL-REPOSITORY-02']) {
+      if (!new RegExp(`^### \`${itemId}\` — PASS$`, 'm').test(manualReview)) {
         throw new Error(`${featureId} não possui fechamento manual para ${itemId}.`);
       }
+    }
+    if (
+      !/^### `MANUAL-WAVE-01` — (?:PASS|WAIVED)$/m.test(manualReview)
+    ) {
+      throw new Error(`${featureId} não possui fechamento manual para MANUAL-WAVE-01.`);
     }
   }
 }

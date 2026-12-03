@@ -50,3 +50,4 @@ ao final dos critérios.
 | revisão PR #2 | A guarda de banco externo rodava no import e bloqueava `down` | Validação movida para `runUp`; `up` rejeita URL externa e `down` continua independente |
 | fechamento manual F01 | A wave não cumpriu sobreposição cronológica formal | Responsável aceitou waiver explícito; 2 itens manuais passaram e o waiver permanece imutável no relatório humano |
 | validador do fechamento | `done` poderia perder a distinção entre avaliação automática e waiver humano | O gate aceita `done` somente com evaluator sem FAIL/BLOCKED e relatório manual imutável cobrindo os três itens |
+| revisão do fechamento | Waiver poderia ser aplicado aos itens de repositório e a branch documental violava a convenção | Somente a wave aceita waiver; repositório/PR exigem PASS; branch publicada como `fix/F01-manual-closeout` |
