@@ -37,15 +37,56 @@ async function validateFixture() {
     if (!entry.itemIds?.length) {
       throw new Error(`${featureId} não possui itens/evidência na fixture.`);
     }
-  }
-
-  for (const field of ['date', 'commit', 'tool', 'model', 'verdict', 'evidence']) {
-    if (!fixture.reportShape[field]) {
-      throw new Error(`A fixture de relatório não contém ${field}.`);
+    if (!Array.isArray(entry.evaluations) || entry.evaluations.length < 2) {
+      throw new Error(`${featureId} deve possuir histórico com avaliações antigas e recentes.`);
     }
-  }
-  if (fixture.reportShape.verdict !== 'approved') {
-    throw new Error('A fixture de relatório mais recente deve estar aprovada.');
+
+    for (const evaluation of entry.evaluations) {
+      for (const field of [
+        'date',
+        'commit',
+        'tool',
+        'model',
+        'verdict',
+        'evidence',
+        'items',
+      ]) {
+        if (!evaluation[field]) {
+          throw new Error(`${featureId} possui relatório sem ${field}.`);
+        }
+      }
+      parseCanonicalIsoTimestamp(
+        evaluation.date,
+        `${featureId} possui data de avaliação inválida`,
+      );
+    }
+
+    const latest = [...entry.evaluations].sort(
+      (left, right) =>
+        parseCanonicalIsoTimestamp(right.date) -
+        parseCanonicalIsoTimestamp(left.date),
+    )[0];
+    if (latest.verdict !== 'approved') {
+      throw new Error(`${featureId} possui relatório mais recente reprovado.`);
+    }
+    if (!Array.isArray(latest.items)) {
+      throw new Error(`${featureId} possui relatório recente sem itens.`);
+    }
+    for (const item of latest.items) {
+      if (!item.id || item.verdict !== 'PASS') {
+        throw new Error(
+          `${featureId} possui item reprovado ou incompleto: ${item.id ?? 'sem ID'}.`,
+        );
+      }
+    }
+    for (const itemId of entry.itemIds) {
+      const item = latest.items.find((candidate) => candidate.id === itemId);
+      if (!item || item.verdict !== 'PASS') {
+        throw new Error(
+          `${featureId} possui avaliação recente incompleta ou reprovada em ${itemId}.`,
+        );
+      }
+    }
   }
 }
 
@@ -86,27 +127,28 @@ async function validateTriplesAndCoverage() {
       throw new Error(`${featureId} não possui Coverage Manifest.`);
     }
 
-    const referencedItems = [
-      ...manifest.matchAll(/\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b/g),
-    ]
-      .map((match) => match[0])
-      .filter((item) => !ignoredCoverageIds.has(item));
-    if (referencedItems.length === 0) {
-      throw new Error(`${featureId} possui Coverage Manifest vazio.`);
-    }
-
-    for (const itemId of referencedItems) {
-      if (!declaredItems.has(itemId)) {
-        throw new Error(`${featureId} referencia item desconhecido ${itemId}.`);
-      }
-    }
-
     for (const line of manifest.split(/\r?\n/)) {
       if (!line.startsWith('|') || line.startsWith('|---')) continue;
-      const criterion = line.split('|')[1]?.trim();
-      if (criterion && criterion !== 'PRD Acceptance Criterion') {
-        coveredCriteria.add(criterion);
+      const [, criterionCell, itemsCell] = line.split('|');
+      const criterion = criterionCell?.trim();
+      if (!criterion || criterion === 'PRD Acceptance Criterion') continue;
+
+      const itemIds = [
+        ...(itemsCell ?? '').matchAll(/\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b/g),
+      ]
+        .map((match) => match[0])
+        .filter((item) => !ignoredCoverageIds.has(item));
+      if (itemIds.length === 0) {
+        throw new Error(
+          `${featureId} não atribui item ao critério: ${criterion}`,
+        );
       }
+      for (const itemId of itemIds) {
+        if (!declaredItems.has(itemId)) {
+          throw new Error(`${featureId} referencia item desconhecido ${itemId}.`);
+        }
+      }
+      coveredCriteria.add(criterion);
     }
   }
 
@@ -135,6 +177,14 @@ async function validateStateAndReports() {
     throw new Error('O estado deve listar exatamente as oito features.');
   }
 
+  const trackedReports = execFileSync('git', ['ls-files', '-z'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter((path) => /(?:^|\/)eval-report-[^/]+\.(?:md|json)$/.test(path));
+  const reportsByFeature = groupReportsByFeature(trackedReports);
+
   for (const featureId of featureIds) {
     const feature = state.features[featureId];
     if (!Array.isArray(feature.dependencies)) {
@@ -149,23 +199,29 @@ async function validateStateAndReports() {
     if (feature.report_path !== null && feature.report_path !== undefined) {
       await readFile(resolve(root, feature.report_path));
     }
+
+    const reports = reportsByFeature.get(featureId) ?? [];
+    if (reports.length > 0) {
+      const newest = [...reports].sort((left, right) => {
+        return parseReportTimestamp(right) - parseReportTimestamp(left);
+      })[0];
+      if (feature.report_path !== newest) {
+        throw new Error(
+          `${featureId} aponta para relatório desatualizado: esperado ${newest}.`,
+        );
+      }
+      if (feature.status === 'done') {
+        const report = await readFile(resolve(root, newest), 'utf8');
+        if (!/^\*\*Status:\*\* `clean`$/m.test(report)) {
+          throw new Error(`${featureId} está done sem relatório canônico aprovado.`);
+        }
+      }
+    }
   }
 
-  let reportPaths = [];
-  try {
-    reportPaths = execFileSync(
-      'git',
-      ['ls-files', 'docs/eval-reports/*.json'],
-      { cwd: root, encoding: 'utf8' },
-    )
-      .split(/\r?\n/)
-      .filter(Boolean);
-  } catch {
-    reportPaths = [];
-  }
-
-  for (const path of reportPaths) {
-    JSON.parse(await readFile(resolve(root, path), 'utf8'));
+  for (const path of trackedReports) {
+    const report = await readFile(resolve(root, path), 'utf8');
+    if (path.endsWith('.json')) JSON.parse(report);
     const commits = execFileSync(
       'git',
       ['log', '--follow', '--format=%H', '--', path],
@@ -177,4 +233,46 @@ async function validateStateAndReports() {
       throw new Error(`Relatório alterado após criação: ${path}.`);
     }
   }
+}
+
+function groupReportsByFeature(paths) {
+  const grouped = new Map();
+  for (const path of paths) {
+    const match = path.match(/^docs\/(F\d{2})-[^/]+\/eval-report-/);
+    if (!match) continue;
+    const reports = grouped.get(match[1]) ?? [];
+    reports.push(path);
+    grouped.set(match[1], reports);
+  }
+  return grouped;
+}
+
+function parseReportTimestamp(path) {
+  const match = path.match(
+    /eval-report-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})Z\.(?:md|json)$/,
+  );
+  if (!match) throw new Error(`Nome de relatório inválido: ${path}.`);
+
+  return parseCanonicalIsoTimestamp(
+    `${match[1]}T${match[2]}:${match[3]}:${match[4]}Z`,
+    `Timestamp inválido no relatório ${path}`,
+  );
+}
+
+function parseCanonicalIsoTimestamp(value, errorPrefix = 'Timestamp inválido') {
+  const match = value.match(
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/,
+  );
+  if (!match) throw new Error(`${errorPrefix}: ${value}.`);
+
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) {
+    throw new Error(`${errorPrefix}: ${value}.`);
+  }
+
+  const roundTrip = new Date(timestamp).toISOString().replace('.000Z', 'Z');
+  if (roundTrip !== value) {
+    throw new Error(`${errorPrefix}: ${value}.`);
+  }
+  return timestamp;
 }

@@ -59,13 +59,18 @@ const branch = execFileSync('git', ['branch', '--show-current'], {
   cwd: root,
   encoding: 'utf8',
 }).trim();
-if (branch && branch !== 'master' && !/^(feature|fix|merge)\/F\d{2}-/.test(branch)) {
+if (
+  branch &&
+  branch !== 'master' &&
+  !/^(?:feature|fix)\/F\d{2}-[a-z0-9-]+$/.test(branch) &&
+  !/^merge\/wave-\d+-[a-z0-9-]+$/.test(branch)
+) {
   throw new Error(`Branch fora da convenção: ${branch}`);
 }
 
 const recentSubjects = execFileSync(
   'git',
-  ['log', '-30', '--pretty=%s', '--grep=F01'],
+  ['log', '-30', '--no-merges', '--pretty=%s', '--grep=F01'],
   { cwd: root, encoding: 'utf8' },
 )
   .split(/\r?\n/)

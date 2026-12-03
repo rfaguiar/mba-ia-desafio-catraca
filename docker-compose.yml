@@ -8,7 +8,7 @@ services:
       POSTGRES_USER: catraca
       POSTGRES_PASSWORD: catraca
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -41,6 +41,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    stop_grace_period: 50s
     healthcheck:
       test:
         [

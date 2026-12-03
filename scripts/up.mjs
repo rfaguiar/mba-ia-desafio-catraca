@@ -6,11 +6,11 @@ import { resolve } from 'node:path';
 const repositoryRoot = resolve(import.meta.dirname, '..');
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const ports = [3000, 4000, 5433];
-const databaseUrl =
-  process.env['DATABASE_URL'] ??
+const localDatabaseUrl =
   'postgresql://catraca:catraca@127.0.0.1:5433/catraca?schema=public';
 
 export async function runUp() {
+  const databaseUrl = resolveLocalDatabaseUrl();
   await preflight();
   await ensureDependencies();
   await assertPortsAvailable();
@@ -111,6 +111,16 @@ function portAvailable(port) {
   });
 }
 
+function resolveLocalDatabaseUrl() {
+  const configuredUrl = process.env['DATABASE_URL'];
+  if (configuredUrl && configuredUrl !== localDatabaseUrl) {
+    throw new Error(
+      'DATABASE_URL externo não é compatível com o PostgreSQL local do harness. Remova a variável ou use a URL documentada.',
+    );
+  }
+  return localDatabaseUrl;
+}
+
 async function waitFor(name, check, timeoutMs = 90_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -126,7 +136,9 @@ async function waitFor(name, check, timeoutMs = 90_000) {
 
 async function httpHealthy(url) {
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(5_000),
+    });
     return response.ok;
   } catch {
     return false;

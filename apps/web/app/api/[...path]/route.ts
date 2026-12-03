@@ -25,6 +25,8 @@ const forwardedResponseHeaders = [
   'x-foundation-session-forwarded',
 ] as const;
 
+const MAX_REQUEST_BODY_BYTES = 1024 * 1024;
+
 export function GET(request: Request, context: RouteContext): Promise<Response> {
   return proxyRequest(request, context);
 }
@@ -78,20 +80,62 @@ async function proxyRequest(
 
   const headers = copyRequestHeaders(request.headers);
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
+  const declaredLength = Number.parseInt(
+    request.headers.get('content-length') ?? '',
+    10,
+  );
+  if (
+    Number.isSafeInteger(declaredLength) &&
+    declaredLength > MAX_REQUEST_BODY_BYTES
+  ) {
+    return Response.json({ error: 'payload_too_large' }, { status: 413 });
+  }
 
   try {
+    const body = hasBody ? await readBoundedBody(request) : null;
+    if (body === null && hasBody) {
+      return Response.json({ error: 'payload_too_large' }, { status: 413 });
+    }
+
     const response = await fetch(target, {
       method: request.method,
       headers,
       redirect: 'manual',
       cache: 'no-store',
-      ...(hasBody ? { body: await request.arrayBuffer() } : {}),
+      ...(hasBody && body !== null ? { body } : {}),
     });
 
     return proxyResponse(response);
   } catch {
     return Response.json({ error: 'backend_unavailable' }, { status: 502 });
   }
+}
+
+async function readBoundedBody(request: Request): Promise<ArrayBuffer | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return new ArrayBuffer(0);
+
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    length += value.byteLength;
+    if (length > MAX_REQUEST_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+
+  const body = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body.buffer;
 }
 
 function copyRequestHeaders(source: Headers): Headers {

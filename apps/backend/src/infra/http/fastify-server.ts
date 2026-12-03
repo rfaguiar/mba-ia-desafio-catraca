@@ -52,9 +52,13 @@ function registerErrorHandler(app: FastifyInstance): void {
   app.setErrorHandler((error, request, reply) => {
     const response = toHttpResponse(error);
 
-    if (error instanceof AppError) {
+    if (response.status < 500) {
       request.log.warn(
-        { errorCode: error.code, method: request.method, url: request.url },
+        {
+          errorCode: error instanceof AppError ? error.code : clientErrorName(error),
+          method: request.method,
+          url: request.url,
+        },
         'request rejected',
       );
     } else {
@@ -70,6 +74,12 @@ function registerErrorHandler(app: FastifyInstance): void {
 
 function getErrorName(error: unknown): string {
   return error instanceof Error ? error.name : 'UnknownError';
+}
+
+function clientErrorName(error: unknown): string {
+  if (!error || typeof error !== 'object') return 'client_error';
+  const code = Reflect.get(error, 'code');
+  return typeof code === 'string' ? code : 'client_error';
 }
 
 async function handleRoute(
