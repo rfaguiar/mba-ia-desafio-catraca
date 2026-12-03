@@ -51,6 +51,9 @@
   persistência parcial.
 - Desvio: a porta de hash foi introduzida neste step porque o caso
   de uso depende dela; o adapter Argon2 permanece no step 4.
+- Revisão Spec: papel extra é recusado com 422 e nenhuma conta.
+- Revisão Standards: senha validada antes do hash; conflito de
+  unicidade originado na persistência mantém `409 email_taken`.
 
 ### Step 4 — Hash adaptativo de senha
 

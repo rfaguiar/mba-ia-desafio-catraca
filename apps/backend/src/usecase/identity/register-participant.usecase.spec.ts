@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
+import { EmailAlreadyTakenError } from '../../domain/identity/errors.js';
 import type { PasswordHasherGateway } from '../../domain/identity/password-hasher.gateway.js';
 import { User } from '../../domain/identity/user.entity.js';
 import type { UserRepository } from '../../domain/identity/user.repository.js';
@@ -54,29 +55,22 @@ describe('RegisterParticipantUseCase', () => {
     expect(repository.save).not.toHaveBeenCalled();
   });
 
-  test('does not trust a role supplied outside the typed input', async () => {
-    const users: User[] = [];
-    const useCase = new RegisterParticipantUseCase(
-      createRepository(users),
-      createHasher(),
-    );
+  test('rejects a role supplied outside the typed input', async () => {
+    const repository = createRepository();
+    const useCase = new RegisterParticipantUseCase(repository, createHasher());
 
-    const output = await useCase.execute({
-      name: 'Nova Pessoa',
-      email: 'nova-pessoa@example.com',
-      password: 'SenhaSegura123',
-      role: 'organizer',
-    } as Parameters<typeof useCase.execute>[0]);
-
-    expect(output).toEqual({
-      user: {
-        id: users[0]?.id,
+    await expect(
+      useCase.execute({
         name: 'Nova Pessoa',
         email: 'nova-pessoa@example.com',
-        role: 'participant',
-      },
+        password: 'SenhaSegura123',
+        role: 'organizer',
+      } as Parameters<typeof useCase.execute>[0]),
+    ).rejects.toMatchObject({
+      code: 'invalid_request',
+      status: 422,
     });
-    expect(users).toHaveLength(1);
+    expect(repository.save).not.toHaveBeenCalled();
   });
 
   test('does not persist a partial account when hashing fails', async () => {
@@ -95,5 +89,46 @@ describe('RegisterParticipantUseCase', () => {
       }),
     ).rejects.toThrow('hashing unavailable');
     expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  test('validates the password before invoking the hasher', async () => {
+    const repository = createRepository();
+    const hasher = createHasher();
+    const useCase = new RegisterParticipantUseCase(repository, hasher);
+
+    await expect(
+      useCase.execute({
+        name: 'Nova Pessoa',
+        email: 'nova-pessoa@example.com',
+        password: 'short',
+      }),
+    ).rejects.toMatchObject({
+      code: 'invalid_password',
+      status: 422,
+    });
+    expect(hasher.hash).not.toHaveBeenCalled();
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  test('preserves unique-email semantics when persistence detects a race', async () => {
+    const repository = createRepository();
+    vi.mocked(repository.save).mockRejectedValueOnce(
+      new EmailAlreadyTakenError(),
+    );
+    const useCase = new RegisterParticipantUseCase(
+      repository,
+      createHasher(),
+    );
+
+    await expect(
+      useCase.execute({
+        name: 'Nova Pessoa',
+        email: 'nova-pessoa@example.com',
+        password: 'SenhaSegura123',
+      }),
+    ).rejects.toMatchObject({
+      code: 'email_taken',
+      status: 409,
+    });
   });
 });
