@@ -1,7 +1,8 @@
 # Progresso de implementação: F01
 
-Registro auditável dos slices executáveis da feature. Cada commit permanece verde e recebe
-revisão Standards/Spec antes do início do slice seguinte.
+Registro auditável dos slices executáveis da feature. Cada commit permanece verde; conforme
+o protocolo específico da F01, a revisão Standards/Spec ocorre uma única vez, globalmente,
+ao final dos critérios.
 
 | Step | Slice | Commit / assunto | Gates e evidências | Critérios / itens | Revisão | Desvios |
 |---:|---|---|---|---|---|---|
@@ -10,13 +11,14 @@ revisão Standards/Spec antes do início do slice seguinte.
 | 3 | Qualidade compartilhada | `build(F01): instalar gates compartilhados e testes` | `npm ci`, 5 testes raiz + 1 teste por workspace, 1 teste Playwright, lint, typecheck, builds idempotentes e audit verdes | CLI-GATES-01 | correção auditável aplicada | ESLint, TypeScript, Vitest e Playwright fixados; testes e artefatos são validados independentemente por workspace |
 | 4 | Inspeções de arquitetura | `chore(F01): integrar gates de arquitetura` | 12 testes raiz, fixtures negativas/positivas, dep-cruise, fitness function, madge, knip, lint, typecheck e builds verdes | CLI-ARCHITECTURE-01 | correção auditável aplicada | Gates exercitam violações reais; allowlist externa do domínio e nomes F01 estão cobertos |
 | 5 | Estrutura Clean Architecture | `feat(F01): estruturar domínio e portas da fundação` | 8 testes de domínio, 14 módulos de produção analisados, arquitetura/lint/typecheck/build verdes | CLI-ARCHITECTURE-01 | correção auditável aplicada | Hierarquia tipada e códigos públicos lowercase; acesso a `process` validado contra aliases/globais |
+| — | Protocolo da F01 | `docs(F01): adotar revisão global de critérios` | Markdown, referências cruzadas e `git diff --check` | Processo de validação e revisão da F01 | revisão global pendente | Exceção autorizada: sem TDD, unitários/integração ou revisão por commit |
 
 ## Estado da execução
 
 - Status: implementação em andamento.
 - Branch: `feature/F01-fundacao-da-plataforma-e-harness`.
 - Próximo slice: servidor Fastify.
-- Avaliação canônica: não executada; reservada a contexto separado.
+- Avaliação canônica: não executada; será realizada na revisão global final da F01.
 
 ## Correções de revisão
 

@@ -26,12 +26,12 @@ Leia o guia somente quando houver correspondência:
 
 ## Regras sempre ativas
 
-- Use TDD, DDD tático e Clean Architecture via `clean-arch`.
+- Use DDD tático e Clean Architecture via `clean-arch`; TDD é obrigatório para as demais features, mas não para F01.
 - Não implemente sem `spec.md`, `plan.md` e `contract.md`.
 - Todo commit deve estar verde, auditável e revisável.
 - Limite cada commit a 500 linhas de código produtivo, excluindo testes, docs, migrations geradas e artefatos gerados.
 - O boundary de commit é cada step executável do `plan.md`.
-- Após **cada commit**, acione `code-review` em contexto novo com `HEAD^...HEAD`; aguarde e corrija em commit adicional até zero pendências Standards e Spec.
+- Para F01, não há `code-review` por commit; a única revisão de implementação ocorre ao final, em contexto separado, contra todos os critérios de F01 no PRD e no contrato.
 - Execute `code-simplifier` no escopo recém-modificado antes do commit.
 - O `evaluator` final deve ser outro contexto, jamais o implementador.
 - Não avance um slice com revisão pendente.
@@ -42,8 +42,17 @@ Leia o guia somente quando houver correspondência:
 - Paralelize quando o grafo permitir e as features forem independentes; Foundation e dependências são sempre seriadas.
 - Atualize `docs/prd_progress.json` e o `implementation-progress.md` da feature em cada slice.
 
+## Exceção de processo para F01
+
+- TDD e a criação de testes unitários ou de integração não são obrigatórios na F01.
+- A validação da F01 usa lint, typecheck, build, arquitetura, dependências, smoke/runtime, E2E crítico e inspeção direta quando aplicável.
+- A revisão pós-commit e a exigência de zero achados por slice estão suspensas; commits permanecem verdes, auditáveis e limitados pelo plano.
+- Ao término da implementação, faça uma única revisão global e independente dos critérios de F01 em `docs/PRD.md` e no Coverage Manifest do contrato.
+- Corrija em commits adicionais qualquer critério global ausente ou incorreto, depois repita somente a revisão global.
+- Esta exceção não se aplica às demais features.
+
 ## Skills
 
-Acione skills conforme o papel, sem carregá-las antecipadamente: `tdd`, `clean-arch`, `code-simplifier`, `code-review`, `git-workflow-and-versioning`, `implement-feature`, `implement-and-evaluate`, `implement-and-evaluate-tmux`, `evaluator` e a skill específica da tecnologia.
+Acione skills conforme o papel, sem carregá-las antecipadamente: `tdd` (exceto F01), `clean-arch`, `code-simplifier`, `code-review`, `git-workflow-and-versioning`, `implement-feature`, `implement-and-evaluate`, `implement-and-evaluate-tmux`, `evaluator` e a skill específica da tecnologia.
 
 Se um guia não cobrir uma situação, pare e reporte a lacuna em vez de inventar uma regra conflitante.

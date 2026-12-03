@@ -37,7 +37,7 @@ A fundação precisa remover dependência de estado local, configuração manual
 
 ### Complexidade e rastreabilidade
 
-F01 é **complexa** por estabelecer várias camadas, processos, persistência, testes e integração, embora não exponha a superfície completa do produto. A definição funcional vem de `docs/PRD.md` §§ 6 e 9, especialmente `F01. Fundação da plataforma e harness`; os critérios de integração atribuídos a F01 são exercitáveis por meio do Preparation Pattern. Os blocos `Provides`, `Capabilities`, `Experience` e `Error Handling` informam, respectivamente, limites públicos, estrutura técnica, experiência operacional e respostas de falha.
+F01 é **complexa** por estabelecer várias camadas, processos, persistência e exercício integrado, embora não exponha a superfície completa do produto. A definição funcional vem de `docs/PRD.md` §§ 6 e 9, especialmente `F01. Fundação da plataforma e harness`; os critérios de integração atribuídos a F01 são exercitáveis por meio do Preparation Pattern. Os blocos `Provides`, `Capabilities`, `Experience` e `Error Handling` informam, respectivamente, limites públicos, estrutura técnica, experiência operacional e respostas de falha.
 
 ## 2. Impacto de Arquitetura
 
@@ -79,7 +79,7 @@ No backend, `domain/` não importa frameworks, banco ou I/O; `usecase/` importa 
 | Persistência | Prisma e PostgreSQL | Migrações, seed, conexão e transações |
 | Assíncrono | Gateway e worker | Simulação local e jobs persistentes recuperáveis |
 | Harness | Docker e Node | Subida, parada, prontidão, diagnóstico e limpeza |
-| Verificação | Vitest, Playwright e scripts | Unitário, integração, E2E, arquitetura e infraestrutura |
+| Verificação | Ferramentas estáticas, Playwright e scripts | E2E crítico, revisão global, arquitetura e infraestrutura |
 | Governança | Documentos e estado | Rastreabilidade de specs, contratos, relatórios e waves |
 
 ## 3. Decisões Técnicas e Assumptions
@@ -132,7 +132,7 @@ No backend, `domain/` não importa frameworks, banco ou I/O; `usecase/` importa 
 | `scripts/harness.mjs` | Novo | Entrada única do ciclo de vida | Resolver `up`, `down`, `gates`; diagnóstico e códigos de saída |
 | `scripts/up.mjs` | Novo | Subida reproduzível | Pré-checar ferramentas/portas, compor, migrar, seed e aguardar saúde |
 | `scripts/down.mjs` | Novo | Teardown integral | Parar recursos do projeto e confirmar que portas ficaram indisponíveis |
-| `scripts/gates.mjs` | Novo | Gate agregador | Executar lint, typecheck, arquitetura, unitário, integração, E2E e build |
+| `scripts/gates.mjs` | Novo | Gate agregador | Executar lint, typecheck, arquitetura, build, E2E crítico e smoke/runtime |
 | `scripts/check-artifacts.mjs` | Novo | Integridade documental | Validar triple, manifests, estado, relatórios e mapa |
 | `scripts/check-git-delivery.mjs` | Novo | Entrega Git/GitHub | Validar imutabilidade, estado da branch e links de PR quando disponíveis |
 | `scripts/check-preparation.mjs` | Novo | Preparation Pattern | Exercitar seams mínimos dos contratos de F02/F03/F04/F06 sem produto completo |
@@ -199,14 +199,6 @@ No backend, `domain/` não importa frameworks, banco ou I/O; `usecase/` importa 
 | `tests/fixtures/foundation/preparation-manifest.json` | Novo | Fixture de preparação | Declarar contratos mínimos simulados de F02/F03/F04/F06 |
 | `tests/fixtures/foundation/artifact-report.json` | Novo | Fixture de harness | Representar triples, relatórios e estado completos |
 | `tests/mocks/payment-gateway.mock.ts` | Novo | Gateway determinístico | Reduzir tempo sem alterar o adapter de produção |
-| `tests/integration/harness-lifecycle.spec.ts` | Novo | Integração do harness | Subir, migrar, seed, health e reiniciar |
-| `tests/integration/foundation-database.spec.ts` | Novo | Integração Prisma | Migração, transação e seed idempotente |
-| `tests/integration/fastify-health.spec.ts` | Novo | Integração Fastify | Exercitar servidor via `inject()` |
-| `tests/integration/bff-cookie-forwarding.spec.ts` | Novo | Integração BFF | Corpo/status/cookies permitidos e nenhuma exposição cliente |
-| `tests/unit/check-artifacts.spec.ts` | Novo | Unitário do validador | Distinguir trees completos, órfãos e relatórios inválidos |
-| `tests/unit/check-preparation.spec.ts` | Novo | Unitário de preparação | Cobrir seams de F02/F03/F04/F06 |
-| `tests/unit/simulated-payment.gateway.spec.ts` | Novo | Unitário do gateway | Mapear finais e faixas temporais configuráveis |
-| `tests/unit/payment-job.worker.spec.ts` | Novo | Unitário do worker | Claim, retry, idempotência e recuperação |
 | `tests/e2e/foundation.e2e.spec.ts` | Novo | E2E de infraestrutura | Clone-like up/down/up e browser same-origin |
 
 ## 5. Contratos de API, CLI e Harness
@@ -288,7 +280,7 @@ Somente os últimos quatro dígitos chegam ao adapter de gateway. O número comp
 
 ### Contratos do worker
 
-O worker lê jobs de PostgreSQL no processo do backend, reivindica cada job uma única vez com política transacional, processa jobs independentes e faz shutdown limpo. Um job de preparação contém payload sem PII financeira e registra estado recuperável. Reentrega não duplica efeito terminal. Concorrência real e `SKIP LOCKED` ou atualização condicional serão escolhidas na implementação de forma compatível com Prisma/PostgreSQL e verificadas por teste de integração.
+O worker lê jobs de PostgreSQL no processo do backend, reivindica cada job uma única vez com política transacional, processa jobs independentes e faz shutdown limpo. Um job de preparação contém payload sem PII financeira e registra estado recuperável. Reentrega não duplica efeito terminal. Concorrência real e `SKIP LOCKED` ou atualização condicional serão escolhidas na implementação de forma compatível com Prisma/PostgreSQL e exercitadas diretamente no runtime ou no E2E crítico.
 
 ### CLI de ciclo de vida
 
@@ -307,12 +299,11 @@ O agregador deve incluir, por ordem escolhida para diagnóstico:
 1. lint de raiz, backend e web;
 2. typecheck de todos os workspaces;
 3. arquitetura/dependências, ciclos e exports;
-4. testes unitários Vitest;
-5. testes de integração Fastify/Prisma;
-6. testes Playwright;
-7. build dos workspaces;
-8. `git diff --check` e scan de segredos;
-9. exercício mínimo de runtime.
+4. build dos workspaces;
+5. testes Playwright críticos;
+6. `git diff --check` e scan de segredos;
+7. exercício mínimo de runtime;
+8. revisão global dos critérios de F01, executada ao final.
 
 O fato de o contrato F01 omitir `## Quality gates` não altera essa obrigação: ele descreve uma ausência no momento da geração documental, antes dos scripts existirem.
 
@@ -387,26 +378,6 @@ A migração inicial cria `users` e `foundation_jobs`, índices e constraints. F
 6. Filesystem/Git: validadores de artefatos, estado e relatórios.
 7. E2E: browser e ciclo completo `up/down/up`.
 
-### Testes unitários
-
-| Arquivo | Funções/casos específicos | Assertivas principais |
-|---|---|---|
-| `tests/unit/simulated-payment.gateway.spec.ts` | `decides approved for 0001 within short window`, `decides declined for 0002 within short window`, `honors delayed 0003`, `honors delayed 0004`, `declines other suffixes` | Resultado, faixa padrão e override testável |
-| `tests/unit/payment-job.worker.spec.ts` | `processes one claimed job`, `does not repeat completed job`, `makes failed job recoverable`, `claims independent jobs safely` | Transições e ausência de efeito duplicado |
-| `tests/unit/check-artifacts.spec.ts` | `accepts complete feature triple`, `rejects missing contract`, `accepts manifest coverage`, `rejects orphan report`, `rejects mutable report history` | Diagnóstico estável e exit code |
-| `tests/unit/check-preparation.spec.ts` | `exposes F02 identity readiness`, `exposes F03 persistence seam`, `exposes F04 transaction and worker seam`, `exposes F06 Fastify seam`, `rejects unknown consumer` | Capacidades preparadas e sem simular produto |
-| `apps/backend/src/usecase/health/get-health.usecase.spec.ts` | `reports ready when dependencies are ready`, `reports unready when database fails` | DTO e erro de prontidão sem I/O |
-
-### Testes de integração
-
-| Arquivo | Funções/casos específicos | Assertivas principais |
-|---|---|---|
-| `tests/integration/fastify-health.spec.ts` | `returns 200 with healthy dependencies`, `returns 503 when database is unavailable` | Status e corpo exatos via `inject()` |
-| `tests/integration/foundation-database.spec.ts` | `applies initial migration`, `reruns seed without duplicates`, `keeps three documented accounts`, `claims a job atomically` | Contagens, unicidade e transação |
-| `tests/integration/harness-lifecycle.spec.ts` | `starts all services in clean state`, `survives stop and second start`, `fails on occupied project port`, `stops owned resources only` | Ordem, código, prontidão e portas |
-| `tests/integration/bff-cookie-forwarding.spec.ts` | `forwards cookie server to backend`, `returns Set-Cookie`, `does not expose backend URL in browser response` | Headers, status, corpo e boundary do cliente |
-| `tests/integration/artifact-protocol.spec.ts` | `validates all eight feature entries`, `detects uncovered criterion`, `detects report changed twice` | Manifesto, estado e histórico de arquivos |
-
 ### E2E
 
 | Arquivo | Cenário/função | Assertiva |
@@ -416,11 +387,11 @@ A migração inicial cria `users` e `foundation_jobs`, índices e constraints. F
 | `tests/e2e/foundation.e2e.spec.ts` | `shows actionable startup failures` | Mensagem observável para Docker/health/porta e saída não zero |
 | `tests/e2e/foundation.e2e.spec.ts` | `supports up, down and up from a clean clone shape` | Segundo ciclo termina saudável e seed permanece válida |
 
-### Estratégia TDD e qualidade
+### Estratégia de validação e qualidade
 
-Cada fatia começa por um teste de seam público em estado red, seguido da implementação mínima em DDD tático/Clean Architecture. O estado red é local e nunca é commitado; o commit sempre contém teste e implementação do mesmo comportamento em verde. Depois do green, aplica-se `code-simplifier` somente ao escopo alterado, executam-se gates relevantes, atualizam-se `docs/prd_progress.json` e `implementation-progress.md`, e então o commit convencional é revisado em contexto novo por Standards e Spec com diff fixo `HEAD^...HEAD`.
+F01 não exige TDD nem testes unitários ou de integração. Cada slice usa a implementação mínima em DDD tático/Clean Architecture, aplica `code-simplifier` somente ao escopo alterado, executa lint/typecheck/build/arquitetura e exercita diretamente a fronteira afetada. Os resultados são registrados em `docs/prd_progress.json` e `implementation-progress.md`; o commit convencional permanece verde, mas não recebe revisão intermediária.
 
-Integração real é obrigatória quando a fatia toca banco, HTTP, BFF, Compose, Prisma ou processo. Playwright permanece restrito a jornadas críticas de browser e ciclo de vida, sem duplicar testes de cada detalhe interno. A suíte deve limpar banco e processos entre testes, usar fixtures sob `tests/fixtures/`, mocks sob `tests/mocks/` e configuração de `.env.test`.
+Exercício real continua obrigatório quando a fatia toca banco, HTTP, BFF, Compose, Prisma ou processo. Playwright permanece restrito a jornadas críticas de browser e ciclo de vida, sem duplicar testes de cada detalhe interno. A configuração `.env.test`, fixtures e mocks existentes podem ser usados pelos checks e pelas features futuras, sem constituir obrigação de suítes unitárias ou de integração na F01.
 
 ### Tratamento de erros e operação
 
@@ -440,6 +411,6 @@ Integração real é obrigatória quando a fatia toca banco, HTTP, BFF, Compose,
 
 ### Progresso, revisão e entrega
 
-O implementador cria a branch curta `feature/F01-fundacao-da-plataforma-e-harness` a partir de `master`. Cada passo do `plan.md` é um commit boundary verde, usa TDD, DDD e Clean Architecture, aplica `code-simplifier`, respeita 500 linhas produtivas, executa gates, exercita runtime quando aplicável, atualiza `docs/prd_progress.json` e `implementation-progress.md` e recebe revisão isolada Standards/Spec antes do próximo passo.
+O implementador cria a branch curta `feature/F01-fundacao-da-plataforma-e-harness` a partir de `master`. Cada passo do `plan.md` é um commit boundary verde, usa DDD e Clean Architecture, aplica `code-simplifier`, respeita 500 linhas produtivas, executa gates, exercita runtime quando aplicável e atualiza `docs/prd_progress.json` e `implementation-progress.md`. Não há revisão Standards/Spec intermediária por commit.
 
-Achados acionáveis são corrigidos em commit novo, sem amend, e reavaliados até zero pendências. O avaliador final é outro contexto e verifica diretamente o `contract.md`; a prontidão preliminar do implementador não substitui esse veredito. Ao final, a branch integra somente por PR em `master`, sem push direto, sem `--no-verify`, sem squash da wave e sem alterar relatório anterior. O README registra links permanentes dos PRs da wave paralela, ainda que as branches sejam removidas posteriormente.
+Ao término, outro contexto executa uma única revisão global dos critérios F01 do PRD e do Coverage Manifest do contrato. Critérios ausentes ou incorretos são corrigidos em commit novo e submetidos novamente somente a essa revisão global. Ao final, a branch integra por PR em `master`, sem push direto, sem `--no-verify`, sem squash da wave e sem alterar relatório anterior. O README registra links permanentes dos PRs da wave paralela, ainda que as branches sejam removidas posteriormente.

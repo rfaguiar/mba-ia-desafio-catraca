@@ -11,7 +11,7 @@ Paralelize sempre que houver independência real, conforme o grafo de `docs/PRD.
 - `implement-and-evaluate-tmux`: dispatcher preferencial quando tmux/WSL e worktrees estiverem disponíveis.
 - `implement-and-evaluate`: ciclo completo de uma feature isolada.
 - `implement-feature`: implementação orientada pelo triple.
-- `code-review`: revisão pós-commit em subagente novo.
+- `code-review`: revisão pós-commit em subagente novo, exceto na F01, que recebe somente revisão global ao final.
 - `evaluator`: veredito do contrato em contexto separado.
 
 ## Pré-condições da wave
@@ -38,14 +38,14 @@ F01 e qualquer feature classificada como Foundation executam serialmente.
 ## Ciclo da equipe
 
 1. `implement-feature` ou `implement-and-evaluate` executa um slice.
-2. `tdd` conduz o red → green.
+2. `tdd` conduz o red → green; para F01, TDD não é obrigatório.
 3. `clean-arch`, skills técnicas e `code-simplifier` orientam a mudança.
 4. O implementador cria commit verde.
-5. Novo subagente `code-review` revisa `HEAD^...HEAD`.
-6. O implementador corrige em commit adicional.
-7. A revisão se repete até zero pendências.
+5. Para as demais features, novo subagente `code-review` revisa `HEAD^...HEAD`; para F01, não há revisão intermediária.
+6. O implementador corrige achados aplicáveis em commit adicional.
+7. Nas demais features, a revisão se repete até zero pendências; em F01, aguarda-se a revisão global final.
 8. Ao fim da feature, novo `evaluator` executa o contrato.
-9. Achados voltam ao implementador como novos commits revisados.
+9. Achados voltam ao implementador como novos commits; F01 os retorna somente à revisão global, e as demais features repetem a revisão por commit.
 10. Reavalie até aprovação ou bloqueio explícito.
 
 ## Paralelismo dentro de uma feature
@@ -54,9 +54,9 @@ Permita somente quando:
 
 - slices não editam os mesmos arquivos de schema, migration, composition, domínio ou configuração;
 - dependências internas estão satisfeitas;
-- cada slice compila e testa isoladamente;
+- cada slice compila e se valida isoladamente pelos gates aplicáveis;
 - decisões arquiteturais já estão fechadas;
-- cada slice mantém seu próprio par teste/implementação, commit e revisão.
+- nas demais features, cada slice mantém seu próprio par teste/implementação, commit e revisão; F01 mantém commit e validação sem revisão intermediária.
 
 Nunca entregue “um agente escreve teste e outro código”. Se houver sobreposição, execute em série.
 
