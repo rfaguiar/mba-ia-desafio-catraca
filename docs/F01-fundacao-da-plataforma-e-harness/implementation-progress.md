@@ -46,3 +46,4 @@ ao final dos critérios.
 | `7db72c5` | Branch e timestamps do estado divergiam do ciclo real | Branch alinhada à spec e horários registrados entre início da tarefa e criação do commit |
 | revisão PR #1 | 13 comentários sobre limites, isolamento, lifecycle e validadores | Todos os comentários foram corrigidos no branch `fix/F01-pr-review-comments` e passam por regressão focada/global |
 | revisão da correção | Datas inválidas e `report_path` antigo poderiam ser aceitos | Timestamps são validados e o estado deve apontar para o relatório mais recente da feature |
+| revisão final do validador | Datas impossíveis e itens extras reprovados ainda passavam | Datas são verificadas por round-trip UTC e todo item do relatório recente deve ser `PASS` |

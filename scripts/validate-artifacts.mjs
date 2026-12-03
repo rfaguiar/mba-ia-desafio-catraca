@@ -55,18 +55,29 @@ async function validateFixture() {
           throw new Error(`${featureId} possui relatório sem ${field}.`);
         }
       }
-      if (!Number.isFinite(Date.parse(evaluation.date))) {
-        throw new Error(
-          `${featureId} possui data de avaliação inválida: ${evaluation.date}.`,
-        );
-      }
+      parseCanonicalIsoTimestamp(
+        evaluation.date,
+        `${featureId} possui data de avaliação inválida`,
+      );
     }
 
     const latest = [...entry.evaluations].sort(
-      (left, right) => Date.parse(right.date) - Date.parse(left.date),
+      (left, right) =>
+        parseCanonicalIsoTimestamp(right.date) -
+        parseCanonicalIsoTimestamp(left.date),
     )[0];
     if (latest.verdict !== 'approved') {
       throw new Error(`${featureId} possui relatório mais recente reprovado.`);
+    }
+    if (!Array.isArray(latest.items)) {
+      throw new Error(`${featureId} possui relatório recente sem itens.`);
+    }
+    for (const item of latest.items) {
+      if (!item.id || item.verdict !== 'PASS') {
+        throw new Error(
+          `${featureId} possui item reprovado ou incompleto: ${item.id ?? 'sem ID'}.`,
+        );
+      }
     }
     for (const itemId of entry.itemIds) {
       const item = latest.items.find((candidate) => candidate.id === itemId);
@@ -222,31 +233,46 @@ async function validateStateAndReports() {
       throw new Error(`Relatório alterado após criação: ${path}.`);
     }
   }
+}
 
-  function groupReportsByFeature(paths) {
-    const grouped = new Map();
-    for (const path of paths) {
-      const match = path.match(/^docs\/(F\d{2})-[^/]+\/eval-report-/);
-      if (!match) continue;
-      const reports = grouped.get(match[1]) ?? [];
-      reports.push(path);
-      grouped.set(match[1], reports);
-    }
-    return grouped;
+function groupReportsByFeature(paths) {
+  const grouped = new Map();
+  for (const path of paths) {
+    const match = path.match(/^docs\/(F\d{2})-[^/]+\/eval-report-/);
+    if (!match) continue;
+    const reports = grouped.get(match[1]) ?? [];
+    reports.push(path);
+    grouped.set(match[1], reports);
+  }
+  return grouped;
+}
+
+function parseReportTimestamp(path) {
+  const match = path.match(
+    /eval-report-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})Z\.(?:md|json)$/,
+  );
+  if (!match) throw new Error(`Nome de relatório inválido: ${path}.`);
+
+  return parseCanonicalIsoTimestamp(
+    `${match[1]}T${match[2]}:${match[3]}:${match[4]}Z`,
+    `Timestamp inválido no relatório ${path}`,
+  );
+}
+
+function parseCanonicalIsoTimestamp(value, errorPrefix = 'Timestamp inválido') {
+  const match = value.match(
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/,
+  );
+  if (!match) throw new Error(`${errorPrefix}: ${value}.`);
+
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) {
+    throw new Error(`${errorPrefix}: ${value}.`);
   }
 
-  function parseReportTimestamp(path) {
-    const match = path.match(
-      /eval-report-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})Z\.(?:md|json)$/,
-    );
-    if (!match) throw new Error(`Nome de relatório inválido: ${path}.`);
-
-    const timestamp = Date.parse(
-      `${match[1]}T${match[2]}:${match[3]}:${match[4]}Z`,
-    );
-    if (!Number.isFinite(timestamp)) {
-      throw new Error(`Timestamp inválido no relatório: ${path}.`);
-    }
-    return timestamp;
+  const roundTrip = new Date(timestamp).toISOString().replace('.000Z', 'Z');
+  if (roundTrip !== value) {
+    throw new Error(`${errorPrefix}: ${value}.`);
   }
+  return timestamp;
 }
