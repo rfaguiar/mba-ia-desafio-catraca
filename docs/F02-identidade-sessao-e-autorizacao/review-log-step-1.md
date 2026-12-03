@@ -1,5 +1,7 @@
 # F02 — Log de revisão do step 1
 
+<!-- markdownlint-disable MD013 -->
+
 ## Escopo e fontes
 
 - Diff fixado: `HEAD^...HEAD` em cada revisão.
