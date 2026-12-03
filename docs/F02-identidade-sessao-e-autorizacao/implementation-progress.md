@@ -13,7 +13,7 @@
 
 | Step | Resultado | Commit | Gates | Contrato/PRD | Revisão | Desvios |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Diário de implementação criado | `16a77493023fe024865c5ced4bd029b33ed810ab`; correções em `39e0183a0078c7c5465f24a59740fed9eb1d9321`, `c91e29ddd1c3f79e6183a53367d70cb902168c3d`, `99963e20cc3a2623e8509193589099ebd306932a` e `84c9b99f2e5e5038c33926eb7519224fc297e9d4` | blobs imutáveis de `99963e20cc3a2623e8509193589099ebd306932a`: JSON e Markdown válidos | `plan.md` step 1 e P-SLICE | `c91e29d`: Standards 0/Spec 2; `99963e2`: Standards 0/Spec 2; `84c9b99`: Standards 1/Spec 1 | o projeto não fornece validador Markdown |
+| 1 | Diário de implementação criado | `16a77493023fe024865c5ced4bd029b33ed810ab`; correções em `39e0183a0078c7c5465f24a59740fed9eb1d9321`, `c91e29ddd1c3f79e6183a53367d70cb902168c3d`, `99963e20cc3a2623e8509193589099ebd306932a`, `84c9b99f2e5e5038c33926eb7519224fc297e9d4` e `24807153f039cbafa7601e9fbdfb14212f3287e0` | `git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...99963e20cc3a2623e8509193589099ebd306932a`; blobs imutáveis de `99963e20cc3a2623e8509193589099ebd306932a`: JSON e Markdown válidos | `plan.md` step 1 e P-SLICE | `16a77493023fe024865c5ced4bd029b33ed810ab`: Standards 2/Spec 1; `39e0183a0078c7c5465f24a59740fed9eb1d9321`: Standards 1/Spec 0; `c91e29ddd1c3f79e6183a53367d70cb902168c3d`: Standards 0/Spec 2; `99963e20cc3a2623e8509193589099ebd306932a`: Standards 0/Spec 2; `84c9b99f2e5e5038c33926eb7519224fc297e9d4`: Standards 1/Spec 1; `24807153f039cbafa7601e9fbdfb14212f3287e0`: Standards 1/Spec 2 | o projeto não fornece validador Markdown |
 | 2 | VOs, papel, usuário e erros de identidade | pendente | pendente | API-REGISTER-01; API-REGISTER-02 | pendente | nenhum |
 | 3 | Cadastro de participante por caso de uso | pendente | pendente | API-REGISTER-01; API-REGISTER-02; API-REGISTER-04 | pendente | nenhum |
 | 4 | Hash adaptativo de senha | pendente | pendente | API-REGISTER-01; API-LOGIN-02; E2E-SECURITY-01 | pendente | nenhum |
@@ -34,6 +34,7 @@ Comandos reproduzíveis dos blobs:
 $ref = '99963e20cc3a2623e8509193589099ebd306932a'
 $json = Join-Path $env:TEMP 'f02-prd-progress-99963e2.json'
 $markdown = Join-Path $env:TEMP 'f02-progress-99963e2.md'
+git diff --check 7c2230f045c54c21ac698fae41977698a45aa3f4...$ref
 git show "${ref}:docs/prd_progress.json" > $json
 git show "${ref}:docs/F02-identidade-sessao-e-autorizacao/implementation-progress.md" > $markdown
 node -e "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))" $json
