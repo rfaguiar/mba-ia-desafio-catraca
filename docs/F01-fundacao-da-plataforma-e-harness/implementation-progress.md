@@ -26,13 +26,14 @@ ao final dos critérios.
 | 18 | Preparação dependente | `feat(F01): declarar seams para features consumidoras` | Endpoint manual e validador exercitados: capacidades F02/F03/F04/F06 presentes; consumidor inválido retorna `400 invalid_consumer` | CLI-PREPARATION-01, CLI-PREPARATION-02, CLI-PREPARATION-03, CLI-PREPARATION-04 | revisão global pendente | Endpoint só compõe rotas em desenvolvimento/teste; nenhum comportamento de produto futuro |
 | 19 | Documentação operacional | `docs(F01): publicar operação e mapa da fundação` | README cobre comandos, URLs, três credenciais, chave local, mapa, decisões e entrega; AGENTS aponta ao mesmo índice | CLI-DOCS-01, CLI-DOCS-02 | revisão global pendente | Link da listagem de PRs permanece permanente; o PR concreto será registrado no fechamento |
 | 20 | Validadores de artefatos | `feat(F01): rastrear triples estado e avaliações` | Validador manual passou pelas oito features, manifests, fixture de avaliação independente, estado e histórico Git de relatórios | CLI-ARTIFACTS-01, CLI-ARTIFACTS-02, CLI-EVALUATION-01, CLI-EVALUATION-02, CLI-EVALUATION-03, CLI-EVALUATION-04, CLI-STATE-01, CLI-STATE-02 | revisão global pendente | Estado real não fabrica relatórios para features pendentes; a fixture prova o contrato completo |
+| 21 | Evidência de entrega | `ci(F01): integrar gates e evidência de wave` | CI executa `npm run gates` com histórico completo; validador manual passou links, convenção de branch, commits e fixture temporal da wave | CLI-INTEGRATED-01, MANUAL-REPOSITORY-01, MANUAL-REPOSITORY-02, MANUAL-WAVE-01 | revisão global pendente | Evidência real da PR/wave permanece sujeita à inspeção manual do GitHub no fechamento |
 | — | Protocolo da F01 | `docs(F01): adotar revisão global de critérios` | Markdown, referências cruzadas e `git diff --check` | Processo de validação e revisão da F01 | revisão global pendente | Exceção autorizada: sem TDD, unitários/integração ou revisão por commit |
 
 ## Estado da execução
 
 - Status: implementação em andamento.
 - Branch: `feature/F01-fundacao-da-plataforma-e-harness`.
-- Próximo slice: evidência de entrega e wave.
+- Próximo slice: E2E de fundação.
 - Avaliação canônica: não executada; será realizada na revisão global final da F01.
 
 ## Correções de revisão

@@ -22,5 +22,21 @@
     "dependencies": [],
     "reportPath": "docs/eval-reports/feature.json",
     "pullRequest": "https://github.com/rfaguiar/mba-ia-desafio-catraca/pulls"
-  }
+  },
+  "wave": [
+    {
+      "number": 9001,
+      "url": "https://github.com/rfaguiar/mba-ia-desafio-catraca/pull/9001",
+      "merged": true,
+      "firstCommitAt": "2026-12-01T10:00:00Z",
+      "lastCommitAt": "2026-12-01T11:00:00Z"
+    },
+    {
+      "number": 9002,
+      "url": "https://github.com/rfaguiar/mba-ia-desafio-catraca/pull/9002",
+      "merged": true,
+      "firstCommitAt": "2026-12-01T10:30:00Z",
+      "lastCommitAt": "2026-12-01T11:30:00Z"
+    }
+  ]
 }
