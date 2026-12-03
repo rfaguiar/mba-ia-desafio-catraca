@@ -55,6 +55,11 @@ async function validateFixture() {
           throw new Error(`${featureId} possui relatório sem ${field}.`);
         }
       }
+      if (!Number.isFinite(Date.parse(evaluation.date))) {
+        throw new Error(
+          `${featureId} possui data de avaliação inválida: ${evaluation.date}.`,
+        );
+      }
     }
 
     const latest = [...entry.evaluations].sort(
@@ -161,6 +166,14 @@ async function validateStateAndReports() {
     throw new Error('O estado deve listar exatamente as oito features.');
   }
 
+  const trackedReports = execFileSync('git', ['ls-files', '-z'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter((path) => /(?:^|\/)eval-report-[^/]+\.(?:md|json)$/.test(path));
+  const reportsByFeature = groupReportsByFeature(trackedReports);
+
   for (const featureId of featureIds) {
     const feature = state.features[featureId];
     if (!Array.isArray(feature.dependencies)) {
@@ -175,16 +188,27 @@ async function validateStateAndReports() {
     if (feature.report_path !== null && feature.report_path !== undefined) {
       await readFile(resolve(root, feature.report_path));
     }
+
+    const reports = reportsByFeature.get(featureId) ?? [];
+    if (reports.length > 0) {
+      const newest = [...reports].sort((left, right) => {
+        return parseReportTimestamp(right) - parseReportTimestamp(left);
+      })[0];
+      if (feature.report_path !== newest) {
+        throw new Error(
+          `${featureId} aponta para relatório desatualizado: esperado ${newest}.`,
+        );
+      }
+      if (feature.status === 'done') {
+        const report = await readFile(resolve(root, newest), 'utf8');
+        if (!/^\*\*Status:\*\* `clean`$/m.test(report)) {
+          throw new Error(`${featureId} está done sem relatório canônico aprovado.`);
+        }
+      }
+    }
   }
 
-  const reportPaths = execFileSync('git', ['ls-files', '-z'], {
-    cwd: root,
-    encoding: 'utf8',
-  })
-    .split('\0')
-    .filter((path) => /(?:^|\/)eval-report-[^/]+\.(?:md|json)$/.test(path));
-
-  for (const path of reportPaths) {
+  for (const path of trackedReports) {
     const report = await readFile(resolve(root, path), 'utf8');
     if (path.endsWith('.json')) JSON.parse(report);
     const commits = execFileSync(
@@ -197,5 +221,32 @@ async function validateStateAndReports() {
     if (commits.length !== 1) {
       throw new Error(`Relatório alterado após criação: ${path}.`);
     }
+  }
+
+  function groupReportsByFeature(paths) {
+    const grouped = new Map();
+    for (const path of paths) {
+      const match = path.match(/^docs\/(F\d{2})-[^/]+\/eval-report-/);
+      if (!match) continue;
+      const reports = grouped.get(match[1]) ?? [];
+      reports.push(path);
+      grouped.set(match[1], reports);
+    }
+    return grouped;
+  }
+
+  function parseReportTimestamp(path) {
+    const match = path.match(
+      /eval-report-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})Z\.(?:md|json)$/,
+    );
+    if (!match) throw new Error(`Nome de relatório inválido: ${path}.`);
+
+    const timestamp = Date.parse(
+      `${match[1]}T${match[2]}:${match[3]}:${match[4]}Z`,
+    );
+    if (!Number.isFinite(timestamp)) {
+      throw new Error(`Timestamp inválido no relatório: ${path}.`);
+    }
+    return timestamp;
   }
 }
