@@ -76,4 +76,29 @@ describe('Argon2PasswordGateway', () => {
 
     await expect(gateway.verify(password, passwordHash)).resolves.toBe(false);
   });
+
+  test('rejects non-canonical PHC encoding and invalid parameter ranges', async () => {
+    const gateway = new Argon2PasswordGateway({
+      memoryCost: 1_024,
+      timeCost: 1,
+      parallelism: 1,
+    });
+    const passwordHash = await gateway.hash('SenhaSegura123');
+
+    await expect(
+      gateway.verify('SenhaSegura123', `${passwordHash}A`),
+    ).resolves.toBe(false);
+    await expect(
+      gateway.verify(
+        'SenhaSegura123',
+        '$argon2id$v=19$m=8,t=1,p=2$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      ),
+    ).resolves.toBe(false);
+    await expect(
+      gateway.verify(
+        'SenhaSegura123',
+        '$argon2id$v=19$m=4294967296,t=1,p=1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      ),
+    ).resolves.toBe(false);
+  });
 });

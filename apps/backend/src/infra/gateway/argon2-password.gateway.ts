@@ -32,11 +32,21 @@ function isValidArgon2IdHash(value: string): boolean {
   if (!match) return false;
 
   const [, version, memoryCost, timeCost, parallelism, salt, hash] = match;
+  const memory = Number(memoryCost);
+  const time = Number(timeCost);
+  const lanes = Number(parallelism);
   if (
     version !== '19' ||
-    Number(memoryCost) < 8 ||
-    Number(timeCost) < 1 ||
-    Number(parallelism) < 1
+    !Number.isSafeInteger(memory) ||
+    !Number.isSafeInteger(time) ||
+    !Number.isSafeInteger(lanes) ||
+    memory < 8 ||
+    memory > 4_194_304 ||
+    time < 1 ||
+    time > 1_000_000 ||
+    lanes < 1 ||
+    lanes > 16_777_215 ||
+    memory < 8 * lanes
   ) {
     return false;
   }
@@ -51,7 +61,9 @@ function isDecodableBase64(value: string | undefined, minimumBytes: number): boo
   if (!value) return false;
 
   try {
-    return Buffer.from(value, 'base64').byteLength >= minimumBytes;
+    const decoded = Buffer.from(value, 'base64');
+    const canonical = decoded.toString('base64').replace(/=+$/u, '');
+    return canonical === value && decoded.byteLength >= minimumBytes;
   } catch {
     return false;
   }

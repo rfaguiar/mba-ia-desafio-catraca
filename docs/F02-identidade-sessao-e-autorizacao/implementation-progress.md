@@ -68,7 +68,8 @@
   parâmetros são injetados.
 - Revisão Standards/Spec: validar PHC Argon2id antes da chamada
   nativa, rejeitar variantes e converter somente hash malformado em
-  `false`, preservando erros operacionais inesperados.
+  `false`; base64 canônico, ranges e relação `m >= 8 * p` são
+  verificados sem mascarar erros operacionais.
 
 ### Step 5 — Persistência de usuários
 
