@@ -1,8 +1,5 @@
 import { Email } from '../../domain/identity/email.vo.js';
-import {
-  EmailAlreadyTakenError,
-  InvalidRegistrationInputError,
-} from '../../domain/identity/errors.js';
+import { EmailAlreadyTakenError } from '../../domain/identity/errors.js';
 import type { PasswordHasherGateway } from '../../domain/identity/password-hasher.gateway.js';
 import { Password } from '../../domain/identity/password.vo.js';
 import { User } from '../../domain/identity/user.entity.js';
@@ -22,8 +19,6 @@ export class RegisterParticipantUseCase {
   async execute(
     input: RegisterParticipantInput,
   ): Promise<RegisterParticipantOutput> {
-    if ('role' in input) throw new InvalidRegistrationInputError('role');
-
     const email = Email.create(input.email);
     const existing = await this.userRepository.findByEmail(email.value);
     if (existing) throw new EmailAlreadyTakenError();

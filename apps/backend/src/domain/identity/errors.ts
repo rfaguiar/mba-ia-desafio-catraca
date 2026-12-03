@@ -44,12 +44,3 @@ export class EmailAlreadyTakenError extends ConflictError {
     super('Email already taken');
   }
 }
-
-export class InvalidRegistrationInputError extends DomainError {
-  readonly code = 'invalid_request';
-  readonly status = 422;
-
-  constructor(field: string) {
-    super('Invalid registration input', { fields: { [field]: ['unexpected'] } });
-  }
-}
