@@ -1,0 +1,130 @@
+import Fastify, {
+  type FastifyInstance,
+  type FastifyReply,
+  type FastifyRequest,
+} from 'fastify';
+import { AppError } from '../../domain/_shared/errors.js';
+import { toHttpResponse } from './error-handler.js';
+import type { HttpMethod, HttpRequest, HttpRoute } from './types.js';
+
+type BuildFastifyServerInput = {
+  routes: HttpRoute[];
+  logger: {
+    level: 'debug' | 'info' | 'warn' | 'error';
+  };
+};
+
+export function buildFastifyServer(input: BuildFastifyServerInput): FastifyInstance {
+  const app = Fastify({
+    logger: {
+      ...input.logger,
+      redact: {
+        paths: [
+          'req.headers.authorization',
+          'req.headers.cookie',
+          'req.body.password',
+          'req.body.token',
+          '*.password',
+          '*.secret',
+          '*.token',
+        ],
+        censor: '[REDACTED]',
+      },
+    },
+  });
+
+  registerErrorHandler(app);
+  registerRoutes(app, input.routes);
+  return app;
+}
+
+function registerRoutes(app: FastifyInstance, routes: HttpRoute[]): void {
+  for (const route of routes) {
+    app.route({
+      method: route.method,
+      url: route.path,
+      handler: async (request, reply) => handleRoute(route, request, reply),
+    });
+  }
+}
+
+function registerErrorHandler(app: FastifyInstance): void {
+  app.setErrorHandler((error, request, reply) => {
+    const response = toHttpResponse(error);
+
+    if (error instanceof AppError) {
+      request.log.warn(
+        { errorCode: error.code, method: request.method, url: request.url },
+        'request rejected',
+      );
+    } else {
+      request.log.error(
+        { errorName: getErrorName(error), method: request.method, url: request.url },
+        'request failed',
+      );
+    }
+
+    void reply.status(response.status).send(response.body);
+  });
+}
+
+function getErrorName(error: unknown): string {
+  return error instanceof Error ? error.name : 'UnknownError';
+}
+
+async function handleRoute(
+  route: HttpRoute,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<unknown> {
+  const response = await route.handler.handle(toHttpRequest(route.method, request));
+
+  if (response.status === 503) {
+    request.log.error(
+      {
+        dependency: 'backend_readiness',
+        method: request.method,
+        url: request.url,
+      },
+      'service not ready',
+    );
+  }
+
+  void reply.status(response.status);
+  setHeaders(reply, response.headers);
+  return response.body ?? null;
+}
+
+function toHttpRequest(method: HttpMethod, request: FastifyRequest): HttpRequest {
+  return {
+    method,
+    path: request.url,
+    params: toStringRecord(request.params),
+    query: toQueryRecord(request.query),
+    body: request.body,
+    headers: request.headers,
+  };
+}
+
+function toStringRecord(value: unknown): Record<string, string> {
+  if (!value || typeof value !== 'object') return {};
+  return value as Record<string, string>;
+}
+
+function toQueryRecord(
+  value: unknown,
+): Record<string, string | string[] | undefined> {
+  if (!value || typeof value !== 'object') return {};
+  return value as Record<string, string | string[] | undefined>;
+}
+
+function setHeaders(
+  reply: FastifyReply,
+  headers: Record<string, string> | undefined,
+): void {
+  if (!headers) return;
+
+  for (const [key, value] of Object.entries(headers)) {
+    void reply.header(key, value);
+  }
+}

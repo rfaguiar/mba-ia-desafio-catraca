@@ -1,0 +1,134 @@
+import { backendUrl, isAllowedWebHost } from '../../../lib/backend';
+
+type RouteContext = {
+  params: Promise<{ path: string[] }>;
+};
+
+const forwardedRequestHeaders = [
+  'accept',
+  'content-language',
+  'content-type',
+  'cookie',
+  'if-match',
+  'if-none-match',
+  'origin',
+  'referer',
+  'x-csrf-token',
+] as const;
+
+const forwardedResponseHeaders = [
+  'cache-control',
+  'content-language',
+  'content-type',
+  'location',
+  'www-authenticate',
+  'x-foundation-session-forwarded',
+] as const;
+
+export function GET(request: Request, context: RouteContext): Promise<Response> {
+  return proxyRequest(request, context);
+}
+
+export function HEAD(request: Request, context: RouteContext): Promise<Response> {
+  return proxyRequest(request, context);
+}
+
+export function POST(request: Request, context: RouteContext): Promise<Response> {
+  return proxyRequest(request, context);
+}
+
+export function PUT(request: Request, context: RouteContext): Promise<Response> {
+  return proxyRequest(request, context);
+}
+
+export function PATCH(request: Request, context: RouteContext): Promise<Response> {
+  return proxyRequest(request, context);
+}
+
+export function DELETE(request: Request, context: RouteContext): Promise<Response> {
+  return proxyRequest(request, context);
+}
+
+export function OPTIONS(request: Request, context: RouteContext): Promise<Response> {
+  return proxyRequest(request, context);
+}
+
+async function proxyRequest(
+  request: Request,
+  context: RouteContext,
+): Promise<Response> {
+  if (!isAllowedWebHost(request.headers.get('host'))) {
+    return Response.json({ error: 'host_not_allowed' }, { status: 403 });
+  }
+
+  const { path } = await context.params;
+  if (path.some((segment) => segment === '.' || segment === '..')) {
+    return Response.json({ error: 'invalid_path' }, { status: 400 });
+  }
+
+  const requestUrl = new URL(request.url);
+  const targetPath = `api/${path.map(encodeURIComponent).join('/')}`;
+  let target: URL;
+
+  try {
+    target = backendUrl(targetPath, requestUrl.search);
+  } catch {
+    return Response.json({ error: 'backend_configuration_error' }, { status: 500 });
+  }
+
+  const headers = copyRequestHeaders(request.headers);
+  const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
+
+  try {
+    const response = await fetch(target, {
+      method: request.method,
+      headers,
+      redirect: 'manual',
+      cache: 'no-store',
+      ...(hasBody ? { body: await request.arrayBuffer() } : {}),
+    });
+
+    return proxyResponse(response);
+  } catch {
+    return Response.json({ error: 'backend_unavailable' }, { status: 502 });
+  }
+}
+
+function copyRequestHeaders(source: Headers): Headers {
+  const headers = new Headers();
+
+  for (const name of forwardedRequestHeaders) {
+    const value = source.get(name);
+    if (value) headers.set(name, value);
+  }
+
+  return headers;
+}
+
+function proxyResponse(source: Response): Response {
+  const headers = new Headers();
+
+  for (const name of forwardedResponseHeaders) {
+    const value = source.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+
+  const responseHeaders = source.headers as Headers & {
+    getSetCookie?: () => string[];
+  };
+  for (const cookie of responseHeaders.getSetCookie?.() ?? []) {
+    headers.append('set-cookie', cookie);
+  }
+
+  if (!responseHeaders.getSetCookie) {
+    const cookie = source.headers.get('set-cookie');
+    if (cookie) headers.append('set-cookie', cookie);
+  }
+
+  const body = source.status === 204 || source.status === 304 ? null : source.body;
+  return new Response(body, {
+    status: source.status,
+    statusText: source.statusText,
+    headers,
+  });
+}

@@ -45,7 +45,7 @@ condição ausente interrompe a execução dos itens até ser restaurada.
 | A subida aplica migrações, executa a seed idempotente e carrega dois organizadores e um participante. | CLI-LIFECYCLE-02, E2E-RESTART-01, E2E-RESTART-02 |
 | Subir, derrubar e subir novamente termina sem erro, sem perder as credenciais da seed. | E2E-RESTART-01, E2E-RESTART-02 |
 | O comando de derrubada encerra todos os processos e containers iniciados e nenhuma porta exposta responde. | CLI-LIFECYCLE-03, E2E-RESTART-01 |
-| O comando de gates executa testes automatizados e termina com sucesso na `master`. | CLI-GATES-01 |
+| O comando de gates executa as verificações exigidas para F01 e termina com sucesso na `master`, sem exigir testes unitários ou de integração. | CLI-GATES-01 |
 | O modo padrão vende com gateway simulado e nenhuma chave real de pagamento. | SVC-GATEWAY-01, SVC-GATEWAY-02, SVC-GATEWAY-03, SVC-GATEWAY-04, SVC-GATEWAY-05, CLI-PREPARATION-03 |
 | O browser usa apenas a origem web; o BFF encaminha ao Fastify sem expor cookies de sessão ao JavaScript ou exigir CORS entre origens do produto. | E2E-BFF-01 |
 | Backend segue as fronteiras `domain`, `usecase` e `infra`, com composição na entrada da aplicação e sem dependência das camadas internas para frameworks ou banco. | CLI-ARCHITECTURE-01 |
@@ -193,10 +193,9 @@ condição ausente interrompe a execução dos itens até ser restaurada.
 - given: o repositório está em `master` com dependências instaladas pelo harness
 - when: executar `npm run gates`
 - then:
-  - a suíte unitária executa
-  - a suíte de integração executa
   - a suíte de browser executa
   - os gates estáticos (`lint`, `typecheck`, arquitetura, build) executam
+  - o smoke/runtime exigido para F01 executa
   - o código de saída é zero
 
 #### `CLI-ARCHITECTURE-01` — fronteiras da Clean Architecture

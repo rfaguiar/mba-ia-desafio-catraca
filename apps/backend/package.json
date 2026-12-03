@@ -1,0 +1,37 @@
+{
+  "name": "@catraca/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate:deploy": "prisma migrate deploy",
+    "prisma:seed": "prisma db seed",
+    "test": "vitest run --config vitest.config.ts",
+    "architecture:dependencies": "depcruise src --config .dependency-cruiser.cjs",
+    "architecture:structure": "node ../../scripts/check-architecture.ts",
+    "architecture:cycles": "madge --circular --extensions ts --exclude \"^../generated/\" src",
+    "architecture:exports": "knip --config knip.json --no-config-hints",
+    "architecture": "npm run architecture:dependencies && npm run architecture:structure && npm run architecture:cycles && npm run architecture:exports"
+  },
+  "devDependencies": {
+    "@types/pg": "8.16.0",
+    "dependency-cruiser": "18.9.0",
+    "prisma": "7.10.1",
+    "tsx": "4.20.6",
+    "tsx": "4.20.6",
+    "vitest": "4.1.12"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "argon2": "0.44.0",
+    "dotenv": "17.2.3",
+    "fastify": "5.12.8",
+    "pg": "8.16.3",
+    "zod": "4.6.7"
+  }
+}

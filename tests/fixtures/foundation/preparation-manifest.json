@@ -1,0 +1,21 @@
+{
+  "F02": [
+    "postgresql-migrations",
+    "seed-accounts"
+  ],
+  "F03": [
+    "postgresql-migrations",
+    "http-route-registration"
+  ],
+  "F04": [
+    "postgresql-transaction",
+    "persistent-job-claim",
+    "simulated-gateway",
+    "fastify-health"
+  ],
+  "F06": [
+    "http-route-registration",
+    "server-configuration-validation",
+    "fastify-health"
+  ]
+}

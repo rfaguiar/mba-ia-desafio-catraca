@@ -52,6 +52,8 @@ Estas condições descrevem o ambiente em que os itens deste contrato são exerc
 | O estado de evento entregue por F03 é alterado terminalmente por F08 e rejeita publicação, edição e venda posteriores. | SVC-OPERABILITY-01, SVC-OPERABILITY-02, SVC-OPERABILITY-03, API-OPS-01, API-OPS-03, API-OPS-04, API-OPS-05, E2E-CANCEL-03, E2E-CANCEL-04, E2E-CANCEL-05 |
 | Pendentes e confirmados, jobs e vagas de F04 são transicionados por F08 sem efeitos duplicados. | SVC-CANCEL-01, SVC-CANCEL-03, SVC-CANCEL-04, API-CANCEL-03, WRK-LATE-01, WRK-LATE-02, EVT-CANCEL-01, EVT-CANCEL-02 |
 | Uma resposta tardia de F04 não altera ingressos terminais `cancelled` ou `refunded` produzidos por F08. | WRK-LATE-01, WRK-LATE-02, E2E-LATE-01, E2E-LATE-02 |
+| Um ingresso criado pela API de F06 aparece no check-in e no painel de F07 e participa do cancelamento de F08. | E2E-INTEGRATION-01 |
+| O cancelamento de F08 impede novas reservas em F04, retira o evento de F03/F05/F06 e altera os contadores de F07. | E2E-INTEGRATION-01 |
 
 ## Service
 
@@ -460,6 +462,14 @@ Estas condições descrevem o ambiente em que os itens deste contrato são exerc
   - toda reserva aceita antes do lock termina `cancelled`
   - a ocupação final é zero
   - o contador não ultrapassa a capacidade em nenhum snapshot
+
+#### `E2E-INTEGRATION-01` — ingresso partner participa da operação completa
+- given: a API F06 criou uma compra confirmada em um evento publicado e seu ingresso aparece no check-in/painel de F07
+- when: cancelar o evento por F08 e tentar consumir novamente suas superfícies de compra, catálogo, gestão e operação
+- then:
+  - o ingresso mantém código e origem partner sem criar participante
+  - o check-in/painel passa a refletir o estado terminal e os contadores coerentes
+  - F04 rejeita nova reserva, F03/F05/F06 não publicam o evento e F07 não oferece operação utilizável
 
 ### Painel e catálogo
 

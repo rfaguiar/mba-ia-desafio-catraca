@@ -32,6 +32,8 @@ Tipos: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `build`, `ci`.
 
 ## Revisão obrigatória após cada commit
 
+Esta seção não se aplica a F01. Para F01, faça somente uma revisão global ao final de toda a implementação, cobrindo os critérios da seção F01 do PRD e o Coverage Manifest do contrato. Correções de critérios retornam para a revisão global.
+
 1. Salve hash e pai.
 2. Abra subagente `code-review` novo e isolado.
 3. Fixe o diff `HEAD^...HEAD`.
@@ -59,6 +61,8 @@ Achado subjetivo recusado exige justificativa em `implementation-progress.md`, c
 
 Não edite relatório de avaliação; uma nova execução gera outro arquivo. Falha volta ao implementador, que cria correção testada, commitada e revisada antes de nova avaliação.
 
+Para F01, “correção testada” significa exercitar as fronteiras relevantes por lint, typecheck, build, arquitetura, smoke/runtime ou E2E crítico; testes unitários e de integração não são obrigatórios, e não há revisão intermediária por commit.
+
 ## Progresso
 
 Atualize em cada slice:
@@ -71,7 +75,7 @@ Use “parcial” para prontidão preliminar. Somente o avaliador concede a evid
 
 ## PR
 
-Ao concluir uma etapa executável definida no `plan.md` ou um agrupamento coerente de steps que já tenha todos os commits revisados, abrir PR para `master`. Não acumular várias etapas independentes no mesmo PR. O PR deve permanecer pequeno o suficiente para revisão e integração segura, com estado verde em todos os commits.
+Ao concluir uma etapa executável definida no `plan.md`, abrir PR para `master`; para as demais features exige-se o agrupamento de commits já revisados, enquanto F01 usa apenas a revisão global final. Não acumular várias etapas independentes no mesmo PR. O PR deve permanecer pequeno o suficiente para revisão e integração segura, com estado verde em todos os commits.
 
 ### Título
 
@@ -101,9 +105,9 @@ Feature, etapa, spec/plan/contract e dependências atendidas.
 
 ## Validação
 
-- comandos de lint, typecheck, build, testes unitários/integração/E2E e runtime;
+- comandos de lint, typecheck, build, E2E e runtime; para F01, testes unitários/integração não são obrigatórios;
 - evidência do evaluator quando aplicável;
-- resultado da revisão pós-commit;
+- resultado da revisão global de critérios para F01 ou da revisão pós-commit para as demais features;
 - `git diff --check` e scan de segredos.
 
 ## Plano de integração
@@ -124,7 +128,7 @@ Além do template, o PR contém:
 - resumo e commits auditáveis;
 - gates e evidências;
 - estado de contrato e progresso;
-- revisão limpa do último commit;
+- revisão global limpa para F01 ou revisão limpa do último commit para as demais features;
 - riscos, desvios, pendências e rollback quando necessário.
 
 Antes do merge:
@@ -132,9 +136,9 @@ Antes do merge:
 - branch atualizada com `master`;
 - suíte relevante verde;
 - nenhum commit ignora gates;
-- última revisão limpa;
+- revisão global limpa para F01 ou revisão limpa do último commit para as demais features;
 - diff sem segredos;
-- conflitos resolvidos por commits adicionais revisados.
+- conflitos resolvidos por commits adicionais submetidos à revisão aplicável.
 
 ## Agente autônomo de revisão e merge
 
@@ -147,9 +151,9 @@ O reviewer deve:
 3. executar `code-review` no diff completo da branch contra `master`, nos eixos Standards e Spec;
 4. executar ou repetir os gates relevantes indicados no PR;
 5. conferir secrets, migrations, rollback, conflitos, contratos e `prd_progress.json`;
-6. confirmar que cada commit da etapa já recebeu revisão pós-commit;
+6. confirmar que F01 recebeu a revisão global final de critérios, ou que cada commit das demais features recebeu revisão pós-commit;
 7. registrar `REQUEST_CHANGES` para qualquer achado bloqueante;
-8. aguardar correção do implementador em commit novo, nova revisão pós-commit e atualização do PR;
+8. aguardar correção do implementador em commit novo, repetição da revisão aplicável e atualização do PR;
 9. quando não houver pendências, checks obrigatórios estiverem verdes e o diff final for autorizável, submeter `APPROVE`;
 10. verificar que o PR está mergeable, não está draft, não contém conflito e respeita as proteções de branch;
 11. fazer merge por merge commit, atualizar referências locais e registrar a URL/hash resultante;

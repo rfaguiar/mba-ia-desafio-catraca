@@ -183,7 +183,7 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 - Monorepo e contratos de build compartilhados para TypeScript, web e backend (used by F02, F03, F04, F05, F06, F07, F08).
 - Schema, migrações, conexão transacional e seed idempotente do PostgreSQL (used by F02, F03, F04, F06, F07, F08).
 - Composição de containers, comandos de subir e derrubar, health checks e gateway simulado (used by F02, F03, F04, F05, F06, F07, F08).
-- Comandos de gates, testes e estrutura dos artefatos (used by every delivery feature).
+- Comandos de gates, E2E/runtime e estrutura dos artefatos (used by every delivery feature).
 
 **Capabilities:**
 
@@ -210,13 +210,15 @@ A diferenciação está na confiabilidade da integração entre features: cada d
 - A avaliação ocorre em contexto separado da implementação e atualiza o arquivo de estado somente após produzir o relatório.
 - Um fluxo final executa as integrações na `master`, a partir de clone limpo, para detectar regressões entre features.
 - Cada PR registra uma feature isolada; a wave paralela tem branches ou worktrees simultâneos e links permanentes documentados.
+- O protocolo de entrega da F01 não exige TDD nem testes unitários ou de integração. A validação ocorre por gates estáticos, build, arquitetura, smoke/runtime e E2E crítico.
+- Para F01 não há revisão por commit: ao término, uma única revisão independente compara a implementação com todos os critérios da seção F01 e com o Coverage Manifest do contrato.
 
 **Experience:**
 
 - O `README` apresenta pré-requisitos, subir/derrubar/gates, endereços web/API, credenciais, mapa dos artefatos, decisões técnicas, regras de entrega e links dos PRs da wave paralela.
 - O `AGENTS.md` na raiz aponta para os mesmos comandos e regras.
 - O ambiente informa erro explícito quando Docker não está disponível ou um serviço não atinge o health check no prazo.
-- O comando de gates executa lint, typecheck, arquitetura, testes unitários, integração e E2E definidos pelo projeto.
+- O comando de gates executa lint, typecheck, arquitetura, build, E2E crítico e smoke/runtime para F01; testes unitários e de integração não são obrigatórios nessa feature.
 - O mapa dos artefatos permite localizar PRD, triple de cada feature, relatórios, estado, `AGENTS.md` e PRs sem instrução adicional.
 
 **Error Handling:**
@@ -598,7 +600,7 @@ graph TD
 - [ ] A subida aplica migrações, executa a seed idempotente e carrega dois organizadores e um participante.
 - [ ] Subir, derrubar e subir novamente termina sem erro, sem perder as credenciais da seed.
 - [ ] O comando de derrubada encerra todos os processos e containers iniciados e nenhuma porta exposta responde.
-- [ ] O comando de gates executa testes automatizados e termina com sucesso na `master`.
+- [ ] O comando de gates executa as verificações exigidas para F01 e termina com sucesso na `master`, sem exigir testes unitários ou de integração.
 - [ ] O modo padrão vende com gateway simulado e nenhuma chave real de pagamento.
 - [ ] O browser usa apenas a origem web; o BFF encaminha ao Fastify sem expor cookies de sessão ao JavaScript ou exigir CORS entre origens do produto.
 - [ ] Backend segue as fronteiras `domain`, `usecase` e `infra`, com composição na entrada da aplicação e sem dependência das camadas internas para frameworks ou banco.

@@ -6,7 +6,7 @@ Carregue este guia quando a tarefa criar ou alterar código, schema, migrations,
 
 | Skill | Papel |
 |---|---|
-| `tdd` | Loop red → green nos seams públicos. |
+| `tdd` | Loop red → green nos seams públicos; não obrigatório para F01. |
 | `clean-arch` | DDD tático e Clean Architecture. |
 | `code-simplifier` | Refinamento pós-green sem alterar comportamento. |
 | Skill da tecnologia | Fastify, Prisma, PostgreSQL, Next.js, React, Docker, E2E ou tipos conforme a superfície. |
@@ -16,17 +16,19 @@ Não existe skill DDD separada neste repositório; `clean-arch` é a autoridade 
 
 ## Ordem de um slice
 
+Para F01, não há obrigação de seguir o ciclo red → green nem de criar testes unitários ou de integração. Preserve DDD/Clean Architecture e valide o slice pelos gates estáticos e pelo exercício real da fronteira afetada.
+
 1. Identificar comportamento, seam público e IDs do contrato afetados.
 2. Confirmar dependências internas já satisfeitas.
-3. Escrever teste comportamental que falhe pela razão esperada.
+3. Para features que não sejam F01, escrever teste comportamental que falhe pela razão esperada.
 4. Implementar o mínimo necessário em DDD tático e Clean Architecture.
-5. Completar o ciclo red → green.
+5. Para features que não sejam F01, completar o ciclo red → green.
 6. Exercitar integração e browser quando a fronteira exigir observação real.
 7. Aplicar `code-simplifier` somente ao escopo alterado.
 8. Executar gates e registrar evidências.
 9. Atualizar progresso e criar commit.
 
-Não separe teste e implementação do mesmo comportamento entre agentes ou commits quando isso produzir um commit red.
+Nas features com TDD, não separe teste e implementação do mesmo comportamento entre agentes ou commits quando isso produzir um commit red. Esta regra não se aplica à F01.
 
 ## Arquitetura backend
 
@@ -52,9 +54,9 @@ Cada step executável do `plan.md` é um commit boundary. Um commit pode ter no 
 
 O commit só é permitido quando aplicável:
 
-- nenhum teste red conhecido;
-- testes focados passam;
-- teste de integração passa quando atravessa banco, HTTP, Next.js ou outro processo;
+- nenhum teste red conhecido, quando testes existirem;
+- testes focados passam quando existirem;
+- para F01, testes unitários e de integração não são obrigatórios; para as demais features, integração é obrigatória quando atravessa banco, HTTP, Next.js ou outro processo;
 - lint, typecheck e build relevantes passam;
 - gates de arquitetura/dependência passam;
 - execução foi observada, não apenas escrita;

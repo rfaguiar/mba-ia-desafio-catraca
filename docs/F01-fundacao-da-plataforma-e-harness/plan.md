@@ -10,7 +10,7 @@
 
 ## Protocolo obrigatório para cada step
 
-**[P-SLICE]** Todo step é um commit boundary. Entregar em TDD red → green sem commit no estado red; preservar DDD/Clean Architecture; executar testes focados, integração quando a fronteira exigir, lint, typecheck, arquitetura, build/execução e exercício de runtime; aplicar `code-simplifier`; confirmar no máximo 500 linhas de código produtivo adicionadas ou modificadas; atualizar `docs/prd_progress.json` e `implementation-progress.md` com gates, itens/critérios tocados, commit e desvios; criar commit Conventional Commit verde com hooks; então abrir revisão isolada `code-review` sobre `HEAD^...HEAD` nos eixos Standards e Spec. Não iniciar o step seguinte enquanto houver achado; correção recebe commit novo e nova revisão. Detalhes técnicos e paths estão na spec.
+**[P-SLICE]** Todo step é um commit boundary, mas F01 não exige TDD nem testes unitários ou de integração. Preservar DDD/Clean Architecture; executar lint, typecheck, arquitetura, build e o exercício real da fronteira quando aplicável; aplicar `code-simplifier`; confirmar no máximo 500 linhas de código produtivo adicionadas ou modificadas; atualizar `docs/prd_progress.json` e `implementation-progress.md` com gates, itens/critérios tocados, commit e desvios; criar commit Conventional Commit verde com hooks. Não há revisão `code-review` por commit. Após o último step, uma única revisão global independente verifica todos os critérios F01 do PRD e do contrato. Detalhes técnicos e paths estão na spec.
 
 ### Fase 1: Rastreabilidade e workspace
 
@@ -18,7 +18,7 @@
 
 **2. Workspace raiz** - Criar o monorepo npm, workspaces e comandos públicos coerentes com a spec, preservando instalação reproduzível a partir do lockfile. **Cumprir [P-SLICE].**
 
-**3. Qualidade compartilhada** - Disponibilizar lint, typecheck, build, testes, configuração estrita e `.env.test` para que cada workspace possa ser validado independentemente. **Cumprir [P-SLICE].**
+**3. Qualidade compartilhada** - Disponibilizar lint, typecheck, build, configuração estrita e `.env.test`; testes unitários e de integração não são obrigatórios para F01. **Cumprir [P-SLICE].**
 
 **4. Inspeções de arquitetura** - Integrar os gates de fronteiras, ciclos, exports e convenções da arquitetura local, com saída acionável e sem bypass. **Cumprir [P-SLICE].**
 
@@ -52,7 +52,7 @@
 
 **16. Comando de derrubada** - Entregar `npm run down` com teardown dos recursos rotulados pelo projeto e confirmação de processos, containers e portas encerrados. **Cumprir [P-SLICE].**
 
-**17. Comando de gates** - Entregar `npm run gates` agregando qualidade, testes, builds, integridade documental, scan de segredos e smoke de runtime. **Cumprir [P-SLICE].**
+**17. Comando de gates** - Entregar `npm run gates` agregando qualidade, builds, integridade documental, scan de segredos, E2E crítico e smoke de runtime, sem exigir testes unitários ou de integração para F01. **Cumprir [P-SLICE].**
 
 **18. Preparação para features dependentes** - Disponibilizar os seams, fixtures e validadores para F02/F03/F04/F06 sem criar comportamento que pertença a essas features. **Cumprir [P-SLICE].**
 
@@ -66,8 +66,8 @@
 
 **22. E2E de fundação** - Exercitar no browser a origem única, BFF/cookies e o ciclo `up/down/up`, além dos ciclos do harness com seed preservada. **Cumprir [P-SLICE].**
 
-**23. Avaliação independente e integração em master** - Após todos os commits revisados, solicitar contexto novo de `evaluator`, produzir o relatório canônico e integrar a feature por PR em `master`; qualquer falha retorna como correção em commit novo revisado. **Cumprir [P-SLICE].**
+**23. Revisão global e integração em master** - Após todos os steps, executar uma única revisão independente de todos os critérios F01 no PRD e no contrato, produzir a evidência canônica e integrar a feature por PR em `master`; qualquer falha retorna como correção em novo commit e repete somente a revisão global. **Cumprir [P-SLICE].**
 
 ## Fechamento da feature
 
-Todos os 23 steps concluídos devem estar em commits verdes, cada revisão Standards/Spec encerrada em zero pendências e o último estado de contrato refletido pelo `evaluator`. A ordem das fases é serial, pois F01 é Foundation e nenhuma implementação interna ou externa deve assumir arquivos compartilhados antes do composition root, banco e harness estarem estáveis.
+Todos os 23 steps concluídos devem estar em commits verdes e, depois deles, a revisão global Standards/Spec deve encerrar com zero critérios ausentes ou incorretos. A ordem das fases é serial, pois F01 é Foundation e nenhuma implementação interna ou externa deve assumir arquivos compartilhados antes do composition root, banco e harness estarem estáveis.
