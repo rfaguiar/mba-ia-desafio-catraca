@@ -311,6 +311,43 @@
   de token, senha, detalhes, stack e SQL no JSON serializado. O teste
   de 500 agora afirma cada marcador além da igualdade do corpo.
 
+## Verificação final da fase 3
+
+- Status: fase concluída; F02 permanece `implementando` até as fases 4 e 5.
+- Branch: `feature/F02-fase-03-boundary-http-bff`.
+- Steps e boundaries:
+  - Step 11: `84f2b49`, correções `b518575`, `e7cdde8`, `0eb47ab`,
+    prova final `6aea987`.
+  - Step 12: `22d817f`, correção `ad47c84`, evidência `0e3ccf4`.
+  - Step 13: `8221f06`, correção `bfb4c3a`.
+  - Step 14: `b7f07e0`, correções `e2a1a6d`, `1fc2bef`, `7583874`.
+  - Step 15: `38304c2`, correção `eef3dad`.
+- Revisões: todos os boundaries finais foram revisados em contextos
+  separados com Standards 0 / Spec 0 antes do próximo step.
+- Gates oficiais: `npm run gates` verde, incluindo Prisma, lint,
+  typecheck, arquitetura, build, audit, secrets, preparação, artefatos,
+  runtime integrado e 3 E2E da fundação.
+- Testes completos: 16/16 raiz, 100/100 backend e 6/6 web; integração
+  raiz não possui arquivos e terminou com exit 0.
+- Runtime real: após migração/seed, cadastro via
+  `http://127.0.0.1:3000/api/auth/register` retornou 201 com cookie
+  `HttpOnly`, e `/api/auth/session` via BFF retornou 200 para o mesmo
+  principal. O Compose foi encerrado pelo gate e deixou as portas livres.
+- Contrato: os itens API de identidade, middleware, origem e erros da
+  fase 3 estão prontos para o boundary; UI/autorização, probe, fixture
+  e browser E2E permanecem deliberadamente nos steps 16–21.
+- Prerequisites produzidos nesta fase: `WEB_BASE_URL`,
+  `SESSION_COOKIE_NAME`, TTL e parâmetros de hash em configuração de
+  teste; cookie/Origem/BFF são determinísticos. As contas da seed já
+  existiam e o fixture de autorização continua responsabilidade do
+  step 17.
+- Segurança: `git diff master...HEAD --check`, secret scan e auditoria
+  de dependências verdes; token/senha/hash/stack/SQL não entram em
+  corpo, headers expostos ou logs.
+- Regressões: nenhuma observada nos testes e gates executados.
+- Readiness: parcial para F02, completa somente para a fase 3; o
+  veredito canônico continua com o `evaluator` isolado após a step 23.
+
 ## Verificação final da fase 2
 
 - Status: fase concluída; a feature F02 permanece `implementando` até
