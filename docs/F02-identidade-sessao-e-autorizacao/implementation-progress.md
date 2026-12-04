@@ -157,6 +157,20 @@
   `SESSION_TTL_SECONDS`, com default de 604800 segundos e `.env.test`
   explícito.
 
+### Step 9 — Resolução de sessão
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): resolver principal por sessão opaca`.
+- Gates: red pelo caso de uso ausente; 5 testes focados verdes e
+  gates completos.
+- Contrato: SVC-SESSION-01, SVC-SESSION-02 e SVC-SESSION-03.
+- Seams: token é derivado em hash antes do lookup, sessão ativa resolve
+  principal público, e token desconhecido/expirado/revogado/órfão
+  devolve ausência sem segunda revogação ou dados sensíveis.
+- Desvio: `IdentityPrincipal` ficou em `domain/authorization`; o gate
+  arquitetural exige `identity-principal.vo.ts` em vez de
+  `identity.principal.ts` descrito na spec.
+
 ## Verificação final da fase 1
 
 - Pré-requisitos: Node 24.20.0, npm, Git, Docker/Compose e portas
