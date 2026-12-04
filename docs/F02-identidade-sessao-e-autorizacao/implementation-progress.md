@@ -349,6 +349,26 @@
 - Readiness: parcial para F02, completa somente para a fase 3; o
   veredito canônico continua com o `evaluator` isolado após a step 23.
 
+### Correções da revisão do PR #8
+
+- Status: correção em execução na mesma branch do PR.
+- Contrato: preserva API-REGISTER, API-LOGIN, API-SESSION,
+  API-LOGOUT e API-ORIGIN da fase 3, endurecendo o boundary sem
+  antecipar as fases seguintes.
+- Findings corrigidos:
+  - Compose publica o Fastify apenas em `127.0.0.1:4000`;
+  - `WEB_BASE_URL` aceita HTTPS ou HTTP limitado a loopback;
+  - `unrecognized_keys` usa mensagem fixa sem refletir nomes do payload;
+  - perfil autenticado responde `Cache-Control: no-store`;
+  - schemas de nome e senha contam pontos de código como o domínio;
+  - e-mail é aparado antes da validação em cadastro e login;
+  - redirect relativo é resolvido contra a URL efetivamente buscada;
+  - redirect não HTTP(S), externo e com caminho `//host` é recusado.
+- TDD: 35 testes focados backend e 8 web ficaram vermelhos pelos casos
+  reportados e passaram após as correções; lint e typecheck verdes.
+- Revisão dos comentários: pendente de execução isolada Standards/Spec
+  sobre o commit de correção.
+
 ## Verificação final da fase 2
 
 - Status: fase concluída; a feature F02 permanece `implementando` até

@@ -24,6 +24,15 @@
 
 Os resumos dos resultados finais recebidos dos contextos isolados foram:
 
+## Correções posteriores da revisão do PR #8
+
+Os nove comentários do review bot em `#discussion_r4804593325` a
+`#discussion_r4804593711` foram reproduzidos por testes antes da
+correção. Eles cobrem bind loopback, política de origem, sanitização de
+chaves Zod, cache do perfil, Unicode/trim nos schemas e segurança de
+redirects. A revisão final do commit de correção deve manter Standards
+0 / Spec 0 antes de resolver as threads no PR.
+
 | Step | Standards | Spec |
 |---|---|---|
 | 11 | [`standards-step11-last`](#standards-step11-last) | [`spec-step11-last`](#spec-step11-last) |

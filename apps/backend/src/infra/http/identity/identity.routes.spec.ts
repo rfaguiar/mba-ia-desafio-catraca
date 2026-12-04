@@ -55,6 +55,89 @@ describe('identity HTTP routes', () => {
     await app.close();
   });
 
+  test('normalizes email whitespace before validating registration', async () => {
+    const registerParticipant = {
+      execute: vi.fn().mockResolvedValue({
+        user,
+        sessionToken: 'opaque-register-token',
+      }),
+    };
+    const app = buildApp({ registerParticipant });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      headers: { origin: 'http://127.0.0.1:3000' },
+      payload: {
+        name: user.name,
+        email: `  ${user.email}  `,
+        password: 'SenhaSegura123',
+      },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(registerParticipant.execute).toHaveBeenCalledWith({
+      name: user.name,
+      email: user.email,
+      password: 'SenhaSegura123',
+    });
+    await app.close();
+  });
+
+  test('validates registration name and password by Unicode code point', async () => {
+    const registerParticipant = {
+      execute: vi.fn().mockResolvedValue({
+        user,
+        sessionToken: 'opaque-register-token',
+      }),
+    };
+    const app = buildApp({ registerParticipant });
+
+    const valid = await app.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      headers: { origin: 'http://127.0.0.1:3000' },
+      payload: {
+        name: '😀A',
+        email: user.email,
+        password: '😀😀😀😀😀😀😀A',
+      },
+    });
+    const shortName = await app.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      headers: { origin: 'http://127.0.0.1:3000' },
+      payload: {
+        name: '😀',
+        email: user.email,
+        password: 'SenhaSegura123',
+      },
+    });
+    const shortPassword = await app.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      headers: { origin: 'http://127.0.0.1:3000' },
+      payload: {
+        name: user.name,
+        email: user.email,
+        password: '😀😀😀😀😀😀A',
+      },
+    });
+
+    expect(valid.statusCode).toBe(201);
+    expect(shortName.statusCode).toBe(422);
+    expect(shortName.json()).toMatchObject({
+      error: 'invalid_request',
+      fields: { name: expect.any(String) },
+    });
+    expect(shortPassword.statusCode).toBe(422);
+    expect(shortPassword.json()).toMatchObject({
+      error: 'invalid_request',
+      fields: { password: expect.any(String) },
+    });
+    await app.close();
+  });
+
   test('rejects registration fields that could elevate the role', async () => {
     const registerParticipant = { execute: vi.fn() };
     const app = buildApp({ registerParticipant });
@@ -144,6 +227,7 @@ describe('identity HTTP routes', () => {
 
     expect(session.statusCode).toBe(200);
     expect(session.json()).toEqual({ user });
+    expect(session.headers['cache-control']).toBe('no-store');
     expect(resolveSession.execute).toHaveBeenCalledWith({
       token: 'current-token',
     });
@@ -215,6 +299,47 @@ describe('identity HTTP routes', () => {
       password: 'SenhaSegura123',
     });
     expect(response.body).not.toContain('opaque-login-token');
+    await app.close();
+  });
+
+  test('normalizes email and counts password code points on login', async () => {
+    const authenticate = {
+      execute: vi.fn().mockResolvedValue({
+        user,
+        sessionToken: 'opaque-login-token',
+      }),
+    };
+    const app = buildApp({ authenticate });
+
+    const valid = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { origin: 'http://127.0.0.1:3000' },
+      payload: {
+        email: `  ${user.email}  `,
+        password: '😀😀😀😀😀😀😀A',
+      },
+    });
+    const shortPassword = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { origin: 'http://127.0.0.1:3000' },
+      payload: {
+        email: user.email,
+        password: '😀😀😀😀😀😀A',
+      },
+    });
+
+    expect(valid.statusCode).toBe(200);
+    expect(authenticate.execute).toHaveBeenCalledWith({
+      email: user.email,
+      password: '😀😀😀😀😀😀😀A',
+    });
+    expect(shortPassword.statusCode).toBe(422);
+    expect(shortPassword.json()).toMatchObject({
+      error: 'invalid_request',
+      fields: { password: expect.any(String) },
+    });
     await app.close();
   });
 

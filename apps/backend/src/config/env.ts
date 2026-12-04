@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+export const webBaseUrlSchema = z.url().refine(isAllowedWebOrigin, {
+  message: 'WEB_BASE_URL must use HTTPS or HTTP on loopback',
+});
+
 const schema = z
   .object({
     nodeEnv: z
@@ -7,7 +11,7 @@ const schema = z
       .default('development'),
     port: z.coerce.number().int().min(1).max(65535).default(4000),
     logLevel: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
-    webBaseUrl: z.url(),
+    webBaseUrl: webBaseUrlSchema,
     databaseUrl: z.string().min(1, 'DATABASE_URL is required'),
     sessionTtlSeconds: z.coerce
       .number()
@@ -58,3 +62,13 @@ if (!parsed.success) {
 }
 
 export const config = Object.freeze(parsed.data);
+
+function isAllowedWebOrigin(value: string): boolean {
+  const url = new URL(value);
+  if (url.protocol === 'https:') return true;
+  if (url.protocol !== 'http:') return false;
+
+  const hostname = url.hostname.replace(/^\[|\]$/gu, '');
+  if (hostname === 'localhost' || hostname === '::1') return true;
+  return /^127(?:\.\d{1,3}){3}$/u.test(hostname);
+}

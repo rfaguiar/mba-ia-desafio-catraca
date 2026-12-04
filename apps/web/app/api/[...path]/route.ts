@@ -105,7 +105,7 @@ async function proxyRequest(
       ...(hasBody && body !== null ? { body } : {}),
     });
 
-    return proxyResponse(response);
+    return proxyResponse(response, target);
   } catch {
     return Response.json({ error: 'backend_unavailable' }, { status: 502 });
   }
@@ -149,9 +149,11 @@ function copyRequestHeaders(source: Headers): Headers {
   return headers;
 }
 
-function proxyResponse(source: Response): Response {
+function proxyResponse(source: Response, backendRequestUrl: URL): Response {
   const location = source.headers.get('location');
-  const safeLocation = location ? webLocation(location) : null;
+  const safeLocation = location
+    ? webLocation(location, backendRequestUrl)
+    : null;
   if (location && safeLocation === null) {
     return Response.json(
       { error: 'backend_redirect_not_allowed' },
@@ -190,16 +192,20 @@ function proxyResponse(source: Response): Response {
   });
 }
 
-function webLocation(location: string): string | null {
+function webLocation(
+  location: string,
+  backendRequestUrl: URL,
+): string | null {
   const rawBackendUrl = process.env['BFF_BACKEND_URL'];
   const rawWebUrl = process.env['WEB_BASE_URL'];
   if (!rawBackendUrl || !rawWebUrl) return null;
 
   const backend = new URL(rawBackendUrl);
   const web = new URL(rawWebUrl);
-  const target = new URL(location, backend);
+  const target = new URL(location, backendRequestUrl);
+  if (!['http:', 'https:'].includes(target.protocol)) return null;
   if (target.origin !== backend.origin && target.origin !== web.origin) return null;
   const path = `${target.pathname}${target.search}${target.hash}`;
-  if (path.startsWith('//')) return null;
+  if (!path.startsWith('/') || path.startsWith('//')) return null;
   return path;
 }

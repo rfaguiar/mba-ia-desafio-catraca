@@ -38,7 +38,9 @@ function validationFields(error: ZodError): Record<string, string> {
   return Object.fromEntries(
     error.issues.map((issue) => [
       issue.path.length > 0 ? issue.path.join('.') : '_form',
-      issue.message,
+      issue.code === 'unrecognized_keys'
+        ? 'Unrecognized fields'
+        : issue.message,
     ]),
   );
 }

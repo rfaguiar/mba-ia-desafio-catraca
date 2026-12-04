@@ -8,9 +8,14 @@ import type { Handler, HttpRequest, HttpResponse } from '../types.js';
 
 const schema = z
   .object({
-    name: z.string().trim().min(2).max(120),
-    email: z.email().trim().max(320),
-    password: z.string().min(8).max(128),
+    name: z
+      .string()
+      .trim()
+      .refine((value) => hasCodePointLength(value, 2, 120)),
+    email: z.string().trim().pipe(z.email().max(320)),
+    password: z
+      .string()
+      .refine((value) => hasCodePointLength(value, 8, 128)),
   })
   .strict();
 
@@ -34,4 +39,13 @@ export class RegisterParticipantHandler implements Handler {
       },
     };
   }
+}
+
+function hasCodePointLength(
+  value: string,
+  minimum: number,
+  maximum: number,
+): boolean {
+  const length = [...value].length;
+  return length >= minimum && length <= maximum;
 }

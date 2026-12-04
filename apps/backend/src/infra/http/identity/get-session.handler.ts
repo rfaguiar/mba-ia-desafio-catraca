@@ -8,6 +8,9 @@ export class GetSessionHandler implements Handler {
     return {
       status: 200,
       body: { user: request.principal },
+      headers: {
+        'cache-control': 'no-store',
+      },
     };
   }
 }

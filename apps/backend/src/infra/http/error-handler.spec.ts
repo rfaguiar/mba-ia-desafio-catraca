@@ -79,6 +79,22 @@ describe('toHttpResponse', () => {
     });
   });
 
+  test('does not echo unrecognized payload keys in validation errors', () => {
+    const schema = z.object({ name: z.string() }).strict();
+    const parsed = schema.safeParse({
+      name: 'Ana',
+      secretPayloadField: 'attacker-controlled-value',
+    });
+    expect(parsed.success).toBe(false);
+    if (parsed.success) throw new Error('Expected invalid input');
+
+    const serialized = JSON.stringify(toHttpResponse(parsed.error));
+    expect(serialized).toContain('invalid_request');
+    expect(serialized).toContain('_form');
+    expect(serialized).not.toContain('secretPayloadField');
+    expect(serialized).not.toContain('attacker-controlled-value');
+  });
+
   test('does not expose stack, token or persistence details', () => {
     const unexpected = Object.assign(
       new Error('SQL failed with token abc and password secret'),
