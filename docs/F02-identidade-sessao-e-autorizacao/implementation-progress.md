@@ -323,7 +323,8 @@
   - Step 14: `b7f07e0`, correções `e2a1a6d`, `1fc2bef`, `7583874`.
   - Step 15: `38304c2`, correção `eef3dad`.
 - Revisões: todos os boundaries finais foram revisados em contextos
-  separados com Standards 0 / Spec 0 antes do próximo step.
+  separados com Standards 0 / Spec 0 antes do próximo step; a matriz
+  reproduzível está em `review-log-phase-3.md`.
 - Gates oficiais: `npm run gates` verde, incluindo Prisma, lint,
   typecheck, arquitetura, build, audit, secrets, preparação, artefatos,
   runtime integrado e 3 E2E da fundação.
