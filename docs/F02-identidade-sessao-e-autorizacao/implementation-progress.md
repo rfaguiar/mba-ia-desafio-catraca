@@ -1,0 +1,149 @@
+# F02 — Progresso de implementação
+
+## Estado atual
+
+- Status: implementando
+- Branch: `feature/F02-identidade-sessao-e-autorizacao`
+- Início: 2026-12-03T20:51:04Z
+- Escopo: fase 1 — rastreabilidade e núcleo de identidade
+
+## Slices auditáveis
+
+### Step 1 — Diário de implementação
+
+- Resultado: estrutura auditável criada.
+- Commit inicial:
+  `16a77493023fe024865c5ced4bd029b33ed810ab`.
+- Gates: `git diff --check`, parse JSON e markdownlint; resultados
+  e comandos por boundary estão em `review-log-step-1.md`.
+- Critério: `plan.md` step 1 e P-SLICE.
+- Revisão: achados e disposições estão em
+  `review-log-step-1.md`; a correção mais recente é revisada antes
+  de iniciar o step 2.
+- Desvio: o projeto não define um validador Markdown oficial.
+
+### Step 2 — Linguagem e identidade
+
+- Status: concluído; review final em
+  `346d50dd0b84d9e48e8c7274cff7092492139537`
+  com Standards 0 / Spec 0 registrados em
+  `review-log-phase-1.md`.
+- Commit: `feat(F02): modelar identidade confiável do usuário`.
+- Gates iniciais: teste focado 6/6; gate final do boundary: 10/10;
+  typecheck, lint, arquitetura, build e
+  `git diff --check` verdes.
+- Contrato: API-REGISTER-01 e API-REGISTER-02.
+- Itens: domínio normaliza e valida nome/e-mail, valida senha,
+  fixa participante na criação, restaura papel persistido e impede
+  serialização da entidade.
+- Desvios: `role.ts` da spec foi nomeado `role.vo.ts`; a entidade
+  usa `create`, exigidos pelo gate de arquitetura do repositório.
+- Revisão Standards: remover DTO público do domínio e adicionar
+  igualdade aos VOs.
+- Revisão Spec: contar caracteres Unicode por code point nos limites
+  de nome e senha e cobrir 2/120/121 e 8/128/129 por code point;
+  correção aplicada e retestada (10 testes).
+
+### Step 3 — Cadastro de participante
+
+- Status: concluído; review final em
+  `57d75974596d118e07ce0bda5e09ded6f5755894`
+  com Standards 0 / Spec 0 registrados em
+  `review-log-phase-1.md`.
+- Commit: `feat(F02): cadastrar participante sem promoção de papel`.
+- Gates iniciais: teste focado 3/3; gate final do boundary: 4/4;
+  typecheck, lint, arquitetura, build e
+  `git diff --check` verdes.
+- Contrato: API-REGISTER-01, API-REGISTER-02 e API-REGISTER-04.
+- Seams: duplicidade normalizada, papel ignorado e falha de hash sem
+  persistência parcial.
+- Desvio: a porta de hash foi introduzida neste step porque o caso
+  de uso depende dela; o adapter Argon2 permanece no step 4.
+- Revisão Spec: papel extra não promove o agregado; a resposta
+  `422` de shape permanece no handler HTTP.
+- Revisão Standards: senha validada antes do hash; shape saiu do
+  use case e a tradução real de corrida única ficou no step 5.
+
+### Step 4 — Hash adaptativo de senha
+
+- Status: concluído; review final em
+  `59b5987034f0f66d9c62754f14d6a8b99313a23a`
+  com Standards 0 / Spec 0 registrados em
+  `review-log-phase-1.md`.
+- Commit: `feat(F02): implementar hash adaptativo de senha`.
+- Gates iniciais: teste focado 2/2; gate final do boundary: 5/5;
+  typecheck, lint, arquitetura, build e
+  `git diff --check` verdes.
+- Contrato: API-REGISTER-01, API-LOGIN-02 e E2E-SECURITY-01.
+- Seams: hash Argon2id não contém plaintext, senha válida verifica,
+  senha diferente ou hash malformado falha como credencial falsa e
+  parâmetros são injetados.
+- Revisão Standards/Spec: validar PHC Argon2id antes da chamada
+  nativa, rejeitar variantes e converter somente hash malformado em
+  `false`; base64 canônico, ranges e relação `m >= 8 * p` são
+  verificados sem mascarar erros operacionais.
+
+### Step 5 — Persistência de usuários
+
+- Status: concluído; review final em
+  `25c0131a82341aa1eabd351ec1a8e50817d187e5`
+  com Standards 0 / Spec 0 registrados em
+  `review-log-phase-1.md`.
+- Commit: `feat(F02): persistir identidade com Prisma`.
+- Gates: 3 testes Prisma + 1 teste in-memory; typecheck, lint,
+  arquitetura, build e `git diff --check` verdes.
+- Contrato: E2E-FOUNDATION-01, E2E-FOUNDATION-02 e
+  E2E-FOUNDATION-03.
+- Seams: round-trip, busca normalizada, conflito de e-mail único e
+  delete; adapters Prisma/in-memory obedecem ao mesmo contrato.
+- Desvio: o schema F01 já continha colunas/constraint necessárias;
+  nenhuma migration duplicada foi criada nesta etapa.
+- Correção PR #6: teste Prisma deriva a conexão de `config.databaseUrl`,
+  cria banco exclusivo por execução, cria nele a tabela compatível,
+  limpa somente IDs próprios e remove o banco ao final; execução
+  concorrente usa namespaces PostgreSQL distintos.
+
+## Verificação final da fase 1
+
+- Pré-requisitos: Node 24.20.0, npm, Git, Docker/Compose e portas
+  3000, 4000 e 5433 livres.
+- Instalação reproduzível: `npm ci`.
+- Início do banco:
+  `docker compose -f docker-compose.yml up -d --wait postgres`.
+- URL local:
+  `postgresql://catraca:catraca@127.0.0.1:5433/catraca?schema=public`.
+- Migração e seed:
+
+  ```powershell
+  $env:DATABASE_URL='postgresql://catraca:catraca@127.0.0.1:5433/catraca?schema=public'
+  $env:SEED_PASSWORD='Catraca123!'
+  npm run prisma:generate --workspace @catraca/backend
+  npm run prisma:migrate:deploy --workspace @catraca/backend
+  npm run prisma:seed --workspace @catraca/backend
+  ```
+
+- Com o banco saudável, `npm run test:unit` passou com 16 testes
+  root, 37 backend e 1 web. Os 3 testes Prisma ficam no padrão
+  co-localizado backend e exigem esse serviço.
+- Com o mesmo ambiente, `npm run test:integration` saiu 0, mas não
+  encontrou arquivos na pasta raiz `tests/integration`.
+- `npm run gates` passou antes do closeout documental: lint,
+  typecheck, arquitetura, build, audit, secrets, preparação,
+  artefatos, runtime e 3 E2E. A primeira linha documental posterior
+  não altera o runtime.
+- Contrato: readiness parcial por execução deliberada somente da
+  fase 1; itens de sessão, HTTP, BFF, UI e E2E F02 permanecem para
+  as próximas fases.
+- Regressões na execução verde: nenhuma.
+- Reexecução de reviewer sem PostgreSQL/harness: bloqueada por
+  infraestrutura; essa limitação não foi apresentada como resultado
+  verde.
+- Reexecução do comando agregado `npm run test:unit`: exit 1. O teste
+  raiz `lint gate rejects aliased process access in inner layers`
+  excedeu o timeout configurado de 5s; devido ao `&&`, os workspaces
+  não foram executados por esse comando.
+- Validações separadas posteriores, com o PostgreSQL migrado:
+  `npm run test --workspace @catraca/backend` passou 37/37 (exit 0);
+  `npm run lint`, `npm run typecheck`, `npm run architecture`,
+  `npm run build`, `npm audit --audit-level=high` e
+  `git diff --check origin/master...HEAD` passaram com exit 0.
