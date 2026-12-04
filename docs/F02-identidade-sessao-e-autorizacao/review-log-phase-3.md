@@ -53,6 +53,18 @@ redirects.
   “Actionable findings: 0. All nine review points are addressed; no
   contract contradiction or scope creep beyond steps 11–15 was found”.
 
+| Thread | Teste de regressão | Correção |
+|---|---|---|
+| `discussion_r4804593325` | `npm run gates` runtime/compose | bind `127.0.0.1:4000:4000` |
+| `discussion_r4804593379` | `env.spec.ts` | HTTPS ou HTTP somente em loopback |
+| `discussion_r4804593419` | `error-handler.spec.ts` | `_form` com “Unrecognized fields” |
+| `discussion_r4804593475` | `identity.routes.spec.ts` | `Cache-Control: no-store` no perfil |
+| `discussion_r4804593543` | `identity.routes.spec.ts` | nome medido por pontos de código |
+| `discussion_r4804593575` | `identity.routes.spec.ts` | `trim` antes de `z.email()` |
+| `discussion_r4804593620` | `identity.routes.spec.ts` | senha medida por pontos de código |
+| `discussion_r4804593668` | `bff-auth.spec.ts` | redirect resolvido contra a URL do fetch |
+| `discussion_r4804593711` | `bff-auth.spec.ts` | somente HTTP(S) e caminho `/` sem `//` |
+
 | Step | Standards | Spec |
 |---|---|---|
 | 11 | [`standards-step11-last`](#standards-step11-last) | [`spec-step11-last`](#spec-step11-last) |
