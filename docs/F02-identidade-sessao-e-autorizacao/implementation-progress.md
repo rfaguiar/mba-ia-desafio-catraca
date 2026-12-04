@@ -229,9 +229,9 @@
 
 - Status: concluído; revisão Standards/Spec obrigatória após o commit.
 - Commit: `feat(F02): autenticar requisições por sessão`.
-- Gates: red pelo módulo ausente; 13 testes focados verdes, lint,
-  typecheck, arquitetura, build e `git diff --check` pendentes de
-  execução final do boundary.
+- Gates: red pelo módulo ausente; 13 testes focados verdes, suíte
+  backend 84/84, lint, typecheck, arquitetura, build e
+  `git diff --check` verdes.
 - Contrato: API-SESSION-01, API-SESSION-02 e SVC-SESSION-01/02/03.
 - Seams: rota protegida resolve somente o cookie, popula principal no
   request server-side e interrompe a chamada antes do handler.
@@ -243,6 +243,8 @@
   O bootstrap agora falha imediatamente se houver rota autenticada sem
   dependência; o fluxo autenticado continua devolvendo `401` para
   cookie ausente ou inválido.
+- Revisão final acumulada: Standards 0; Spec sem achado funcional,
+  com esta correção documental das evidências antes do step 13.
 
 ## Verificação final da fase 2
 
