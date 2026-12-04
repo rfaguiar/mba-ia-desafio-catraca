@@ -134,7 +134,12 @@
 - Reexecução de reviewer sem PostgreSQL/harness: bloqueada por
   infraestrutura; essa limitação não foi apresentada como resultado
   verde.
-- Reexecução final de `npm run test:unit`: um teste raiz da ferramenta
-  de arquitetura excedeu seu timeout de 5s; a suíte backend com
-  PostgreSQL passou 37/37, assim como lint, typecheck, arquitetura,
-  build, audit e diff-check.
+- Reexecução do comando agregado `npm run test:unit`: exit 1. O teste
+  raiz `lint gate rejects aliased process access in inner layers`
+  excedeu o timeout configurado de 5s; devido ao `&&`, os workspaces
+  não foram executados por esse comando.
+- Validações separadas posteriores, com o PostgreSQL migrado:
+  `npm run test --workspace @catraca/backend` passou 37/37 (exit 0);
+  `npm run lint`, `npm run typecheck`, `npm run architecture`,
+  `npm run build`, `npm audit --audit-level=high` e
+  `git diff --check origin/master...HEAD` passaram com exit 0.
