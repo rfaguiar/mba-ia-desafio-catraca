@@ -35,12 +35,20 @@ redirects.
 - Commit: `68d0d09`.
 - Diff: `git diff 68d0d09^...68d0d09`.
 - Log: `git log 68d0d09^..68d0d09 --oneline`.
-- Gates focados: 35 testes backend e 8 testes web verdes.
-- Gates completos: `npm run gates`; root 16/16, backend 110/110,
-  web 9/9; lint, typecheck, arquitetura, build, E2E, secret scan e
-  `git diff --check` verdes.
-- Standards: `standards-pr8-fixes` — 0 achados acionáveis.
-- Spec: `spec-pr8-fixes` — 0 achados acionáveis.
+- Gates focados: `npm run test --workspace @catraca/backend -- --run
+  src/config/env.spec.ts src/infra/http/error-handler.spec.ts
+  src/infra/http/identity/identity.routes.spec.ts` e
+  `npm run test --workspace @catraca/web -- --run
+  tests/bff-auth.spec.ts` — 35 testes backend e 8 testes web verdes.
+- Gates completos: `npm run gates`; depois PostgreSQL saudável,
+  `npm run test:unit` — root 16/16, backend 110/110 e web 9/9; a
+  integração raiz terminou sem arquivos e exit 0.
+- Diff/segredos: `git diff --check` e `git diff master...HEAD --check`
+  verdes; o scan de segredos do gate oficial não encontrou achados.
+- <a id="standards-pr8-fixes"></a> Standards `standards-pr8-fixes`:
+  “Actionable findings: 0. All nine PR #8 findings are addressed”.
+- <a id="spec-pr8-fixes"></a> Spec `spec-pr8-fixes`:
+  “Actionable findings: 0. All nine review points are addressed”.
 
 | Step | Standards | Spec |
 |---|---|---|
