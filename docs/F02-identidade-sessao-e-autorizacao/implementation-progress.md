@@ -212,6 +212,11 @@
   delimitado pelo plano, e os arquivos de progresso confirmados no diff.
   Correção aplicada com teste parametrizado de `401 unauthenticated`,
   sem perfil; boundary documental ainda aguarda revisão final 0/0.
+- Releitura cumulativa: Standards 0; Spec confirmou a sessão inválida
+  e pediu cobertura explícita dos atributos do cookie, shape inválido
+  sem persistência, equivalência de credenciais e logout idempotente
+  com sessão posterior negada. Os testes do boundary foram ampliados
+  para esses quatro contratos; nova revisão final permanece pendente.
 
 ## Verificação final da fase 2
 

@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
+import { InvalidCredentialsError } from '../../../domain/identity/errors.js';
 import { buildFastifyServer } from '../fastify-server.js';
 import { identityRoutes } from './identity.routes.js';
 import { AuthenticateHandler } from './authenticate.handler.js';
@@ -36,8 +37,8 @@ describe('identity HTTP routes', () => {
 
     expect(response.statusCode).toBe(201);
     expect(response.json()).toEqual({ user });
-    expect(response.headers['set-cookie']).toContain(
-      'catraca_session=opaque-register-token',
+    expect(response.headers['set-cookie']).toBe(
+      'catraca_session=opaque-register-token; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax',
     );
     expect(response.body).not.toContain('opaque-register-token');
     await app.close();
@@ -63,9 +64,39 @@ describe('identity HTTP routes', () => {
     await app.close();
   });
 
+  test('rejects malformed registration before creating an account', async () => {
+    const registerParticipant = { execute: vi.fn() };
+    const app = buildApp({ registerParticipant });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      payload: {
+        name: user.name,
+        email: 'not-an-email',
+        password: 'SenhaSegura123',
+      },
+    });
+
+    expect(response.statusCode).toBe(422);
+    expect(response.json()).toMatchObject({
+      error: 'invalid_request',
+      fields: { email: expect.any(String) },
+    });
+    expect(registerParticipant.execute).not.toHaveBeenCalled();
+    await app.close();
+  });
+
   test('resolves and revokes the session from its cookie', async () => {
-    const resolveSession = { execute: vi.fn().mockResolvedValue(user) };
-    const revokeSession = { execute: vi.fn().mockResolvedValue(undefined) };
+    let revoked = false;
+    const resolveSession = {
+      execute: vi.fn(async () => (revoked ? null : user)),
+    };
+    const revokeSession = {
+      execute: vi.fn(async () => {
+        revoked = true;
+      }),
+    };
     const app = buildApp({ resolveSession, revokeSession });
 
     const session = await app.inject({
@@ -78,6 +109,16 @@ describe('identity HTTP routes', () => {
       url: '/api/auth/logout',
       headers: { cookie: 'catraca_session=current-token' },
     });
+    const repeatedLogout = await app.inject({
+      method: 'POST',
+      url: '/api/auth/logout',
+      headers: { cookie: 'catraca_session=current-token' },
+    });
+    const sessionAfterLogout = await app.inject({
+      method: 'GET',
+      url: '/api/auth/session',
+      headers: { cookie: 'catraca_session=current-token' },
+    });
 
     expect(session.statusCode).toBe(200);
     expect(session.json()).toEqual({ user });
@@ -86,7 +127,10 @@ describe('identity HTTP routes', () => {
     });
     expect(logout.statusCode).toBe(204);
     expect(logout.headers['set-cookie']).toContain('Max-Age=0');
-    expect(revokeSession.execute).toHaveBeenCalledWith({
+    expect(repeatedLogout.statusCode).toBe(204);
+    expect(sessionAfterLogout.statusCode).toBe(401);
+    expect(revokeSession.execute).toHaveBeenCalledTimes(2);
+    expect(revokeSession.execute).toHaveBeenNthCalledWith(1, {
       token: 'current-token',
     });
     await app.close();
@@ -134,6 +178,31 @@ describe('identity HTTP routes', () => {
       password: 'SenhaSegura123',
     });
     expect(response.body).not.toContain('opaque-login-token');
+    await app.close();
+  });
+
+  test('returns identical generic failures for invalid credentials', async () => {
+    const authenticate = {
+      execute: vi.fn().mockRejectedValue(new InvalidCredentialsError()),
+    };
+    const app = buildApp({ authenticate });
+
+    const wrongPassword = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { email: user.email, password: 'SenhaErrada123' },
+    });
+    const unknownEmail = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { email: 'ausente@example.com', password: 'SenhaErrada123' },
+    });
+
+    expect(wrongPassword.statusCode).toBe(401);
+    expect(wrongPassword.json()).toEqual({ error: 'invalid_credentials' });
+    expect(wrongPassword.body).toBe(unknownEmail.body);
+    expect(wrongPassword.headers['set-cookie']).toBeUndefined();
+    expect(unknownEmail.headers['set-cookie']).toBeUndefined();
     await app.close();
   });
 });
