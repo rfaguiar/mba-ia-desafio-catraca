@@ -88,11 +88,13 @@ foreach ($case in $cases) {
   $path=Join-Path $env:TEMP "catraca-$sha"
   $previousDatabaseUrl=$env:DATABASE_URL
   $gateError=$null
+  $locationPushed=$false
   if (Test-Path $path) { throw "worktree path already exists: $path" }
-  git worktree add --detach $path $sha
-  if ($LASTEXITCODE -ne 0) { throw "worktree failed: $sha" }
-  Push-Location $path
   try {
+    git worktree add --detach $path $sha
+    if ($LASTEXITCODE -ne 0) { throw "worktree failed: $sha" }
+    Push-Location $path -ErrorAction Stop
+    $locationPushed=$true
     $env:DATABASE_URL='postgresql://test:test@localhost:5432/test'
     npm ci
     if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
@@ -110,8 +112,10 @@ foreach ($case in $cases) {
   catch { $gateError=$_ }
   finally {
     $cleanupErrors=@()
-    try { Pop-Location } catch {
-      $cleanupErrors += "location cleanup failed: $_"
+    if ($locationPushed) {
+      try { Pop-Location -ErrorAction Stop } catch {
+        $cleanupErrors += "location cleanup failed: $_"
+      }
     }
     try {
       git worktree remove --force $path
@@ -121,13 +125,17 @@ foreach ($case in $cases) {
     } catch { $cleanupErrors += "worktree deregistration failed: $_" }
     try {
       if (Test-Path -LiteralPath $path) {
-        Remove-Item -Recurse -Force -LiteralPath $path
+        Remove-Item -Recurse -Force -LiteralPath $path -ErrorAction Stop
       }
     } catch { $cleanupErrors += "directory cleanup failed: $_" }
-    if ($null -eq $previousDatabaseUrl) {
-      Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
-    } else {
-      $env:DATABASE_URL=$previousDatabaseUrl
+    try {
+      if ($null -eq $previousDatabaseUrl) {
+        Remove-Item Env:DATABASE_URL -ErrorAction Stop
+      } else {
+        $env:DATABASE_URL=$previousDatabaseUrl
+      }
+    } catch {
+      $cleanupErrors += "environment cleanup failed: $_"
     }
     if ($gateError) { $cleanupErrors += $gateError.ToString() }
     if ($cleanupErrors.Count -gt 0) { throw ($cleanupErrors -join '; ') }
@@ -148,14 +156,16 @@ $container="catraca-f02-$runId"
 $containerCreated=$false
 $previousDatabaseUrl=$env:DATABASE_URL
 $gateError=$null
+$locationPushed=$false
 if (Test-Path $path) { throw "worktree path already exists: $path" }
 if (Get-NetTCPConnection -LocalPort 5433 -ErrorAction SilentlyContinue) {
   throw 'port 5433 is already in use'
 }
-git worktree add --detach $path $sha
-if ($LASTEXITCODE -ne 0) { throw "worktree failed: $sha" }
-Push-Location $path
 try {
+  git worktree add --detach $path $sha
+  if ($LASTEXITCODE -ne 0) { throw "worktree failed: $sha" }
+  Push-Location $path -ErrorAction Stop
+  $locationPushed=$true
   npm ci
   if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
   $env:DATABASE_URL='postgresql://catraca:catraca@127.0.0.1:5433/catraca?schema=public'
@@ -198,8 +208,10 @@ finally {
       if ($LASTEXITCODE -ne 0) { throw 'container removal failed' }
     } catch { $cleanupErrors += "container cleanup failed: $_" }
   }
-  try { Pop-Location } catch {
-    $cleanupErrors += "location cleanup failed: $_"
+  if ($locationPushed) {
+    try { Pop-Location -ErrorAction Stop } catch {
+      $cleanupErrors += "location cleanup failed: $_"
+    }
   }
   try {
     git worktree remove --force $path
@@ -211,15 +223,19 @@ finally {
   }
   try {
     if (Test-Path -LiteralPath $path) {
-      Remove-Item -Recurse -Force -LiteralPath $path
+      Remove-Item -Recurse -Force -LiteralPath $path -ErrorAction Stop
     }
   } catch {
     $cleanupErrors += "directory cleanup failed: $_"
   }
-  if ($null -eq $previousDatabaseUrl) {
-    Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
-  } else {
-    $env:DATABASE_URL=$previousDatabaseUrl
+  try {
+    if ($null -eq $previousDatabaseUrl) {
+      Remove-Item Env:DATABASE_URL -ErrorAction Stop
+    } else {
+      $env:DATABASE_URL=$previousDatabaseUrl
+    }
+  } catch {
+    $cleanupErrors += "environment cleanup failed: $_"
   }
   if ($gateError) { $cleanupErrors += $gateError.ToString() }
   if ($cleanupErrors.Count -gt 0) { throw ($cleanupErrors -join '; ') }
