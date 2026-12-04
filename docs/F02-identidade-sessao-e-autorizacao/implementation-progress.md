@@ -116,9 +116,14 @@
   derivado do valor opaco.
 - Desvio: o relógio é recebido pelo boundary de criação/verificação
   para tornar expiração determinística sem introduzir uma porta extra.
-- Correção de revisão: sessão não pode estar ativa antes da criação;
-  revogação prévia à criação é rejeitada e os estados ausente, expirado
-  e revogado têm erros de sessão neutros `401`.
+- Correção de revisão
+  `1a508f8dd2df60d2206ffe5e64652e15551d8035`: sessão não pode estar
+  ativa antes da criação; revogação prévia à criação é rejeitada e os
+  estados ausente, expirado e revogado têm erros de sessão neutros
+  `401`. Gates: 10 testes focados, lint, typecheck, arquitetura,
+  build e `git diff --check` verdes. Releitura Spec: 0 achados;
+  Standards: metadados desta correção auditável completados no commit
+  documental seguinte.
 
 ## Verificação final da fase 1
 
