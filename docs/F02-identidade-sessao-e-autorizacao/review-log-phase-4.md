@@ -19,9 +19,16 @@
 | Step 16 — TDD | `npm test --workspace @catraca/backend -- src/usecase/authorization/authorize-event-owner.usecase.spec.ts` | vermelho pelo módulo ausente; depois 4/4 |
 | Step 17 — HTTP | `npx vitest run tests/integration/authorization-api.spec.ts` | vermelho pelo handler ausente; depois 4/4 |
 | Step 17 — configuração | `npm test --workspace @catraca/backend -- src/config/env.spec.ts` | 7/7 |
-| Steps 16 e 17 — gates oficiais | `npm run gates` | exit 0; lint, typecheck, arquitetura, build, audit, secrets, runtime e 3/3 E2E |
-| Steps 16 e 17 — diff | `git diff --check` | exit 0 |
-| Step 17 — runtime | `npm run up`; login em `POST http://127.0.0.1:4000/api/auth/login`; `GET /api/f02/authorization/events`; `GET /api/f02/authorization/events/f02-resource-b`; `npm run down` | 200; lista somente `f02-resource-a`; 404 `not_found`; containers encerrados |
+| Steps 16 e 17 — gates da fundação | `npm run gates` | exit 0; lint, typecheck, arquitetura, build, audit, secrets, runtime F01 e 3/3 E2E F01 |
+| Step 16 — diff commitado | `git diff 0e39f7de1b537f74df64195bfeaad77f45717d35...87d519e96e87bd7b73568c247ff740ff58502ea2 --check` | exit 0 |
+| Step 17 — diff commitado | `git diff 87d519e96e87bd7b73568c247ff740ff58502ea2...e477fce29e4311436d30b4d371b57dd353a3edbf --check` | exit 0 |
+| Step 17 — runtime | `npm run up`; executar o script Node abaixo; `npm run down` | login A 200; lista 200 somente A; B 404; participante 403; visitante 401; containers encerrados |
+
+Script runtime:
+
+```powershell
+node -e "const b='http://127.0.0.1:4000'; async function login(email){const r=await fetch(b+'/api/auth/login',{method:'POST',headers:{origin:'http://127.0.0.1:3000','content-type':'application/json'},body:JSON.stringify({email,password:'Catraca123!'})});return [r.status,r.headers.get('set-cookie').split(';')[0]]} const [as,ca]=await login('organizer-a@catraca.local'); const [ps,cp]=await login('participant@catraca.local'); const own=await fetch(b+'/api/f02/authorization/events',{headers:{cookie:ca}}); const foreign=await fetch(b+'/api/f02/authorization/events/f02-resource-b',{headers:{cookie:ca}}); const participant=await fetch(b+'/api/f02/authorization/events?role=organizer',{headers:{cookie:cp}}); const visitor=await fetch(b+'/api/f02/authorization/events'); console.log(JSON.stringify({loginA:as,loginParticipant:ps,own:[own.status,await own.json()],foreign:[foreign.status,await foreign.json()],participant:[participant.status,await participant.json()],visitor:[visitor.status,await visitor.json()]}));"
+```
 
 ## Rodadas de revisão — Step 16
 
@@ -38,9 +45,9 @@ alheio, participante e visitante recusados por erro `forbidden` neutro.
 | Round | Parent/base | HEAD | Diff | Standards | Spec | Disposição |
 |---|---|---|---|---:|---:|---|
 | behavior | `87d519e96e87bd7b73568c247ff740ff58502ea2` | `db02717e3e0c3610b04af7eed7e84a30f0b93bb1` | `git diff 87d519e96e87bd7b73568c247ff740ff58502ea2...db02717e3e0c3610b04af7eed7e84a30f0b93bb1` | 0 | 2 | usar UUIDs persistidos; não copiar fixture na imagem |
-| correction 1 | `db02717e3e0c3610b04af7eed7e84a30f0b93bb1` | `90be1f63b9cc668e3a14770f695e8108d3da31d1` | `git diff 87d519e96e87bd7b73568c247ff740ff58502ea2...90be1f63b9cc668e3a14770f695e8108d3da31d1` | 1 | 0 | completar auditoria; mover propriedade para caso de uso |
-| audit 1 | `90be1f63b9cc668e3a14770f695e8108d3da31d1` | `b1ce51020704a143bfbea56015988dfcc27c6d27` | `git diff 87d519e96e87bd7b73568c247ff740ff58502ea2...b1ce51020704a143bfbea56015988dfcc27c6d27` | 1 | 0 | remover autorização do handler |
-| correction 2 | `b1ce51020704a143bfbea56015988dfcc27c6d27` | `e477fce29e4311436d30b4d371b57dd353a3edbf` | `git diff 87d519e96e87bd7b73568c247ff740ff58502ea2...e477fce29e4311436d30b4d371b57dd353a3edbf` | 0 | 0 | boundary funcional fechado |
+| correction 1 | `db02717e3e0c3610b04af7eed7e84a30f0b93bb1` | `90be1f63b9cc668e3a14770f695e8108d3da31d1` | `git diff db02717e3e0c3610b04af7eed7e84a30f0b93bb1...90be1f63b9cc668e3a14770f695e8108d3da31d1` | 1 | 0 | completar auditoria; mover propriedade para caso de uso |
+| audit 1 | `90be1f63b9cc668e3a14770f695e8108d3da31d1` | `b1ce51020704a143bfbea56015988dfcc27c6d27` | `git diff 90be1f63b9cc668e3a14770f695e8108d3da31d1...b1ce51020704a143bfbea56015988dfcc27c6d27` | 1 | 0 | remover autorização do handler |
+| correction 2 | `b1ce51020704a143bfbea56015988dfcc27c6d27` | `e477fce29e4311436d30b4d371b57dd353a3edbf` | `git diff b1ce51020704a143bfbea56015988dfcc27c6d27...e477fce29e4311436d30b4d371b57dd353a3edbf` | 0 | 0 | boundary funcional fechado |
 | audit 2 | `e477fce29e4311436d30b4d371b57dd353a3edbf` | `a14b14d718b0ab6c8552a9b95e935e3a81fb13cf` | `git diff e477fce29e4311436d30b4d371b57dd353a3edbf...a14b14d718b0ab6c8552a9b95e935e3a81fb13cf` | 1 | 0 | versionar log reproduzível |
 | audit 3 | `a14b14d718b0ab6c8552a9b95e935e3a81fb13cf` | `a4120ac2b1c2acdd975bcd8a57317e8f4e248a02` | `git diff a14b14d718b0ab6c8552a9b95e935e3a81fb13cf...a4120ac2b1c2acdd975bcd8a57317e8f4e248a02` | 2 | 1 | pin endpoints, commands, rounds e timestamp |
 
