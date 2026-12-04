@@ -412,7 +412,7 @@
   `fce0e3d292a8b75c1936973d2e7758c751159b9c`
   (`fix(F02): confirmar sessão após autenticação`).
 - Revisão final acumulada: Standards 0 / Spec 0 sobre
-  `68a0b952d05cf548884d0b2e40670301efd7acad...HEAD`;
+  `68a0b952d05cf548884d0b2e40670301efd7acad...fce0e3d292a8b75c1936973d2e7758c751159b9c`;
   nenhum achado pendente.
 
 ## Verificação final da fase 3
