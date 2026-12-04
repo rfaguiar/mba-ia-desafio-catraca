@@ -86,6 +86,7 @@ $cases = @(
 foreach ($case in $cases) {
   $sha=$case.Sha
   $path=Join-Path $env:TEMP "catraca-$sha"
+  $previousDatabaseUrl=$env:DATABASE_URL
   if (Test-Path $path) { throw "worktree path already exists: $path" }
   git worktree add --detach $path $sha
   if ($LASTEXITCODE -ne 0) { throw "worktree failed: $sha" }
@@ -106,9 +107,27 @@ foreach ($case in $cases) {
     if ($LASTEXITCODE -ne 0) { throw 'focused tests failed' }
   }
   finally {
-    Pop-Location
-    git worktree remove --force $path
-    if ($LASTEXITCODE -ne 0) { throw 'worktree cleanup failed' }
+    $cleanupErrors=@()
+    try { Pop-Location } catch {
+      $cleanupErrors += "location cleanup failed: $_"
+    }
+    try {
+      git worktree remove --force $path
+      if ($LASTEXITCODE -ne 0) {
+        throw 'worktree deregistration failed'
+      }
+      if (Test-Path $path) {
+        Remove-Item -Recurse -Force -LiteralPath $path
+      }
+    } catch { $cleanupErrors += "worktree cleanup failed: $_" }
+    if ($null -eq $previousDatabaseUrl) {
+      Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+    } else {
+      $env:DATABASE_URL=$previousDatabaseUrl
+    }
+    if ($cleanupErrors.Count -gt 0) {
+      throw ($cleanupErrors -join '; ')
+    }
   }
 }
 ```
@@ -171,26 +190,32 @@ catch {
 finally {
   $cleanupErrors=@()
   if ($containerCreated) {
-    docker rm -f $container
+    try {
+      docker rm -f $container
+      if ($LASTEXITCODE -ne 0) { throw 'container removal failed' }
+    } catch { $cleanupErrors += "container cleanup failed: $_" }
+  }
+  try { Pop-Location } catch {
+    $cleanupErrors += "location cleanup failed: $_"
+  }
+  try {
+    git worktree remove --force $path
     if ($LASTEXITCODE -ne 0) {
-      $cleanupErrors += 'container cleanup failed'
+      throw 'worktree deregistration failed'
     }
-  }
-  Pop-Location
-  git worktree remove --force $path
-  if ($LASTEXITCODE -ne 0) {
-    $cleanupErrors += 'worktree cleanup failed'
-  }
-  if ($cleanupErrors.Count -gt 0) {
-    $cleanupErrors += if ($gateError) { $gateError.ToString() }
+    if (Test-Path $path) {
+      Remove-Item -Recurse -Force -LiteralPath $path
+    }
+  } catch {
+    $cleanupErrors += "worktree cleanup failed: $_"
   }
   if ($null -eq $previousDatabaseUrl) {
     Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
   } else {
     $env:DATABASE_URL=$previousDatabaseUrl
   }
+  if ($gateError) { $cleanupErrors += $gateError.ToString() }
   if ($cleanupErrors.Count -gt 0) { throw ($cleanupErrors -join '; ') }
-  if ($gateError) { throw $gateError }
 }
 ```
 
