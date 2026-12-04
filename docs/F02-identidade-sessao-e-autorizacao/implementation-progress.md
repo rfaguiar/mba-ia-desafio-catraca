@@ -263,7 +263,8 @@
   Prisma, typecheck, lint, arquitetura, build e `git diff --check`.
 - Revisões dos comentários: correção inicial `5c7206c`; Standards
   encontrou falta de prova comportamental da constraint, resolvida no
-  commit de teste seguinte antes da revalidação.
+  commit de teste `4ef3e83`; a revalidação final terminou Standards 0 /
+  Spec 0.
 
 ## Verificação final da fase 1
 
