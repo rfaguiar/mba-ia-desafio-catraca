@@ -101,7 +101,8 @@ for (const file of productionFiles) {
     [/^src\/usecase\/[^/]+\//, /\.(?:usecase|dto)\.ts$|\.spec\.ts$/],
     [/^src\/infra\/repository\/[^/]+\//, /\.(?:[a-z-]+\.)?repository\.ts$|\.in-memory-repository\.ts$|\.mapper\.ts$|\.spec\.ts$/],
     [/^src\/infra\/gateway\/[^/]+\//, /\.gateway\.ts$|\.spec\.ts$/],
-    [/^src\/infra\/http\/(?!middleware)[^/]+\//, /\.(?:handler|routes)\.ts$|\.spec\.ts$/],
+    [/^src\/infra\/http\/(?!middleware|cookies)[^/]+\//, /\.(?:handler|routes)\.ts$|\.spec\.ts$/],
+    [/^src\/infra\/http\/cookies\//, /-cookie\.ts$/],
   ] as const;
 
   for (const [directoryPattern, suffixPattern] of expectedSuffix) {

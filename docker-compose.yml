@@ -28,12 +28,13 @@ services:
     environment:
       NODE_ENV: development
       BACKEND_PORT: 4000
+      WEB_BASE_URL: http://127.0.0.1:3000
       LOG_LEVEL: info
       DATABASE_URL: postgresql://catraca:catraca@postgres:5432/catraca?schema=public
       GATEWAY_MODE: simulated
       SEED_PASSWORD: Catraca123!
     ports:
-      - "4000:4000"
+      - "127.0.0.1:4000:4000"
     networks:
       - foundation
     labels:

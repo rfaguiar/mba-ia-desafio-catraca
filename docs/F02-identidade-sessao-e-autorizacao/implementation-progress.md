@@ -3,9 +3,9 @@
 ## Estado atual
 
 - Status: implementando
-- Branch: `feature/F02-fase-02-sessoes-opacas`
+- Branch: `feature/F02-fase-03-boundary-http-bff`
 - Início: 2026-12-03T20:51:04Z
-- Escopo: fase 2 — sessões opacas
+- Escopo: fase 3 — boundary HTTP e BFF
 
 ## Slices auditáveis
 
@@ -191,6 +191,185 @@
 - Correção de revisão: `Argon2PasswordGateway.create` pré-calcula o hash
   dummy antes do aceite de requisições; `verifyDummy` executa somente
   uma comparação e o teste impede hash lazy no cold path.
+
+### Step 11 — Rotas de identidade
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): expor boundary HTTP de identidade`.
+- Gates: 4 testes Fastify `inject()` verdes; suíte backend 74/74,
+  lint, typecheck, arquitetura, build e `git diff --check` verdes.
+- Contrato: API-REGISTER-01, API-REGISTER-02, API-REGISTER-03,
+  API-LOGIN-01, API-LOGIN-02, API-SESSION-01, API-SESSION-02 e
+  API-LOGOUT-01 no boundary HTTP.
+- Seams: status, corpo público, cookie opaco, revogação idempotente,
+  rejeição de papel cliente e erro Zod sanitizado.
+- Desvio: o helper de cookie já foi introduzido neste step para evitar
+  duplicação entre quatro handlers; a parametrização e a defesa de
+  origem serão endurecidas nos steps 12–13.
+- Revisão: a ser executada em contexto separado sobre `HEAD^...HEAD`.
+- Revisão inicial: Standards 0; Spec pediu prova HTTP explícita para
+  sessão ausente/inválida. Origem inválida permaneceu no step 13, como
+  delimitado pelo plano, e os arquivos de progresso confirmados no diff.
+  Correção aplicada com teste parametrizado de `401 unauthenticated`,
+  sem perfil; boundary documental ainda aguarda revisão final 0/0.
+- Releitura cumulativa: Standards 0; Spec confirmou a sessão inválida
+  e pediu cobertura explícita dos atributos do cookie, shape inválido
+  sem persistência, equivalência de credenciais e logout idempotente
+  com sessão posterior negada. Os testes do boundary foram ampliados
+  para esses quatro contratos; nova revisão final permanece pendente.
+- Revisão Standards final detectou duplicação de nome/TTL do cookie.
+  O transporte agora recebe ambos de configuração pelo composition
+  root; testes usam as opções explicitamente e aguardam nova releitura.
+- Releitura seguinte: Spec pediu que a matriz HTTP nomeasse
+  separadamente token desconhecido, sessão expirada e revogada. As três
+  entradas agora exercitam o mesmo resultado neutro do use case e
+  aguardam revisão final 0/0.
+
+### Step 12 — Middleware de sessão
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): autenticar requisições por sessão`.
+- Gates: red pelo módulo ausente; 13 testes focados verdes, suíte
+  backend 84/84, lint, typecheck, arquitetura, build e
+  `git diff --check` verdes.
+- Contrato: API-SESSION-01, API-SESSION-02 e SVC-SESSION-01/02/03.
+- Seams: rota protegida resolve somente o cookie, popula principal no
+  request server-side e interrompe a chamada antes do handler.
+- Desvio: a rota marcou `requiresAuthentication`, mantendo o middleware
+  desacoplado de Fastify e reutilizável por recursos protegidos futuros.
+- Revisão: a ser executada em contexto isolado sobre `HEAD^...HEAD`.
+- Revisão inicial: Standards e Spec encontraram o middleware opcional
+  permitia rota protegida mal configurada até a primeira requisição.
+  O bootstrap agora falha imediatamente se houver rota autenticada sem
+  dependência; o fluxo autenticado continua devolvendo `401` para
+  cookie ausente ou inválido.
+- Revisão final acumulada: Standards 0; Spec sem achado funcional,
+  com esta correção documental das evidências antes do step 13.
+
+### Step 13 — Cookies e origem
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): proteger origem e cookie de sessão`.
+- Gates: red pelo middleware ausente; 17 testes focados verdes; suíte
+  backend 93/93, lint, typecheck, arquitetura, build e
+  `git diff --check` verdes.
+- Contrato: API-ORIGIN-01, API-REGISTER-01, API-LOGIN-01,
+  API-SESSION-01 e API-LOGOUT-01.
+- Seams: origem permitida, ausente, host/scheme/porta divergentes;
+  handler da mutação não é chamado e nenhum cookie é emitido em 403.
+- Decisão: `Secure` deriva da origem web HTTPS; o ambiente local HTTP
+  mantém os demais atributos sem marcar o cookie indisponível.
+- Revisão: a ser executada em contexto isolado sobre `HEAD^...HEAD`.
+- Revisão inicial: Standards pediu centralizar atributos comuns entre
+  criação e expiração; Spec pediu provar registro e logout, além de
+  login, sem mutação sob origem externa. O helper foi deduplicado e os
+  três endpoints agora compartilham a evidência de 403 pré-handler.
+
+### Step 14 — BFF de autenticação
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): encapsular autenticação no BFF`.
+- Gates: red por redirecionamento interno vazado; 3 testes BFF verdes,
+  suíte web 4/4, lint, typecheck, build, `git diff --check` e harness
+  completo verdes.
+- Contrato: API-SESSION-01, E2E-SESSION-01 e E2E-SECURITY-01 no boundary
+  servidor same-origin.
+- Seams: cookie e `Origin` encaminhados somente entre browser/web/
+  backend, status/corpo/`Set-Cookie` preservados, headers de identidade
+  do cliente descartados e redirect interno reduzido a URL local.
+- Desvio: a fachada catch-all existente foi mantida; o endurecimento
+  ficou na sanitização de redirect e na prova explícita da allowlist.
+- Revisão: a ser executada em contexto isolado sobre `HEAD^...HEAD`.
+- Revisão inicial: Standards 0; Spec pediu runtime real. O Compose passou
+  a fornecer `WEB_BASE_URL` ao backend; `POST /api/auth/register` via
+  origem web retornou 201 com `Set-Cookie` e `GET /api/auth/session`
+  retornou 200 com o mesmo principal. A inspeção browser permanece no
+  step 21, sem apresentar este smoke como E2E.
+- Revisão final Standards detectou redirect externo ainda permitido.
+  O BFF agora aceita somente redirects para origem web ou backend
+  interno, reescreve ambos para caminho local e devolve 502 sanitizado
+  para destino externo.
+- Revisão acumulada identificou `//host` protocol-relative dentro da
+  origem local. O caminho reescrito agora deve começar por uma única
+  barra; o bypass recebe 502 e ganhou teste de regressão.
+
+### Step 15 — Erros HTTP sanitizados
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `test(F02): provar sanitização dos erros HTTP`.
+- Gates: 12 testes de mapeamento verdes; suíte backend 100/100, lint,
+  typecheck, arquitetura, build e `git diff --check` verdes.
+- Contrato: API-REGISTER-03/04, API-LOGIN-02, API-SESSION-02,
+  API-LOGOUT-01, API-ORIGIN-01 e comportamento `internal_error`.
+- Seams: status/código estável, campos Zod, ausência da mensagem interna,
+  token, senha, detalhes de persistência e stack no corpo.
+- Desvio: o tratamento produtivo foi introduzido junto do boundary nos
+  steps 11/13; este step fecha a matriz regressiva central sem duplicar
+  implementação de erros.
+- Revisão: a ser executada em contexto isolado sobre `HEAD^...HEAD`.
+- Revisão inicial: Standards 0; Spec pediu prova explícita da ausência
+  de token, senha, detalhes, stack e SQL no JSON serializado. O teste
+  de 500 agora afirma cada marcador além da igualdade do corpo.
+
+## Verificação final da fase 3
+
+- Status: fase concluída; F02 permanece `implementando` até as fases 4 e 5.
+- Branch: `feature/F02-fase-03-boundary-http-bff`.
+- Steps e boundaries:
+  - Step 11: `84f2b49`, correções `b518575`, `e7cdde8`, `0eb47ab`,
+    prova final `6aea987`.
+  - Step 12: `22d817f`, correção `ad47c84`, evidência `0e3ccf4`.
+  - Step 13: `8221f06`, correção `bfb4c3a`.
+  - Step 14: `b7f07e0`, correções `e2a1a6d`, `1fc2bef`, `7583874`.
+  - Step 15: `38304c2`, correção `eef3dad`.
+- Revisões: todos os boundaries finais foram revisados em contextos
+  separados com Standards 0 / Spec 0 antes do próximo step; a matriz
+  reproduzível está em `review-log-phase-3.md`.
+- Gates oficiais: `npm run gates` verde, incluindo Prisma, lint,
+  typecheck, arquitetura, build, audit, secrets, preparação, artefatos,
+  runtime integrado e 3 E2E da fundação.
+- Testes completos: 16/16 raiz, 100/100 backend e 6/6 web; integração
+  raiz não possui arquivos e terminou com exit 0.
+- Runtime real: após migração/seed, cadastro via
+  `http://127.0.0.1:3000/api/auth/register` retornou 201 com cookie
+  `HttpOnly`, e `/api/auth/session` via BFF retornou 200 para o mesmo
+  principal. O Compose foi encerrado pelo gate e deixou as portas livres.
+- Contrato: os itens API de identidade, middleware, origem e erros da
+  fase 3 estão prontos para o boundary; UI/autorização, probe, fixture
+  e browser E2E permanecem deliberadamente nos steps 16–21.
+- Prerequisites produzidos nesta fase: `WEB_BASE_URL`,
+  `SESSION_COOKIE_NAME`, TTL e parâmetros de hash em configuração de
+  teste; cookie/Origem/BFF são determinísticos. As contas da seed já
+  existiam e o fixture de autorização continua responsabilidade do
+  step 17.
+- Segurança: `git diff master...HEAD --check`, secret scan e auditoria
+  de dependências verdes; token/senha/hash/stack/SQL não entram em
+  corpo, headers expostos ou logs.
+- Regressões: nenhuma observada nos testes e gates executados.
+- Readiness: parcial para F02, completa somente para a fase 3; o
+  veredito canônico continua com o `evaluator` isolado após a step 23.
+
+### Correções da revisão do PR #8
+
+- Status: correção em execução na mesma branch do PR.
+- Commit: `68d0d09` (`fix(F02): atender revisão de segurança do PR 8`).
+- Contrato: preserva API-REGISTER, API-LOGIN, API-SESSION,
+  API-LOGOUT e API-ORIGIN da fase 3, endurecendo o boundary sem
+  antecipar as fases seguintes.
+- Findings corrigidos:
+  - Compose publica o Fastify apenas em `127.0.0.1:4000`;
+  - `WEB_BASE_URL` aceita HTTPS ou HTTP limitado a loopback;
+  - `unrecognized_keys` usa mensagem fixa sem refletir nomes do payload;
+  - perfil autenticado responde `Cache-Control: no-store`;
+  - schemas de nome e senha contam pontos de código como o domínio;
+  - e-mail é aparado antes da validação em cadastro e login;
+  - redirect relativo é resolvido contra a URL efetivamente buscada;
+  - redirect não HTTP(S), externo e com caminho `//host` é recusado.
+- TDD: 35 testes focados backend e 8 web ficaram vermelhos pelos casos
+  reportados e passaram após as correções; lint e typecheck verdes.
+- Revisão dos comentários: contextos `standards-pr8-fixes` e
+  `spec-pr8-fixes` concluíram com 0 achados acionáveis; os 9 itens foram
+  confirmados corrigidos e dentro dos steps 11–15.
 
 ## Verificação final da fase 2
 

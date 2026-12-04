@@ -1,4 +1,5 @@
 import { AppError } from '../../domain/_shared/errors.js';
+import { ZodError } from 'zod';
 import type { HttpResponse } from './types.js';
 
 export function toHttpResponse(error: unknown): HttpResponse {
@@ -6,6 +7,16 @@ export function toHttpResponse(error: unknown): HttpResponse {
     return {
       status: error.status,
       body: { error: error.code },
+    };
+  }
+
+  if (error instanceof ZodError) {
+    return {
+      status: 422,
+      body: {
+        error: 'invalid_request',
+        fields: validationFields(error),
+      },
     };
   }
 
@@ -21,6 +32,17 @@ export function toHttpResponse(error: unknown): HttpResponse {
     status: 500,
     body: { error: 'internal_error' },
   };
+}
+
+function validationFields(error: ZodError): Record<string, string> {
+  return Object.fromEntries(
+    error.issues.map((issue) => [
+      issue.path.length > 0 ? issue.path.join('.') : '_form',
+      issue.code === 'unrecognized_keys'
+        ? 'Unrecognized fields'
+        : issue.message,
+    ]),
+  );
 }
 
 function httpStatus(error: unknown): number | null {

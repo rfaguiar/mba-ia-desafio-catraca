@@ -8,22 +8,37 @@ import { PrismaDatabaseHealthGateway } from './infra/gateway/prisma-database-hea
 import { SimulatedPaymentGateway } from './infra/gateway/simulated-payment.gateway.js';
 import { GetFoundationPreparationHandler } from './infra/http/foundation/get-foundation-preparation.handler.js';
 import { GetHealthHandler } from './infra/http/health/get-health.handler.js';
+import { AuthenticateHandler } from './infra/http/identity/authenticate.handler.js';
+import { GetSessionHandler } from './infra/http/identity/get-session.handler.js';
+import { RegisterParticipantHandler } from './infra/http/identity/register-participant.handler.js';
+import { RevokeSessionHandler } from './infra/http/identity/revoke-session.handler.js';
 import { buildHttpRoutes } from './infra/http/index.js';
 import { buildFastifyServer } from './infra/http/fastify-server.js';
+import { SessionAuthenticationMiddleware } from './infra/http/middleware/auth.js';
+import { SameOriginMiddleware } from './infra/http/middleware/same-origin.js';
 import { JobPrismaRepository } from './infra/repository/foundation/job.prisma.repository.js';
+import { Argon2PasswordGateway } from './infra/gateway/argon2-password.gateway.js';
+import { CryptoSessionTokenGateway } from './infra/gateway/crypto-session-token.gateway.js';
+import { PrismaUnitOfWork } from './infra/persistence/prisma-unit-of-work.js';
+import { UserPrismaRepository } from './infra/repository/identity/user.prisma.repository.js';
+import { SessionPrismaRepository } from './infra/repository/session/session.prisma.repository.js';
 import { PaymentJobWorker } from './infra/worker/payment-job.worker.js';
 import { ProcessPaymentJobUseCase } from './usecase/foundation/process-payment-job.usecase.js';
 import { GetFoundationPreparationUseCase } from './usecase/foundation/get-foundation-preparation.usecase.js';
 import { GetHealthUseCase } from './usecase/health/get-health.usecase.js';
+import { AuthenticateUseCase } from './usecase/identity/authenticate.usecase.js';
+import { RegisterParticipantUseCase } from './usecase/identity/register-participant.usecase.js';
+import { ResolveSessionUseCase } from './usecase/session/resolve-session.usecase.js';
+import { RevokeSessionUseCase } from './usecase/session/revoke-session.usecase.js';
 
 export type BootstrapDependencies = {
   databaseHealth?: DatabaseHealthGateway;
 };
 
-export function bootstrap(
+export async function bootstrap(
   dependencies: BootstrapDependencies = {},
-): FastifyInstance {
-  const runtime = createRuntime(dependencies);
+): Promise<FastifyInstance> {
+  const runtime = await createRuntime(dependencies);
   const getHealth = new GetHealthUseCase(
     runtime.databaseHealth,
     runtime.worker.isRunning.bind(runtime.worker),
@@ -41,10 +56,15 @@ export function bootstrap(
   const routes = buildHttpRoutes({
     getHealthHandler,
     ...preparationDependencies,
+    ...runtime.identityHandlers,
   });
   const app = buildFastifyServer({
     routes,
     logger: { level: config.logLevel },
+    ...(runtime.sessionAuthentication
+      ? { sessionAuthentication: runtime.sessionAuthentication }
+      : {}),
+    ...(runtime.sameOrigin ? { sameOrigin: runtime.sameOrigin } : {}),
   });
 
   app.addHook('onReady', async () => runtime.worker.start());
@@ -53,11 +73,19 @@ export function bootstrap(
   return app;
 }
 
-function createRuntime(dependencies: BootstrapDependencies): {
+async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   databaseHealth: DatabaseHealthGateway;
   worker: Pick<PaymentJobWorker, 'isRunning' | 'start' | 'stop'>;
+  identityHandlers?: {
+    registerParticipantHandler: RegisterParticipantHandler;
+    authenticateHandler: AuthenticateHandler;
+    getSessionHandler: GetSessionHandler;
+    revokeSessionHandler: RevokeSessionHandler;
+  };
+  sessionAuthentication?: SessionAuthenticationMiddleware;
+  sameOrigin?: SameOriginMiddleware;
   close: () => Promise<void>;
-} {
+}> {
   if (dependencies.databaseHealth) {
     return {
       databaseHealth: dependencies.databaseHealth,
@@ -83,10 +111,69 @@ function createRuntime(dependencies: BootstrapDependencies): {
   });
   const processPaymentJob = new ProcessPaymentJobUseCase(paymentGateway);
   const worker = new PaymentJobWorker(jobRepository, processPaymentJob);
+  const userRepository = new UserPrismaRepository(prisma);
+  const sessionRepository = new SessionPrismaRepository(prisma);
+  const passwordHasher = await Argon2PasswordGateway.create({
+    memoryCost: config.passwordHashMemoryCost,
+    timeCost: config.passwordHashTimeCost,
+    parallelism: config.passwordHashParallelism,
+  });
+  const sessionTokens = new CryptoSessionTokenGateway();
+  const unitOfWork = new PrismaUnitOfWork(prisma);
+  const registerParticipant = new RegisterParticipantUseCase(
+    userRepository,
+    sessionRepository,
+    passwordHasher,
+    sessionTokens,
+    unitOfWork,
+    config.sessionTtlSeconds,
+  );
+  const authenticate = new AuthenticateUseCase(
+    userRepository,
+    sessionRepository,
+    passwordHasher,
+    sessionTokens,
+    unitOfWork,
+    config.sessionTtlSeconds,
+  );
+  const resolveSession = new ResolveSessionUseCase(
+    sessionRepository,
+    userRepository,
+    sessionTokens,
+  );
+  const revokeSession = new RevokeSessionUseCase(
+    sessionRepository,
+    sessionTokens,
+  );
+  const sessionCookie = {
+    name: config.sessionCookieName,
+    maxAgeSeconds: config.sessionTtlSeconds,
+    secure: new URL(config.webBaseUrl).protocol === 'https:',
+  };
 
   return {
     databaseHealth: new PrismaDatabaseHealthGateway(prisma),
     worker,
+    identityHandlers: {
+      registerParticipantHandler: new RegisterParticipantHandler(
+        registerParticipant,
+        sessionCookie,
+      ),
+      authenticateHandler: new AuthenticateHandler(
+        authenticate,
+        sessionCookie,
+      ),
+      getSessionHandler: new GetSessionHandler(),
+      revokeSessionHandler: new RevokeSessionHandler(
+        revokeSession,
+        sessionCookie,
+      ),
+    },
+    sessionAuthentication: new SessionAuthenticationMiddleware(
+      resolveSession,
+      sessionCookie.name,
+    ),
+    sameOrigin: new SameOriginMiddleware(config.webBaseUrl),
     close: async () => {
       await worker.stop();
       await prisma.$disconnect();
@@ -95,7 +182,7 @@ function createRuntime(dependencies: BootstrapDependencies): {
 }
 
 async function start(): Promise<void> {
-  const app = bootstrap();
+  const app = await bootstrap();
   const shutdown = async (): Promise<void> => app.close();
 
   process.once('SIGINT', shutdown);

@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+export const webBaseUrlSchema = z.url().refine(isAllowedWebOrigin, {
+  message: 'WEB_BASE_URL must use HTTPS or HTTP on loopback',
+});
+
 const schema = z
   .object({
     nodeEnv: z
@@ -7,12 +11,21 @@ const schema = z
       .default('development'),
     port: z.coerce.number().int().min(1).max(65535).default(4000),
     logLevel: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+    webBaseUrl: webBaseUrlSchema,
     databaseUrl: z.string().min(1, 'DATABASE_URL is required'),
     sessionTtlSeconds: z.coerce
       .number()
       .int()
       .positive()
       .default(604_800),
+    sessionCookieName: z
+      .string()
+      .min(1)
+      .regex(/^[A-Za-z0-9_-]+$/u)
+      .default('catraca_session'),
+    passwordHashMemoryCost: z.coerce.number().int().min(8).default(65_536),
+    passwordHashTimeCost: z.coerce.number().int().positive().default(3),
+    passwordHashParallelism: z.coerce.number().int().positive().default(1),
     gatewayMode: z.literal('simulated').default('simulated'),
     gatewayShortDelayMs: z.coerce.number().int().positive().optional(),
     gatewayLongDelayMs: z.coerce.number().int().positive().optional(),
@@ -31,8 +44,13 @@ const parsed = schema.safeParse({
   nodeEnv: process.env['NODE_ENV'],
   port: process.env['BACKEND_PORT'] ?? process.env['PORT'],
   logLevel: process.env['LOG_LEVEL'],
+  webBaseUrl: process.env['WEB_BASE_URL'],
   databaseUrl: process.env['DATABASE_URL'],
   sessionTtlSeconds: process.env['SESSION_TTL_SECONDS'],
+  sessionCookieName: process.env['SESSION_COOKIE_NAME'],
+  passwordHashMemoryCost: process.env['PASSWORD_HASH_MEMORY_COST'],
+  passwordHashTimeCost: process.env['PASSWORD_HASH_TIME_COST'],
+  passwordHashParallelism: process.env['PASSWORD_HASH_PARALLELISM'],
   gatewayMode: process.env['GATEWAY_MODE'],
   gatewayShortDelayMs: process.env['GATEWAY_SHORT_DELAY_MS'],
   gatewayLongDelayMs: process.env['GATEWAY_LONG_DELAY_MS'],
@@ -44,3 +62,13 @@ if (!parsed.success) {
 }
 
 export const config = Object.freeze(parsed.data);
+
+function isAllowedWebOrigin(value: string): boolean {
+  const url = new URL(value);
+  if (url.protocol === 'https:') return true;
+  if (url.protocol !== 'http:') return false;
+
+  const hostname = url.hostname.replace(/^\[|\]$/gu, '');
+  if (hostname === 'localhost' || hostname === '::1') return true;
+  return /^127(?:\.\d{1,3}){3}$/u.test(hostname);
+}
