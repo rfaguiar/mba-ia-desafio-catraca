@@ -22,6 +22,28 @@
 | 14 — BFF de autenticação | `b7f07e0^...7583874` | 0 | 0 | allowlist, cookie/Origin/status/corpo/Set-Cookie; URL interna, redirect externo e `//host` não escapam |
 | 15 — Erros sanitizados | `38304c2^...eef3dad` | 0 | 0 | códigos estáveis e corpo sem token, senha, detalhes, stack ou SQL |
 
+Para cada linha, os dois contextos receberam exatamente:
+
+```text
+git diff <range-da-linha>
+git log <início>..<fim> --oneline
+```
+
+O registro final do eixo Standards foi `0 actionable findings` em cada
+range. O eixo Spec também respondeu `0 actionable issues/findings` nos
+rechecks finais; os achados anteriores constam nas disposições abaixo.
+Isso separa o veredito final das revisões intermediárias corrigidas.
+
+## Gates por boundary
+
+| Boundary | Comandos finais | Resultado |
+|---|---|---:|
+| Step 11 | `npm run test --workspace @catraca/backend`, lint, typecheck, architecture, build, `git diff --check` | 78 testes backend; todos os comandos exit 0 |
+| Step 12 | `npm run test --workspace @catraca/backend`, lint, typecheck, architecture, build, `git diff --check` | 84 testes backend; todos os comandos exit 0 |
+| Step 13 | `npm run test --workspace @catraca/backend`, lint, typecheck, architecture, build, `git diff --check` | 93 testes backend; todos os comandos exit 0 |
+| Step 14 | `npm run test --workspace @catraca/web`, lint, typecheck, build, `git diff --check`, `npm run up` | 6 testes web e smoke BFF 201/200; todos exit 0 |
+| Step 15 | `npm run test --workspace @catraca/backend`, lint, typecheck, architecture, build, `git diff --check` | 100 testes backend; todos os comandos exit 0 |
+
 ## Disposições que exigiram correção
 
 1. Step 11: Spec pediu prova HTTP de sessão inválida. O boundary ganhou
@@ -42,8 +64,8 @@
 
 ## Revisão global do PR
 
-- Diff: `git diff master...HEAD`.
-- Commits: `git log master..HEAD --oneline`.
+- Diff: `git diff master...5f9ced6`.
+- Commits: `git log master..5f9ced6 --oneline`.
 - Standards: 0 achados acionáveis.
 - Spec: 0 achados acionáveis.
 - Veredito: steps 11–15 completos e dentro do escopo da fase 3.
