@@ -2,18 +2,21 @@ import type { PrismaClient } from '../../../../generated/client/client.js';
 import { EmailAlreadyTakenError } from '../../../domain/identity/errors.js';
 import type { User } from '../../../domain/identity/user.entity.js';
 import type { UserRepository } from '../../../domain/identity/user.repository.js';
+import { activePrismaClient } from '../../persistence/prisma-transaction-context.js';
 import { toDomain, toPersistence } from './user.mapper.js';
 
 export class UserPrismaRepository implements UserRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   async findById(id: string): Promise<User | null> {
-    const row = await this.prisma.user.findUnique({ where: { id } });
+    const row = await activePrismaClient(this.prisma).user.findUnique({
+      where: { id },
+    });
     return row ? toDomain(row) : null;
   }
 
   async findByEmail(email: string): Promise<User | null> {
-    const row = await this.prisma.user.findFirst({
+    const row = await activePrismaClient(this.prisma).user.findFirst({
       where: { email: email.trim().toLowerCase() },
     });
     return row ? toDomain(row) : null;
@@ -23,7 +26,7 @@ export class UserPrismaRepository implements UserRepository {
     const data = toPersistence(user);
 
     try {
-      await this.prisma.user.upsert({
+      await activePrismaClient(this.prisma).user.upsert({
         where: { id: user.id },
         create: data,
         update: data,
@@ -37,7 +40,7 @@ export class UserPrismaRepository implements UserRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await this.prisma.user.deleteMany({ where: { id } });
+    await activePrismaClient(this.prisma).user.deleteMany({ where: { id } });
   }
 }
 

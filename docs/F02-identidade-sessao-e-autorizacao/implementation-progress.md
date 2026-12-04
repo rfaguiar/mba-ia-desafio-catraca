@@ -143,6 +143,20 @@
   índices parciais; a declaração foi removida do schema e o SQL real
   passou a ser validado pela definição `WHERE`.
 
+### Step 8 — Criação atômica de conta e sessão
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): criar conta e sessão em transação única`.
+- Gates: red pelo caso de uso sem sessão; 8 testes focados verdes,
+  incluindo commit e rollback no PostgreSQL real; gates completos.
+- Contrato: API-REGISTER-01, API-REGISTER-04 e E2E-FOUNDATION-01.
+- Seams: cadastro devolve token opaco ao boundary, persiste usuário e
+  sessão dentro do mesmo `UnitOfWork`, reverte ambos em falha e mantém
+  apenas hash no estado persistido.
+- Desvio: o TTL passou a configuração validada
+  `SESSION_TTL_SECONDS`, com default de 604800 segundos e `.env.test`
+  explícito.
+
 ## Verificação final da fase 1
 
 - Pré-requisitos: Node 24.20.0, npm, Git, Docker/Compose e portas

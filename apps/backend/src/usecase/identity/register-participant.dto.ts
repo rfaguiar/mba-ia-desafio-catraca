@@ -13,9 +13,13 @@ export type RegisterParticipantOutput = {
     email: string;
     role: 'participant';
   };
+  sessionToken: string;
 };
 
-export function toOutput(user: User): RegisterParticipantOutput {
+export function toOutput(
+  user: User,
+  sessionToken: string,
+): RegisterParticipantOutput {
   return {
     user: {
       id: user.id,
@@ -23,5 +27,6 @@ export function toOutput(user: User): RegisterParticipantOutput {
       email: user.email,
       role: 'participant',
     },
+    sessionToken,
   };
 }
