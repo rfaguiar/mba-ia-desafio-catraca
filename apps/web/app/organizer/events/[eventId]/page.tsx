@@ -1,7 +1,7 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { getAuthorizationResource } from '../../../../lib/authorization';
 import {
-  OrganizerAccessDenied,
   OrganizerLayout,
   requireOrganizer,
 } from '../../organizer-layout';
@@ -14,16 +14,9 @@ export default async function OrganizerEventPage({
   params,
 }: OrganizerEventPageProps) {
   const { eventId } = await params;
-  const session = await requireOrganizer(
-    `/organizer/events/${encodeURIComponent(eventId)}`,
-  );
-  if (!session) {
-    return (
-      <main>
-        <OrganizerAccessDenied />
-      </main>
-    );
-  }
+  const nextPath = `/organizer/events/${encodeURIComponent(eventId)}`;
+  const session = await requireOrganizer(nextPath);
+  if (!session) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   const resource = await getAuthorizationResource(eventId);
 
   if (!resource) {

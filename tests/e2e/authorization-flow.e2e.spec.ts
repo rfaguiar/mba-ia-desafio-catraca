@@ -34,6 +34,16 @@ test.describe('F02 organizer authorization', () => {
     await expect(page.getByText('Recurso de preparação B')).not.toBeVisible();
   });
 
+  test('participant detail URL redirects to login', async ({ page }) => {
+    await login(page, 'participant@catraca.local');
+
+    await page.goto('/organizer/events/f02-resource-a');
+
+    await expect(page).toHaveURL(
+      /\/login\?next=%2Forganizer%2Fevents%2Ff02-resource-a$/u,
+    );
+  });
+
   test('visitor is redirected to login', async ({ page }) => {
     await page.goto('/organizer');
 

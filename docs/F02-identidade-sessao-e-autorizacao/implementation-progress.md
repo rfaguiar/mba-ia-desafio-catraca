@@ -452,12 +452,16 @@
   continuam vindo somente do fixture/probe F02.
 - Itens: guard e shell reutilizáveis, consulta server-side com cookie,
   listagem própria, detalhe próprio e `404` visual neutro.
-- TDD: 4/4 E2E vermelhos pelo shell sem listagem; depois 4/4 verdes.
+- TDD: 4/4 E2E vermelhos pelo shell sem listagem; depois 5/5 verdes,
+  incluindo participante em URL de detalhe.
 - Gates: `npm run gates` verde, incluindo lint, typecheck, arquitetura,
-  build, dependências, segredos, runtime e 12/12 E2E.
+  build, dependências, segredos, runtime e 13/13 E2E.
 - `git diff --check` e o scan de padrões sensíveis ficaram verdes.
 - Revisão final acumulada: Standards 0 / Spec 0 no diff
   `9fa6e65ab08d7495e543ad0614e5918fb7a843c1...4ad7d377922f3f2d9a0c639cf0c2683f9bccf1f0`.
+- Correção da revisão integral: Spec 1 detectou que participante em
+  URL de detalhe recebia página de acesso negado. A rota agora
+  redireciona para login; o teste E2E específico ficou verde.
 
 ## Verificação final da fase 4
 
@@ -471,7 +475,7 @@
   `review-log-phase-4.md`.
 - Gates oficiais: `npm run gates` verde, incluindo lint, typecheck,
   arquitetura, build, dependências, segredos, runtime integrado e
-  12/12 E2E Playwright.
+  13/13 E2E Playwright.
 - Suítes completas finais: root 16/16, backend 115/115, web 17/17 e
   integração raiz 4/4; `git diff master...HEAD --check` verde.
 - Prerequisites: fixture A/B produzido e validado; `F02_AUTHZ_PROBE_ENABLED`
