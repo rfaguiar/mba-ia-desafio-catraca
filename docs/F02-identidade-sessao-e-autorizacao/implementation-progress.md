@@ -344,14 +344,16 @@
 - Commit: `db02717e3e0c3610b04af7eed7e84a30f0b93bb1`
   (`feat(F02): expor probe fechado de autorização`), filho de
   `87d519e96e87bd7b73568c247ff740ff58502ea2`.
+- Correção: `90be1f63b9cc668e3a14770f695e8108d3da31d1`
+  (`fix(F02): usar IDs confiáveis no probe de autorização`).
 - Contrato: API-RESOURCE-01, API-RESOURCE-02, API-RESOURCE-03,
   API-RESOURCE-04 e API-RESOURCE-05.
 - Seams: listagem contém somente o recurso próprio; URL alheia e
   inexistente devolvem a mesma resposta `404 not_found`; participante
   recebe `403 forbidden`; visitante recebe `401 unauthenticated`.
 - Itens: fixture F02 A/B, policy reutilizada pelo boundary, rotas
-  protegidas, configuração fail-closed em produção e fixture copiada
-  para a imagem de desenvolvimento.
+  protegidas, configuração fail-closed em produção e fixture montada
+  somente pelo Compose de teste/desenvolvimento.
 - TDD: integração em vermelho pelo handler ausente; 4/4 HTTP verdes
   e 7/7 de configuração verdes.
 - Gates: `npm run gates` verde, incluindo lint, typecheck, arquitetura,
