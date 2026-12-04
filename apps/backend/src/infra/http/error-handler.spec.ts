@@ -1,4 +1,14 @@
+import { z } from 'zod';
 import { describe, expect, test } from 'vitest';
+import {
+  ForbiddenError,
+  UnauthenticatedError,
+} from '../../domain/_shared/errors.js';
+import {
+  EmailAlreadyTakenError,
+  InvalidCredentialsError,
+} from '../../domain/identity/errors.js';
+import { InvalidOriginError } from './middleware/same-origin.js';
 import { toHttpResponse } from './error-handler.js';
 
 describe('toHttpResponse', () => {
@@ -21,6 +31,61 @@ describe('toHttpResponse', () => {
 
   test('keeps unexpected failures internal', () => {
     expect(toHttpResponse(new Error('database URL and token leaked'))).toEqual({
+      status: 500,
+      body: { error: 'internal_error' },
+    });
+  });
+
+  test.each([
+    [new EmailAlreadyTakenError(), 409, 'email_taken'],
+    [new InvalidCredentialsError(), 401, 'invalid_credentials'],
+    [new UnauthenticatedError(), 401, 'unauthenticated'],
+    [new InvalidOriginError(), 403, 'invalid_origin'],
+    [new ForbiddenError(), 403, 'forbidden'],
+  ])(
+    'returns the stable public error for $0',
+    (error, status, code) => {
+      expect(toHttpResponse(error)).toEqual({
+        status,
+        body: { error: code },
+      });
+      expect(JSON.stringify(toHttpResponse(error))).not.toContain(
+        error.message,
+      );
+    },
+  );
+
+  test('maps Zod issues to invalid_request with field details', () => {
+    const schema = z.object({
+      email: z.email(),
+      password: z.string().min(8),
+    });
+    const parsed = schema.safeParse({
+      email: 'not-an-email',
+      password: 'short',
+    });
+    expect(parsed.success).toBe(false);
+    if (parsed.success) throw new Error('Expected invalid input');
+
+    expect(toHttpResponse(parsed.error)).toEqual({
+      status: 422,
+      body: {
+        error: 'invalid_request',
+        fields: {
+          email: expect.any(String),
+          password: expect.any(String),
+        },
+      },
+    });
+  });
+
+  test('does not expose stack, token or persistence details', () => {
+    const unexpected = Object.assign(
+      new Error('SQL failed with token abc and password secret'),
+      { details: { token: 'abc', password: 'secret' } },
+    );
+
+    expect(toHttpResponse(unexpected)).toEqual({
       status: 500,
       body: { error: 'internal_error' },
     });

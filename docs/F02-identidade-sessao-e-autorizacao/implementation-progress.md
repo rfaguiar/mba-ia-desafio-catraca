@@ -293,6 +293,21 @@
   origem local. O caminho reescrito agora deve começar por uma única
   barra; o bypass recebe 502 e ganhou teste de regressão.
 
+### Step 15 — Erros HTTP sanitizados
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `test(F02): provar sanitização dos erros HTTP`.
+- Gates: 12 testes de mapeamento verdes; suíte backend e gates completos
+  pendentes do fechamento do boundary.
+- Contrato: API-REGISTER-03/04, API-LOGIN-02, API-SESSION-02,
+  API-LOGOUT-01, API-ORIGIN-01 e comportamento `internal_error`.
+- Seams: status/código estável, campos Zod, ausência da mensagem interna,
+  token, senha, detalhes de persistência e stack no corpo.
+- Desvio: o tratamento produtivo foi introduzido junto do boundary nos
+  steps 11/13; este step fecha a matriz regressiva central sem duplicar
+  implementação de erros.
+- Revisão: a ser executada em contexto isolado sobre `HEAD^...HEAD`.
+
 ## Verificação final da fase 2
 
 - Status: fase concluída; a feature F02 permanece `implementando` até
