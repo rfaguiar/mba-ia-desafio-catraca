@@ -270,8 +270,8 @@
 - Status: concluído; revisão Standards/Spec obrigatória após o commit.
 - Commit: `feat(F02): encapsular autenticação no BFF`.
 - Gates: red por redirecionamento interno vazado; 3 testes BFF verdes,
-  lint, typecheck e build web; suíte web final e `git diff --check`
-  pendentes do boundary.
+  suíte web 4/4, lint, typecheck, build, `git diff --check` e harness
+  completo verdes.
 - Contrato: API-SESSION-01, E2E-SESSION-01 e E2E-SECURITY-01 no boundary
   servidor same-origin.
 - Seams: cookie e `Origin` encaminhados somente entre browser/web/
@@ -280,6 +280,11 @@
 - Desvio: a fachada catch-all existente foi mantida; o endurecimento
   ficou na sanitização de redirect e na prova explícita da allowlist.
 - Revisão: a ser executada em contexto isolado sobre `HEAD^...HEAD`.
+- Revisão inicial: Standards 0; Spec pediu runtime real. O Compose passou
+  a fornecer `WEB_BASE_URL` ao backend; `POST /api/auth/register` via
+  origem web retornou 201 com `Set-Cookie` e `GET /api/auth/session`
+  retornou 200 com o mesmo principal. A inspeção browser permanece no
+  step 21, sem apresentar este smoke como E2E.
 
 ## Verificação final da fase 2
 
