@@ -88,7 +88,8 @@ persistidos no composition root e nunca incluído na imagem final.
 - Destino local: `npm test --workspace @catraca/web` — 17/17, incluindo
   oito casos de `safeLocalDestination`.
 - Gates: `npm run gates` — exit 0 e 8/8 E2E.
-- Boundary em revisão: `git diff HEAD^...HEAD` após o commit do step.
+- Boundary do step:
+  `git diff ab38aad51ec350b461994ebecdc16af19c57c610...b1d242d4bb7c7c3ca9c30d02a29d88960fc3171a`.
 - Revisão inicial: Standards 0 / Spec 1 no commit
   `7bd859a1d4fe7116c6bd018cf5bc20c3ee138ee8`; o teste revisitava `/`,
   rota pública.
