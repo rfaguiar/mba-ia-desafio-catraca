@@ -98,10 +98,11 @@
 
 ## Verificação final da fase 1
 
-- Pré-requisitos: Node 24.20.0, npm, Git, Docker/Compose, dependências
-  instaladas e portas 3000, 4000 e 5433 livres.
+- Pré-requisitos: Node 24.20.0, npm, Git, Docker/Compose e portas
+  3000, 4000 e 5433 livres.
+- Instalação reproduzível: `npm ci`.
 - Início do banco:
-  `docker compose -f docker-compose.yml up -d postgres`.
+  `docker compose -f docker-compose.yml up -d --wait postgres`.
 - URL local:
   `postgresql://catraca:catraca@127.0.0.1:5433/catraca?schema=public`.
 - Migração e seed:
