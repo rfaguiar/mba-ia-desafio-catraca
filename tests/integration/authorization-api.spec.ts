@@ -100,13 +100,21 @@ async function buildApp(): Promise<
       new URL('../fixtures/f02/authorization-resources.json', import.meta.url),
       'utf8',
     ),
-  ) as Array<{ id: string; name: string; ownerId: string }>;
+  ) as Array<{ id: string; name: string; ownerEmail: string }>;
+  const fixtureResources = fixture.map((resource) => ({
+    id: resource.id,
+    name: resource.name,
+    ownerId:
+      resource.ownerEmail === organizerA.email
+        ? organizerA.id
+        : 'organizer-b-id',
+  }));
   const authorizeEventOwner = new AuthorizeEventOwnerUseCase(
     new EventOwnershipAuthorizer(),
   );
   const handler = new F02AuthorizationProbeHandler(
     authorizeEventOwner,
-    fixture,
+    fixtureResources,
   );
   const resolveSession = {
     execute: vi.fn(async ({ token }: { token: string }) => {

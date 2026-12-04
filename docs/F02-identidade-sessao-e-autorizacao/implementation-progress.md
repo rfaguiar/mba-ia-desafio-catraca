@@ -339,9 +339,11 @@
 
 ### Step 17 — Preparation Pattern de autorização
 
-- Status: implementado; aguardando revisão isolada Standards/Spec
-  do commit deste slice.
-- Commit: `feat(F02): expor probe fechado de autorização`.
+- Status: implementado com correção de revisão aplicada; aguardando
+  releitura final Standards/Spec do boundary.
+- Commit: `db02717e3e0c3610b04af7eed7e84a30f0b93bb1`
+  (`feat(F02): expor probe fechado de autorização`), filho de
+  `87d519e96e87bd7b73568c247ff740ff58502ea2`.
 - Contrato: API-RESOURCE-01, API-RESOURCE-02, API-RESOURCE-03,
   API-RESOURCE-04 e API-RESOURCE-05.
 - Seams: listagem contém somente o recurso próprio; URL alheia e
@@ -357,10 +359,17 @@
 - Runtime real: organizador A fez login, listou somente
   `f02-resource-a` e recebeu `404 not_found` para o recurso B.
 - `git diff --check` e o scan de padrões sensíveis ficaram verdes.
-- Desvio: os IDs aleatórios da seed não são persistentes no fixture
-  estático, portanto o probe usa o e-mail persistido e normalizado como
-  chave opaca do proprietário; F03 substituirá a fixture por UUIDs
-  reais sem redefinir a política.
+- Decisão: o fixture associa o recurso ao e-mail normalizado da seed;
+  o composition root resolve esse e-mail para o UUID persistido antes
+  de construir o probe, de modo que a autorização compara os IDs reais.
+- Desvio de empacotamento: o fixture não entra na imagem final; o
+  Compose de teste/desenvolvimento o monta somente como leitura.
+- Revisão inicial: Standards 0, Spec 2. Spec exigiu autorização por
+  UUID persistido e impediu copiar o fixture para a imagem final.
+  A correção resolve os e-mails do fixture para IDs confiáveis no
+  composition root, não altera o principal e troca a cópia Docker por
+  bind mount de leitura no Compose. Testes 4/4, lint, typecheck,
+  arquitetura, build, runtime e `npm run gates` foram repetidos verdes.
 
 ## Verificação final da fase 3
 

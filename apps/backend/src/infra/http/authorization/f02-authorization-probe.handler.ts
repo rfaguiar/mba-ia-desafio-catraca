@@ -1,6 +1,5 @@
 import { UnauthenticatedError } from '../../../domain/_shared/errors.js';
 import { AuthorizationResourceNotFoundError } from '../../../domain/authorization/errors.js';
-import type { ResolveSessionPrincipal } from '../../../usecase/session/resolve-session.dto.js';
 import type { AuthorizeEventOwnerUseCase } from '../../../usecase/authorization/authorize-event-owner.usecase.js';
 import type { Handler, HttpRequest, HttpResponse } from '../types.js';
 
@@ -25,10 +24,9 @@ export class F02AuthorizationProbeHandler implements Handler {
     const principal = request.principal;
     if (!principal) throw new UnauthenticatedError();
 
-    const probePrincipal = toProbePrincipal(principal);
     await this.authorizeEventOwner.execute({
-      principal: probePrincipal,
-      ownerId: probePrincipal.id,
+      principal,
+      ownerId: principal.id,
     });
 
     const eventId = request.params['eventId'];
@@ -36,18 +34,18 @@ export class F02AuthorizationProbeHandler implements Handler {
       return {
         status: 200,
         body: this.resources
-          .filter((resource) => resource.ownerId === probePrincipal.id)
+          .filter((resource) => resource.ownerId === principal.id)
           .map(toPublicResource),
       };
     }
 
     const resource = this.resources.find((candidate) => candidate.id === eventId);
-    if (!resource || resource.ownerId !== probePrincipal.id) {
+    if (!resource || resource.ownerId !== principal.id) {
       throw new AuthorizationResourceNotFoundError();
     }
 
     await this.authorizeEventOwner.execute({
-      principal: probePrincipal,
+      principal,
       ownerId: resource.ownerId,
     });
     return {
@@ -55,15 +53,6 @@ export class F02AuthorizationProbeHandler implements Handler {
       body: toPublicResource(resource),
     };
   }
-}
-
-function toProbePrincipal(
-  principal: ResolveSessionPrincipal,
-): ResolveSessionPrincipal {
-  return {
-    ...principal,
-    id: principal.email,
-  };
 }
 
 function toPublicResource(

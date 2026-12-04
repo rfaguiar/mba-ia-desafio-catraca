@@ -27,7 +27,6 @@ ENV NODE_ENV=production
 COPY --from=runtime-dependencies /app/node_modules /app/node_modules
 COPY --from=build /app/apps/backend/dist ./dist
 COPY --from=build /app/apps/backend/generated ./generated
-COPY tests/fixtures/f02/authorization-resources.json /app/tests/fixtures/f02/authorization-resources.json
 USER node
 EXPOSE 4000
 CMD ["node", "dist/src/main.js"]

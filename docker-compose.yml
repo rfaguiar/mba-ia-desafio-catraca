@@ -36,6 +36,8 @@ services:
       SEED_PASSWORD: Catraca123!
     ports:
       - "127.0.0.1:4000:4000"
+    volumes:
+      - ./tests/fixtures/f02:/app/tests/fixtures/f02:ro
     networks:
       - foundation
     labels:

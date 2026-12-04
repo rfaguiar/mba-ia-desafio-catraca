@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { PrismaClient } from '../generated/client/client.js';
 import { config } from './config/env.js';
 import type { DatabaseHealthGateway } from './domain/health/database-health.gateway.js';
+import type { UserRepository } from './domain/identity/user.repository.js';
 import { PrismaDatabaseHealthGateway } from './infra/gateway/prisma-database-health.gateway.js';
 import { SimulatedPaymentGateway } from './infra/gateway/simulated-payment.gateway.js';
 import { GetFoundationPreparationHandler } from './infra/http/foundation/get-foundation-preparation.handler.js';
@@ -164,7 +165,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   const authorizationProbeHandler = config.f02AuthzProbeEnabled
     ? new F02AuthorizationProbeHandler(
         authorizeEventOwner,
-        await loadAuthorizationProbeResources(),
+        await loadAuthorizationProbeResources(userRepository),
       )
     : undefined;
   const sessionCookie = {
@@ -209,12 +210,14 @@ const authorizationProbeResourcesSchema = z
     z.object({
       id: z.string().min(1),
       name: z.string().min(1),
-      ownerId: z.email(),
+      ownerEmail: z.email(),
     }),
   )
   .min(1);
 
-async function loadAuthorizationProbeResources(): Promise<
+async function loadAuthorizationProbeResources(
+  userRepository: UserRepository,
+): Promise<
   AuthorizationProbeResource[]
 > {
   const fixturePath = resolve(
@@ -222,7 +225,23 @@ async function loadAuthorizationProbeResources(): Promise<
     '../../tests/fixtures/f02/authorization-resources.json',
   );
   const parsed: unknown = JSON.parse(await readFile(fixturePath, 'utf8'));
-  return authorizationProbeResourcesSchema.parse(parsed);
+  const fixtures = authorizationProbeResourcesSchema.parse(parsed);
+  return Promise.all(
+    fixtures.map(async (fixture) => {
+      const owner = await userRepository.findByEmail(fixture.ownerEmail);
+      if (!owner || owner.role !== 'organizer') {
+        throw new Error(
+          `Authorization fixture organizer is missing: ${fixture.ownerEmail}`,
+        );
+      }
+
+      return {
+        id: fixture.id,
+        name: fixture.name,
+        ownerId: owner.id,
+      };
+    }),
+  );
 }
 
 async function start(): Promise<void> {
