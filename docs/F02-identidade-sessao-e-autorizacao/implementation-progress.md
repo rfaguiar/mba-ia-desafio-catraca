@@ -122,8 +122,11 @@
   estados ausente, expirado e revogado têm erros de sessão neutros
   `401`. Gates: 10 testes focados, lint, typecheck, arquitetura,
   build e `git diff --check` verdes. Releitura Spec: 0 achados;
-  Standards: metadados desta correção auditável completados no commit
-  documental seguinte.
+  releitura Standards: metadados desta correção incompletos na primeira
+  tentativa. O commit documental
+  `4b8c440` recebeu Standards 1 / Spec 0 e foi corrigido pelo boundary
+  documental atual; este boundary deve receber revisão limpa antes do
+  step 7.
 
 ## Verificação final da fase 1
 
