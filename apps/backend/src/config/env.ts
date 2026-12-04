@@ -8,6 +8,11 @@ const schema = z
     port: z.coerce.number().int().min(1).max(65535).default(4000),
     logLevel: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
     databaseUrl: z.string().min(1, 'DATABASE_URL is required'),
+    sessionTtlSeconds: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(604_800),
     gatewayMode: z.literal('simulated').default('simulated'),
     gatewayShortDelayMs: z.coerce.number().int().positive().optional(),
     gatewayLongDelayMs: z.coerce.number().int().positive().optional(),
@@ -27,6 +32,7 @@ const parsed = schema.safeParse({
   port: process.env['BACKEND_PORT'] ?? process.env['PORT'],
   logLevel: process.env['LOG_LEVEL'],
   databaseUrl: process.env['DATABASE_URL'],
+  sessionTtlSeconds: process.env['SESSION_TTL_SECONDS'],
   gatewayMode: process.env['GATEWAY_MODE'],
   gatewayShortDelayMs: process.env['GATEWAY_SHORT_DELAY_MS'],
   gatewayLongDelayMs: process.env['GATEWAY_LONG_DELAY_MS'],

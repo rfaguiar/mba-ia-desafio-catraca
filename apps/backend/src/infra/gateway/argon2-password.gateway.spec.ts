@@ -1,10 +1,10 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { argon2i, hash } from 'argon2';
 import { Argon2PasswordGateway } from './argon2-password.gateway.js';
 
 describe('Argon2PasswordGateway', () => {
   test('hashes and verifies a password without storing plaintext', async () => {
-    const gateway = new Argon2PasswordGateway({
+    const gateway = await Argon2PasswordGateway.create({
       memoryCost: 1_024,
       timeCost: 1,
       parallelism: 1,
@@ -19,7 +19,7 @@ describe('Argon2PasswordGateway', () => {
   });
 
   test('uses injected adaptive parameters and rejects a different password', async () => {
-    const gateway = new Argon2PasswordGateway({
+    const gateway = await Argon2PasswordGateway.create({
       memoryCost: 2_048,
       timeCost: 2,
       parallelism: 1,
@@ -33,8 +33,23 @@ describe('Argon2PasswordGateway', () => {
     ).resolves.toBe(false);
   });
 
+  test('performs the same adaptive comparison path for unknown users', async () => {
+    const gateway = await Argon2PasswordGateway.create({
+      memoryCost: 1_024,
+      timeCost: 1,
+      parallelism: 1,
+    });
+
+    const hashSpy = vi.spyOn(gateway, 'hash');
+    await expect(gateway.verifyDummy('SenhaSegura123')).resolves.toBe(false);
+    await expect(gateway.verifyDummy('catraca-dummy-password')).resolves.toBe(
+      true,
+    );
+    expect(hashSpy).not.toHaveBeenCalled();
+  });
+
   test('treats malformed stored hashes as non-matching credentials', async () => {
-    const gateway = new Argon2PasswordGateway({
+    const gateway = await Argon2PasswordGateway.create({
       memoryCost: 1_024,
       timeCost: 1,
       parallelism: 1,
@@ -68,7 +83,7 @@ describe('Argon2PasswordGateway', () => {
       timeCost: 1,
       parallelism: 1,
     });
-    const gateway = new Argon2PasswordGateway({
+    const gateway = await Argon2PasswordGateway.create({
       memoryCost: 1_024,
       timeCost: 1,
       parallelism: 1,
@@ -78,7 +93,7 @@ describe('Argon2PasswordGateway', () => {
   });
 
   test('rejects non-canonical PHC encoding and invalid parameter ranges', async () => {
-    const gateway = new Argon2PasswordGateway({
+    const gateway = await Argon2PasswordGateway.create({
       memoryCost: 1_024,
       timeCost: 1,
       parallelism: 1,

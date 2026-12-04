@@ -3,9 +3,9 @@
 ## Estado atual
 
 - Status: implementando
-- Branch: `feature/F02-identidade-sessao-e-autorizacao`
+- Branch: `feature/F02-fase-02-sessoes-opacas`
 - Início: 2026-12-03T20:51:04Z
-- Escopo: fase 1 — rastreabilidade e núcleo de identidade
+- Escopo: fase 2 — sessões opacas
 
 ## Slices auditáveis
 
@@ -102,6 +102,169 @@
   cria banco exclusivo por execução, cria nele a tabela compatível,
   limpa somente IDs próprios e remove o banco ao final; execução
   concorrente usa namespaces PostgreSQL distintos.
+
+### Step 6 — Modelo de sessão
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit
+  deste slice.
+- Commit: `feat(F02): modelar ciclo de vida de sessões opacas`.
+- Gates: teste comportamental em red por módulos ausentes, depois 7/7
+  em green; typecheck e gates completos do backend no commit.
+- Contrato: SVC-SESSION-01, SVC-SESSION-02, SVC-SESSION-03.
+- Seams: ciclo absoluto de expiração, revogação idempotente,
+  ausência de material secreto na serialização e token SHA-256
+  derivado do valor opaco.
+- Desvio: o relógio é recebido pelo boundary de criação/verificação
+  para tornar expiração determinística sem introduzir uma porta extra.
+- Correção de revisão
+  `1a508f8dd2df60d2206ffe5e64652e15551d8035`: sessão não pode estar
+  ativa antes da criação; revogação prévia à criação é rejeitada e os
+  estados ausente, expirado e revogado têm erros de sessão neutros
+  `401`. Gates: 10 testes focados, lint, typecheck, arquitetura,
+  build e `git diff --check` verdes. Releitura Spec: 0 achados;
+  releitura Standards: metadados desta correção incompletos na primeira
+  tentativa. O commit documental
+  `4b8c440` recebeu Standards 1 / Spec 0 e foi corrigido pelo boundary
+  documental atual; este boundary deve receber revisão limpa antes do
+  step 7.
+
+### Step 7 — Migração de sessões
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): persistir sessões opacas com Prisma`.
+- Gates: red por adapter ausente; 4 testes de integração Prisma/PostgreSQL
+  verdes, migração aplicada em banco local e gates completos do backend.
+- Contrato: SVC-SESSION-01, SVC-SESSION-02 e SVC-SESSION-03.
+- Seams: round-trip por hash, revogação persistida, cascade do usuário,
+  constraints e índices do SQL real; nenhuma coluna de token bruto.
+- Desvio: o índice parcial de expiração é declarado na migração real
+  e representado pelo índice Prisma equivalente para manter o client
+  sem drift funcional. Revisão detectou que o Prisma não representa
+  índices parciais; a declaração foi removida do schema e o SQL real
+  passou a ser validado pela definição `WHERE`.
+
+### Step 8 — Criação atômica de conta e sessão
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): criar conta e sessão em transação única`.
+- Gates: red pelo caso de uso sem sessão; 8 testes focados verdes,
+  incluindo commit e rollback no PostgreSQL real; gates completos.
+- Contrato: API-REGISTER-01, API-REGISTER-04 e E2E-FOUNDATION-01.
+- Seams: cadastro devolve token opaco ao boundary, persiste usuário e
+  sessão dentro do mesmo `UnitOfWork`, reverte ambos em falha e mantém
+  apenas hash no estado persistido.
+- Desvio: o TTL passou a configuração validada
+  `SESSION_TTL_SECONDS`, com default de 604800 segundos e `.env.test`
+  explícito.
+
+### Step 9 — Resolução de sessão
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): resolver principal por sessão opaca`.
+- Gates: red pelo caso de uso ausente; 5 testes focados verdes e
+  gates completos.
+- Contrato: SVC-SESSION-01, SVC-SESSION-02 e SVC-SESSION-03.
+- Seams: token é derivado em hash antes do lookup, sessão ativa resolve
+  principal público, e token desconhecido/expirado/revogado/órfão
+  devolve ausência sem segunda revogação ou dados sensíveis.
+- Desvio: `IdentityPrincipal` ficou em `domain/authorization`; o gate
+  arquitetural exige `identity-principal.vo.ts` em vez de
+  `identity.principal.ts` descrito na spec. Correção de revisão:
+  o VO recebe somente dados públicos estreitos, sem importar a entidade
+  `User`, e expõe `value`/`equals`.
+
+### Step 10 — Autenticação e revogação
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): autenticar e revogar sessões opacas`.
+- Gates: red pelos casos de uso ausentes; 16 testes focados verdes,
+  incluindo Argon2 dummy, rotação, revogação condicional e PostgreSQL.
+- Contrato: API-LOGIN-01, API-LOGIN-02, API-LOGOUT-01,
+  SVC-SESSION-01, SVC-SESSION-02 e SVC-SESSION-03.
+- Seams: e-mail inexistente e senha incorreta têm erro público idêntico
+  e custo Argon2 comparável; login rotaciona sessão anterior na
+  transação; logout desconhecido/repetido não produz segundo efeito.
+- Desvio: o adapter de senha recebeu `verifyDummy` para manter o hash
+  fictício adaptativo dentro da porta, sem segredo/configuração
+  adicional no caso de uso. O gate estrutural exigiu
+  `revoke-session.dto.ts` além do arquivo de caso de uso listado.
+- Correção de revisão: `Argon2PasswordGateway.create` pré-calcula o hash
+  dummy antes do aceite de requisições; `verifyDummy` executa somente
+  uma comparação e o teste impede hash lazy no cold path.
+
+## Verificação final da fase 2
+
+- Status: fase concluída; a feature F02 permanece `implementando` até
+  as fases 3–5.
+- Commits dos steps:
+  - Step 6: `396c71b`, correção `1a508f8`, auditoria `4b8c440`,
+    disposition `4f6313d`.
+  - Step 7: `8720f79`, correção `7924dc3`.
+  - Step 8: `7282771`.
+  - Step 9: `a32a0c4`, correção `18e2875`.
+  - Step 10: `75726f5`, correção `39f0907`.
+- Revisões: cada commit de comportamento e suas correções receberam
+  contexto isolado Standards/Spec; achados e correções estão
+  persistidos em
+  `review-log-phase-2.md`, com os boundaries finais em 0/0.
+- Testes: backend completo verde com 20 arquivos e 68 testes. O comando
+  raiz `npm run test:integration` terminou com zero sem arquivos na
+  pasta raiz; a integração F02 real está co-localizada no backend.
+- Gates oficiais: `npm run gates` passou Prisma, lint, typecheck,
+  arquitetura, build, audit, segredos, preparação, entrega, artefatos,
+  runtime, migração/seed e 3 E2E da fundação.
+- Migração: `prisma migrate deploy` aplicou
+  `20261204131000_identity_sessions`; testes isolados recriaram o SQL
+  real e verificaram constraints, FK, índices e predicado parcial.
+- Contrato: SVC-SESSION-01/02/03 têm seams verdes. Os efeitos internos
+  de API-REGISTER-01/LOGIN-01/LOGIN-02/LOGOUT-01 estão prontos, mas a
+  observação HTTP, BFF, cookie e UI continua deliberadamente pendente
+  nas fases 3–5.
+- Segurança: `git diff --check master...HEAD` e scan de segredos
+  passaram; banco persiste somente `token_hash` e sessões são
+  revogadas condicionalmente.
+- Regressões: nenhuma observada.
+- Pré-requisitos desta fase: seed de F01 ainda existente e
+  `SESSION_TTL_SECONDS=604800` produzido em `.env.test` e
+  `.env.example`. O fixture/probe de autorização pertence ao step 17.
+- Rollback do PR: preferir correção forward e, se ainda não deployado,
+  reverter somente os commits da fase. Com o schema já aplicado,
+  parar a instância F02 atualmente deployada antes do rollback,
+  respaldar o banco, remover apenas as sessões e o registro da
+  migration:
+
+  ```sql
+  BEGIN;
+  DROP TABLE IF EXISTS "sessions";
+  DELETE FROM "_prisma_migrations"
+  WHERE migration_name = '20261204131000_identity_sessions';
+  COMMIT;
+  ```
+
+  Esse rollback é destrutivo para sessões ativas, preserva os usuários
+  e demais dados de F01 e exige reenviar o app compatível com o schema
+  anterior e somente depois iniciá-lo. Nenhuma migration prévia de F01
+  é recriada ou alterada.
+
+## Correções dos comentários do PR #7
+
+- `4801243692`: a relação Prisma declara
+  `onUpdate: NoAction`, alinhada à FK da migration. O teste PostgreSQL
+  verifica o `confupdtype` `a` (`NO ACTION`) para evitar drift futuro.
+- `4801243756`: `SessionPrismaRepository.revoke` carrega a sessão e
+  chama `Session.revoke` antes do `UPDATE`, rejeitando timestamp
+  anterior à criação ou inválido; a condição `revoked_at IS NULL`
+  preserva a idempotência concorrente.
+- Defesa persistente: a migration ganhou
+  `ck_sessions_revocation_after_creation`, impedindo que outro caller
+  grave revogação anterior à criação fora do caso de uso; um teste raw
+  comprova que PostgreSQL rejeita a escrita inválida.
+- Gates desta correção: teste Prisma 6/6 em PostgreSQL real, geração
+  Prisma, typecheck, lint, arquitetura, build e `git diff --check`.
+- Revisões dos comentários: correção inicial `5c7206c`; Standards
+  encontrou falta de prova comportamental da constraint, resolvida no
+  commit de teste `4ef3e83`; a revalidação final terminou Standards 0 /
+  Spec 0.
 
 ## Verificação final da fase 1
 

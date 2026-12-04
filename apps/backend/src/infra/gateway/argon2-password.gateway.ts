@@ -8,7 +8,17 @@ export type Argon2PasswordOptions = {
 };
 
 export class Argon2PasswordGateway implements PasswordHasherGateway {
-  constructor(private readonly options: Argon2PasswordOptions) {}
+  private constructor(
+    private readonly options: Argon2PasswordOptions,
+    private readonly dummyHash: string,
+  ) {}
+
+  static async create(
+    options: Argon2PasswordOptions,
+  ): Promise<Argon2PasswordGateway> {
+    const dummyHash = await hash('catraca-dummy-password', options);
+    return new Argon2PasswordGateway(options, dummyHash);
+  }
 
   async hash(password: string): Promise<string> {
     return hash(password, {
@@ -21,6 +31,10 @@ export class Argon2PasswordGateway implements PasswordHasherGateway {
   async verify(password: string, passwordHash: string): Promise<boolean> {
     if (!isValidArgon2IdHash(passwordHash)) return false;
     return verify(passwordHash, password);
+  }
+
+  async verifyDummy(password: string): Promise<boolean> {
+    return this.verify(password, this.dummyHash);
   }
 }
 
