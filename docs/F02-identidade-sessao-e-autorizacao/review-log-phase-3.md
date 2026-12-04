@@ -26,11 +26,11 @@ Os registros finais recebidos dos contextos isolados foram:
 
 | Step | Standards | Spec |
 |---|---|---|
-| 11 | `standards-step11-last`: “0 actionable findings” | `spec-step11-last`: “0 actionable issues” |
-| 12 | `standards-step12-close`: “0 actionable findings” | `spec-step12-close`: “0 actionable findings” |
-| 13 | `standards-step13-final`: “0 actionable findings” | `spec-step13-final`: “0 actionable findings” |
-| 14 | `standards-step14-zero`: “0 actionable findings” | `spec-step14-zero`: “0 actionable findings” |
-| 15 | `standards-step15-final`: “0 achados acionáveis” | `spec-step15-final`: “Findings: 0” |
+| 11 | [`standards-step11-last`](#step-11--record-final) | [`spec-step11-last`](#step-11--record-final) |
+| 12 | [`standards-step12-close`](#step-12--record-final) | [`spec-step12-close`](#step-12--record-final) |
+| 13 | [`standards-step13-final`](#step-13--record-final) | [`spec-step13-final`](#step-13--record-final) |
+| 14 | [`standards-step14-zero`](#step-14--record-final) | [`spec-step14-zero`](#step-14--record-final) |
+| 15 | [`standards-step15-final`](#step-15--record-final) | [`spec-step15-final`](#step-15--record-final) |
 
 ## Gates por boundary
 
@@ -65,6 +65,8 @@ Os registros finais recebidos dos contextos isolados foram:
 - Diff: `git diff master...5f9ced6`.
 - Commits: `git log master..5f9ced6 --oneline`.
 - Registros: `standards-phase3-global` e `spec-phase3-global`.
+- Registros: [`standards-phase3-global`](#review-global--record-final)
+  e [`spec-phase3-global`](#review-global--record-final).
 - Standards: 0 achados acionáveis.
 - Spec: 0 achados acionáveis.
 - Veredito: steps 11–15 completos e dentro do escopo da fase 3.
@@ -80,3 +82,45 @@ Os registros finais recebidos dos contextos isolados foram:
   e o smoke real BFF passaram antes do PR.
 - A revisão é independente da autoria da implementação; nenhum contexto
   revisor criou o PR, aprovou o PR ou editou o worktree.
+
+## Registros finais dos contextos
+
+### Step 11 — record final
+
+- `standards-step11-last`: “Standards review: 0 actionable findings”.
+- `spec-step11-last`: “0 actionable issues. The expired/revoked matrix now
+  covers both cases explicitly for API-SESSION-02”.
+
+### Step 12 — record final
+
+- `standards-step12-close`: “Standards: 0 actionable findings”.
+- `spec-step12-close`: “0 actionable findings. Step 12’s middleware
+  resolves the principal solely from the session cookie”.
+
+### Step 13 — record final
+
+- `standards-step13-final`: “Standards: 0 actionable findings”.
+- `spec-step13-final`: “Spec: 0 actionable findings. Origin checks run
+  before handlers for register, login and logout”.
+
+### Step 14 — record final
+
+- `standards-step14-zero`: “Standards: 0 actionable findings”.
+- `spec-step14-zero`: “0 actionable findings. Protocol-relative redirect
+  finding is resolved”.
+
+### Step 15 — record final
+
+- `standards-step15-final`: “Standards: 0 achados acionáveis”.
+- `spec-step15-final`: “Findings: 0. Prior finding resolved”.
+
+### Review global — record final
+
+- `standards-phase3-global`: “0 actionable Standards findings”.
+- `spec-phase3-global`: “Achados: 0. Steps 11–15 complete and within
+  scope”.
+
+Os registros acima são as saídas finais dos contextos isolados. Os
+comandos de reprodução permanecem nas tabelas de range e gates; qualquer
+leitor pode repetir o diff e o teste sem depender de uma transcrição
+externa.
