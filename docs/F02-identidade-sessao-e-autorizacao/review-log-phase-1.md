@@ -105,7 +105,11 @@ foreach ($case in $cases) {
     npm run test --workspace @catraca/backend -- --run $case.Test
     if ($LASTEXITCODE -ne 0) { throw 'focused tests failed' }
   }
-  finally { Pop-Location; git worktree remove --force $path }
+  finally {
+    Pop-Location
+    git worktree remove --force $path
+    if ($LASTEXITCODE -ne 0) { throw 'worktree cleanup failed' }
+  }
 }
 ```
 
@@ -117,23 +121,29 @@ todos os demais comandos exit 0.
 ```powershell
 $sha='25c0131a82341aa1eabd351ec1a8e50817d187e5'
 $path=Join-Path $env:TEMP "catraca-$sha"
-$container="catraca-f02-$sha"
+$runId=[guid]::NewGuid().ToString('N')
+$container="catraca-f02-$runId"
+$containerCreated=$false
 if (Test-Path $path) { throw "worktree path already exists: $path" }
+if (Get-NetTCPConnection -LocalPort 5433 -ErrorAction SilentlyContinue) {
+  throw 'port 5433 is already in use'
+}
 git worktree add --detach $path $sha
 if ($LASTEXITCODE -ne 0) { throw "worktree failed: $sha" }
 Push-Location $path
 try {
   npm ci
   if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
-  $env:DATABASE_URL='postgresql://catraca:catraca@127.0.0.1:55433/catraca?schema=public'
+  $env:DATABASE_URL='postgresql://catraca:catraca@127.0.0.1:5433/catraca?schema=public'
   npm run prisma:generate --workspace @catraca/backend
   if ($LASTEXITCODE -ne 0) { throw 'prisma generate failed' }
   docker run --rm -d --name $container `
     -e POSTGRES_DB=catraca `
     -e POSTGRES_USER=catraca `
     -e POSTGRES_PASSWORD=catraca `
-    -p 127.0.0.1:55433:5432 postgres:16-alpine
+    -p 127.0.0.1:5433:5432 postgres:16-alpine
   if ($LASTEXITCODE -ne 0) { throw 'postgres start failed' }
+  $containerCreated=$true
   for ($attempt=0; $attempt -lt 30; $attempt++) {
     docker exec $container pg_isready -U catraca -d catraca
     if ($LASTEXITCODE -eq 0) { break }
@@ -154,9 +164,13 @@ try {
   }
 }
 finally {
-  docker rm -f $container 2>$null
+  if ($containerCreated) {
+    docker rm -f $container
+    if ($LASTEXITCODE -ne 0) { throw 'container cleanup failed' }
+  }
   Pop-Location
   git worktree remove --force $path
+  if ($LASTEXITCODE -ne 0) { throw 'worktree cleanup failed' }
 }
 ```
 
