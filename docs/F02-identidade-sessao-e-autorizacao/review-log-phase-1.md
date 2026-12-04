@@ -87,6 +87,7 @@ foreach ($case in $cases) {
   $sha=$case.Sha
   $path=Join-Path $env:TEMP "catraca-$sha"
   $previousDatabaseUrl=$env:DATABASE_URL
+  $gateError=$null
   if (Test-Path $path) { throw "worktree path already exists: $path" }
   git worktree add --detach $path $sha
   if ($LASTEXITCODE -ne 0) { throw "worktree failed: $sha" }
@@ -106,6 +107,7 @@ foreach ($case in $cases) {
     npm run test --workspace @catraca/backend -- --run $case.Test
     if ($LASTEXITCODE -ne 0) { throw 'focused tests failed' }
   }
+  catch { $gateError=$_ }
   finally {
     $cleanupErrors=@()
     try { Pop-Location } catch {
@@ -116,18 +118,19 @@ foreach ($case in $cases) {
       if ($LASTEXITCODE -ne 0) {
         throw 'worktree deregistration failed'
       }
-      if (Test-Path $path) {
+    } catch { $cleanupErrors += "worktree deregistration failed: $_" }
+    try {
+      if (Test-Path -LiteralPath $path) {
         Remove-Item -Recurse -Force -LiteralPath $path
       }
-    } catch { $cleanupErrors += "worktree cleanup failed: $_" }
+    } catch { $cleanupErrors += "directory cleanup failed: $_" }
     if ($null -eq $previousDatabaseUrl) {
       Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
     } else {
       $env:DATABASE_URL=$previousDatabaseUrl
     }
-    if ($cleanupErrors.Count -gt 0) {
-      throw ($cleanupErrors -join '; ')
-    }
+    if ($gateError) { $cleanupErrors += $gateError.ToString() }
+    if ($cleanupErrors.Count -gt 0) { throw ($cleanupErrors -join '; ') }
   }
 }
 ```
@@ -203,11 +206,15 @@ finally {
     if ($LASTEXITCODE -ne 0) {
       throw 'worktree deregistration failed'
     }
-    if (Test-Path $path) {
+  } catch {
+    $cleanupErrors += "worktree deregistration failed: $_"
+  }
+  try {
+    if (Test-Path -LiteralPath $path) {
       Remove-Item -Recurse -Force -LiteralPath $path
     }
   } catch {
-    $cleanupErrors += "worktree cleanup failed: $_"
+    $cleanupErrors += "directory cleanup failed: $_"
   }
   if ($null -eq $previousDatabaseUrl) {
     Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
