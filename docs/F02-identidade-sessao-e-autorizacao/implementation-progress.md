@@ -257,10 +257,13 @@
   preserva a idempotência concorrente.
 - Defesa persistente: a migration ganhou
   `ck_sessions_revocation_after_creation`, impedindo que outro caller
-  grave revogação anterior à criação fora do caso de uso.
-- Gates desta correção: teste Prisma 5/5 em PostgreSQL real, geração
+  grave revogação anterior à criação fora do caso de uso; um teste raw
+  comprova que PostgreSQL rejeita a escrita inválida.
+- Gates desta correção: teste Prisma 6/6 em PostgreSQL real, geração
   Prisma, typecheck, lint, arquitetura, build e `git diff --check`.
-- Revisões dos comentários: pendente no PR após publicação do commit.
+- Revisões dos comentários: correção inicial `5c7206c`; Standards
+  encontrou falta de prova comportamental da constraint, resolvida no
+  commit de teste seguinte antes da revalidação.
 
 ## Verificação final da fase 1
 

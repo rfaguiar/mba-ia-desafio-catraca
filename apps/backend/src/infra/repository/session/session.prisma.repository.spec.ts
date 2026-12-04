@@ -145,6 +145,21 @@ describe('SessionPrismaRepository', () => {
     });
   });
 
+  test('database rejects revocation before creation', async () => {
+    const userId = await persistUser();
+    const session = createSession(userId, '8');
+    createdSessionIds.add(session.id);
+    await repository.save(session);
+
+    await expect(
+      prisma.$executeRaw`
+        UPDATE "sessions"
+        SET "revoked_at" = ${new Date('2026-12-04T11:59:59.999Z')}
+        WHERE "id" = ${session.id}::uuid
+      `,
+    ).rejects.toThrow(/ck_sessions_revocation_after_creation/u);
+  });
+
   test('removes sessions when their user is deleted', async () => {
     const userId = await persistUser();
     const session = createSession(userId, 'c');

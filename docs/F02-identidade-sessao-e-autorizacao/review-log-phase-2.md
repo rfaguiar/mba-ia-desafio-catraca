@@ -20,7 +20,8 @@ step seguinte até a correção receber nova revisão.
 | `75726f5` | 1 | 1 | Dummy hash lazily gerado no cold path; corrigido em `39f0907`. |
 | `39f0907` | 0 | 0 | Step 10 limpo. |
 | `d3f0100` | 2 | 0 | Closeout sem evidência persistida e rollback de schema inexequível; corrigidos por este boundary documental. |
-| PR #7 `4801243692` / `4801243756` | 2 | 2 | FK divergente entre Prisma/PostgreSQL e revogação sem validação temporal; correção testada em commit adicional na mesma branch. |
+| PR #7 `4801243692` / `4801243756` — `5c7206c` | 1 | 0 | Código corrigiu FK e revogação temporal; Standards exigiu provar o comportamento da nova constraint no banco. |
+| PR #7 — correção de teste da constraint | pendente | pendente | Teste raw verifica rejeição de `revoked_at < created_at` em PostgreSQL. |
 
 ## Revisão agregada da fase
 
