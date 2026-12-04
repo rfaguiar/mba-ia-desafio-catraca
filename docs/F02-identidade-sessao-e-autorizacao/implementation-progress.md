@@ -3,9 +3,9 @@
 ## Estado atual
 
 - Status: implementando
-- Branch: `feature/F02-fase-03-boundary-http-bff`
+- Branch: `feature/F02-fase-04-autorizacao-interfaces`
 - Início: 2026-12-03T20:51:04Z
-- Escopo: fase 3 — boundary HTTP e BFF
+- Escopo: fase 4 — autorização e interfaces
 
 ## Slices auditáveis
 
@@ -310,6 +310,24 @@
 - Revisão inicial: Standards 0; Spec pediu prova explícita da ausência
   de token, senha, detalhes, stack e SQL no JSON serializado. O teste
   de 500 agora afirma cada marcador além da igualdade do corpo.
+
+### Step 16 — Política papel e proprietário
+
+- Status: implementado; aguardando revisão isolada Standards/Spec
+  do commit deste slice.
+- Commit: `feat(F02): aplicar política de proprietário`.
+- Contrato: SVC-ACCESS-01, SVC-ACCESS-02 e SVC-ACCESS-03.
+- Seams: proprietário organizador autorizado; organizador alheio,
+  participante e visitante recusados com erro `forbidden` neutro.
+- Itens: política de domínio reutilizável, erro de acesso sem detalhes
+  e caso de uso que recebe somente principal público e `ownerId`
+  proveniente de fonte confiável.
+- TDD: primeiro vermelho pelo módulo ausente; quatro testes verdes.
+- Desvio: o principal público é convertido para `IdentityPrincipal` no
+  caso de uso, preservando a mesma fronteira tipada já usada no HTTP.
+  O gate estrutural exige o sufixo `.gateway.ts`, portanto a política
+  descrita como `event-ownership.authorizer.ts` foi nomeada
+  `event-ownership.gateway.ts`.
 
 ## Verificação final da fase 3
 
