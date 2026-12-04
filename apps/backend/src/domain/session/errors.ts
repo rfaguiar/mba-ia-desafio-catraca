@@ -1,4 +1,4 @@
-import { DomainError } from '../_shared/errors.js';
+import { DomainError, UnauthenticatedError } from '../_shared/errors.js';
 
 export class InvalidSessionExpirationError extends DomainError {
   readonly code = 'invalid_session_expiration';
@@ -15,5 +15,23 @@ export class InvalidSessionTokenHashError extends DomainError {
 
   constructor() {
     super('Session token hash must be a lowercase SHA-256 digest');
+  }
+}
+
+export class SessionNotFoundError extends UnauthenticatedError {
+  constructor() {
+    super('Session not found');
+  }
+}
+
+export class SessionExpiredError extends UnauthenticatedError {
+  constructor() {
+    super('Session expired');
+  }
+}
+
+export class SessionRevokedError extends UnauthenticatedError {
+  constructor() {
+    super('Session revoked');
   }
 }

@@ -1,4 +1,9 @@
 import { describe, expect, test } from 'vitest';
+import {
+  SessionExpiredError,
+  SessionNotFoundError,
+  SessionRevokedError,
+} from './errors.js';
 import { Session } from './session.entity.js';
 
 const userId = '123e4567-e89b-42d3-a456-426614174000';
@@ -39,6 +44,20 @@ describe('Session', () => {
     );
   });
 
+  test('is inactive before creation and for an invalid clock', () => {
+    const session = Session.create({
+      userId,
+      tokenHash,
+      ttlSeconds: 60,
+      createdAt,
+    });
+
+    expect(
+      session.isActiveAt(new Date('2026-12-04T11:59:59.999Z')),
+    ).toBe(false);
+    expect(session.isActiveAt(new Date('invalid'))).toBe(false);
+  });
+
   test('revokes once and remains inactive afterward', () => {
     const session = Session.create({
       userId,
@@ -53,6 +72,20 @@ describe('Session', () => {
 
     expect(session.revokedAt).toEqual(revokedAt);
     expect(session.isActiveAt(revokedAt)).toBe(false);
+  });
+
+  test('rejects revocation before creation', () => {
+    const session = Session.create({
+      userId,
+      tokenHash,
+      ttlSeconds: 60,
+      createdAt,
+    });
+
+    expect(() =>
+      session.revoke(new Date('2026-12-04T11:59:59.999Z')),
+    ).toThrowError('Session expiration must follow its creation');
+    expect(session.revokedAt).toBeNull();
   });
 
   test('rejects non-positive ttl and invalid expiration persistence', () => {
@@ -87,5 +120,18 @@ describe('Session', () => {
     expect(() => JSON.stringify(session)).toThrow(
       'Do not serialize Session directly',
     );
+  });
+
+  test('models neutral errors for absent and inactive sessions', () => {
+    for (const error of [
+      new SessionNotFoundError(),
+      new SessionExpiredError(),
+      new SessionRevokedError(),
+    ]) {
+      expect(error).toMatchObject({
+        code: 'unauthenticated',
+        status: 401,
+      });
+    }
   });
 });

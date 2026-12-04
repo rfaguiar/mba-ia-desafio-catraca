@@ -116,6 +116,9 @@
   derivado do valor opaco.
 - Desvio: o relógio é recebido pelo boundary de criação/verificação
   para tornar expiração determinística sem introduzir uma porta extra.
+- Correção de revisão: sessão não pode estar ativa antes da criação;
+  revogação prévia à criação é rejeitada e os estados ausente, expirado
+  e revogado têm erros de sessão neutros `401`.
 
 ## Verificação final da fase 1
 

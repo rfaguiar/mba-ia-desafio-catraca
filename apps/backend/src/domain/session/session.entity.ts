@@ -69,12 +69,20 @@ export class Session {
   }
 
   isActiveAt(at: Date = new Date()): boolean {
-    return this._revokedAt === null && at.getTime() < this._expiresAt.getTime();
+    const timestamp = at.getTime();
+    return (
+      Number.isFinite(timestamp) &&
+      this._revokedAt === null &&
+      timestamp >= this._createdAt.getTime() &&
+      timestamp < this._expiresAt.getTime()
+    );
   }
 
   revoke(at: Date = new Date()): void {
     if (this._revokedAt !== null) return;
-    this._revokedAt = cloneDate(at);
+    const revokedAt = cloneDate(at);
+    assertLifecycle(this._createdAt, this._expiresAt, revokedAt);
+    this._revokedAt = revokedAt;
   }
 
   get id(): string {
