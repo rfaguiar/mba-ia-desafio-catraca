@@ -442,9 +442,9 @@
 
 ### Step 20 — Área de organizador protegida
 
-- Status: implementado; aguardando revisão isolada Standards/Spec
-  do commit deste slice.
-- Commit: `feat(F02): proteger área do organizador`.
+- Status: concluído; revisão final Standards 0 / Spec 0.
+- Commit: `4ad7d377922f3f2d9a0c639cf0c2683f9bccf1f0`
+  (`feat(F02): proteger área do organizador`).
 - Contrato: UI-ACCESS-01, UI-ACCESS-02, UI-ACCESS-03, UI-ACCESS-04,
   E2E-ACCESS-01 e E2E-ACCESS-02.
 - Seams: organizador A vê só o recurso A; URL de B recebe página neutra;
@@ -456,6 +456,31 @@
 - Gates: `npm run gates` verde, incluindo lint, typecheck, arquitetura,
   build, dependências, segredos, runtime e 12/12 E2E.
 - `git diff --check` e o scan de padrões sensíveis ficaram verdes.
+- Revisão final acumulada: Standards 0 / Spec 0 no diff
+  `9fa6e65ab08d7495e543ad0614e5918fb7a843c1...4ad7d377922f3f2d9a0c639cf0c2683f9bccf1f0`.
+
+## Verificação final da fase 4
+
+- Status: fase concluída; F02 permanece `implementando` até os steps
+  21–23 da fase 5.
+- Branch: `feature/F02-fase-04-autorizacao-interfaces`.
+- Steps: 16 política de propriedade; 17 fixture/probe HTTP; 18
+  formulários; 19 sessão/logout/redirecionamento; 20 área protegida.
+- Revisões: todos os behavior boundaries e correções da fase estão
+  fechados com Standards 0 / Spec 0; histórico reproduzível em
+  `review-log-phase-4.md`.
+- Gates oficiais: `npm run gates` verde, incluindo lint, typecheck,
+  arquitetura, build, dependências, segredos, runtime integrado e
+  12/12 E2E Playwright.
+- Prerequisites: fixture A/B produzido e validado; `F02_AUTHZ_PROBE_ENABLED`
+  existe apenas em teste/desenvolvimento; contas da seed continuam
+  sendo fonte persistente dos papéis.
+- Contrato: UI/autorização e os itens API do probe estão prontos para
+  avaliação de fronteira. A feature completa continua parcial até a
+  fase 5 e o evaluator canônico isolado.
+- Regressões: nenhuma nos gates e E2Es executados.
+- PR: será aberto contra `master` ao encerrar esta fase, com os commits
+  auditáveis da branch.
 
 ## Verificação final da fase 3
 

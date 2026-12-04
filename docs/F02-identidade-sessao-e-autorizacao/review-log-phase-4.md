@@ -114,6 +114,21 @@ persistidos no composition root e nunca incluído na imagem final.
 - Evidência: lista mostra somente A; URL B é neutra; participante recebe
   acesso negado; visitante é redirecionado ao login.
 - Boundary em revisão após o commit do step.
+- Commit: `4ad7d377922f3f2d9a0c639cf0c2683f9bccf1f0`.
+- Diff:
+  `git diff 9fa6e65ab08d7495e543ad0614e5918fb7a843c1...4ad7d377922f3f2d9a0c639cf0c2683f9bccf1f0`.
+- Resultado final: `standards-step20` 0 / `spec-step20` 0.
+
+## Verificação consolidada da fase 4
+
+- Base: `0e39f7de1b537f74df64195bfeaad77f45717d35` (`master`, PR #8).
+- Boundary final: steps 16–20 no HEAD da branch.
+- Steps 16–19: revisão acumulada Standards 0 / Spec 0 conforme as
+  entradas pinadas acima.
+- Step 20: Standards 0 / Spec 0 na lista, detalhe, recusa e redirect.
+- Gates: `npm run gates` exit 0 com 12/12 Playwright.
+- `git diff --check`, secret scan e auditoria de dependências verdes.
+- Escopo: nenhuma entidade ou comportamento de F03 foi implementado.
 
 ## Regra de avanço
 
