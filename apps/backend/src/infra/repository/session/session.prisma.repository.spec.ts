@@ -142,8 +142,10 @@ describe('SessionPrismaRepository', () => {
       FROM pg_constraint
       WHERE conrelid = 'sessions'::regclass
     `);
-    const indexes = await prisma.$queryRawUnsafe<{ indexname: string }[]>(`
-      SELECT indexname
+    const indexes = await prisma.$queryRawUnsafe<
+      { indexname: string; indexdef: string }[]
+    >(`
+      SELECT indexname, indexdef
       FROM pg_indexes
       WHERE tablename = 'sessions'
     `);
@@ -162,6 +164,18 @@ describe('SessionPrismaRepository', () => {
         'ix_sessions_active_expiry',
       ]),
     );
+    expect(
+      indexes.find(
+        ({ indexname }) => indexname === 'ix_sessions_active_expiry',
+      )?.indexdef,
+    ).toMatch(
+      /USING btree \(expires_at\) WHERE \(revoked_at IS NULL\)$/u,
+    );
+    expect(
+      indexes.find(
+        ({ indexname }) => indexname === 'ix_sessions_user_created',
+      )?.indexdef,
+    ).toMatch(/USING btree \(user_id, created_at DESC\)$/u);
   });
 });
 

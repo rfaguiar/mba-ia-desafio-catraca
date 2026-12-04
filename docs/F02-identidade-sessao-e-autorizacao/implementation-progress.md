@@ -139,7 +139,9 @@
   constraints e índices do SQL real; nenhuma coluna de token bruto.
 - Desvio: o índice parcial de expiração é declarado na migração real
   e representado pelo índice Prisma equivalente para manter o client
-  sem drift funcional.
+  sem drift funcional. Revisão detectou que o Prisma não representa
+  índices parciais; a declaração foi removida do schema e o SQL real
+  passou a ser validado pela definição `WHERE`.
 
 ## Verificação final da fase 1
 
