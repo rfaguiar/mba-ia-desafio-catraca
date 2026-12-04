@@ -89,6 +89,7 @@ foreach ($case in $cases) {
   $previousDatabaseUrl=$env:DATABASE_URL
   $gateError=$null
   $locationPushed=$false
+  $originalLocation=(Get-Location).Path
   if (Test-Path $path) { throw "worktree path already exists: $path" }
   try {
     git worktree add --detach $path $sha
@@ -118,6 +119,11 @@ foreach ($case in $cases) {
       }
     }
     try {
+      Set-Location $originalLocation -ErrorAction Stop
+    } catch {
+      $cleanupErrors += "stable location failed: $_"
+    }
+    try {
       git worktree remove --force $path
       if ($LASTEXITCODE -ne 0) {
         throw 'worktree deregistration failed'
@@ -128,9 +134,18 @@ foreach ($case in $cases) {
         Remove-Item -Recurse -Force -LiteralPath $path -ErrorAction Stop
       }
     } catch { $cleanupErrors += "directory cleanup failed: $_" }
+    git worktree prune
+    if ($LASTEXITCODE -ne 0) {
+      $cleanupErrors += 'worktree prune failed'
+    }
+    if (Test-Path -LiteralPath $path) {
+      $cleanupErrors += "worktree path remains: $path"
+    }
     try {
       if ($null -eq $previousDatabaseUrl) {
-        Remove-Item Env:DATABASE_URL -ErrorAction Stop
+        if (Test-Path Env:DATABASE_URL) {
+          Remove-Item Env:DATABASE_URL -ErrorAction Stop
+        }
       } else {
         $env:DATABASE_URL=$previousDatabaseUrl
       }
@@ -157,6 +172,7 @@ $containerCreated=$false
 $previousDatabaseUrl=$env:DATABASE_URL
 $gateError=$null
 $locationPushed=$false
+$originalLocation=(Get-Location).Path
 if (Test-Path $path) { throw "worktree path already exists: $path" }
 if (Get-NetTCPConnection -LocalPort 5433 -ErrorAction SilentlyContinue) {
   throw 'port 5433 is already in use'
@@ -206,12 +222,19 @@ finally {
     try {
       docker rm -f $container
       if ($LASTEXITCODE -ne 0) { throw 'container removal failed' }
+      docker inspect $container 2>$null
+      if ($LASTEXITCODE -eq 0) { throw 'container still exists' }
     } catch { $cleanupErrors += "container cleanup failed: $_" }
   }
   if ($locationPushed) {
     try { Pop-Location -ErrorAction Stop } catch {
       $cleanupErrors += "location cleanup failed: $_"
     }
+  }
+  try {
+    Set-Location $originalLocation -ErrorAction Stop
+  } catch {
+    $cleanupErrors += "stable location failed: $_"
   }
   try {
     git worktree remove --force $path
@@ -228,9 +251,18 @@ finally {
   } catch {
     $cleanupErrors += "directory cleanup failed: $_"
   }
+  git worktree prune
+  if ($LASTEXITCODE -ne 0) {
+    $cleanupErrors += 'worktree prune failed'
+  }
+  if (Test-Path -LiteralPath $path) {
+    $cleanupErrors += "worktree path remains: $path"
+  }
   try {
     if ($null -eq $previousDatabaseUrl) {
-      Remove-Item Env:DATABASE_URL -ErrorAction Stop
+      if (Test-Path Env:DATABASE_URL) {
+        Remove-Item Env:DATABASE_URL -ErrorAction Stop
+      }
     } else {
       $env:DATABASE_URL=$previousDatabaseUrl
     }
