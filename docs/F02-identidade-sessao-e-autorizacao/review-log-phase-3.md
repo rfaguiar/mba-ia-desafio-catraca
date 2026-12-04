@@ -22,7 +22,7 @@
 | 14 — BFF de autenticação | `git diff b7f07e0^...7583874`; `git log b7f07e0^..7583874 --oneline` | 0 | 0 | allowlist, cookie/Origin/status/corpo/Set-Cookie; URL interna, redirect externo e `//host` não escapam |
 | 15 — Erros sanitizados | `git diff 38304c2^...eef3dad`; `git log 38304c2^..eef3dad --oneline` | 0 | 0 | códigos estáveis e corpo sem token, senha, detalhes, stack ou SQL |
 
-Os registros finais recebidos dos contextos isolados foram:
+Os resumos dos resultados finais recebidos dos contextos isolados foram:
 
 | Step | Standards | Spec |
 |---|---|---|
@@ -78,8 +78,9 @@ Os registros finais recebidos dos contextos isolados foram:
 ## Gates e autoria
 
 - Cada boundary produtivo foi testado e commitado verde.
-- `npm run gates`, `npm run test:unit`, `git diff master...HEAD --check`
-  e o smoke real BFF passaram antes do PR.
+- `npm run gates`, `npm run test:unit` (na reexecução com PostgreSQL
+  saudável), `git diff master...HEAD --check` e o smoke real BFF
+  passaram antes do PR.
 - A revisão é independente da autoria da implementação; nenhum contexto
   revisor criou o PR, aprovou o PR ou editou o worktree.
 
@@ -132,7 +133,8 @@ Os registros finais recebidos dos contextos isolados foram:
 - Spec `spec-phase3-global`: “Achados: 0. Steps 11–15 complete and within
   scope”.
 
-Os registros acima são os relatórios finais versionados dos contextos
-isolados, não dumps internos de sessão. Cada claim traz range e comandos
-reprodutíveis; qualquer leitor pode repetir diff, gates e review sem
-depender de uma transcrição externa.
+Os registros acima são resumos finais versionados dos contextos isolados,
+não dumps internos de sessão nem transcrições completas. Cada claim traz
+range e comandos reproduzíveis para repetir diff e gates. Os resultados
+de review podem ser revalidados executando o processo de code-review sobre
+os ranges listados; eles não são inferíveis apenas dos comandos de teste.
