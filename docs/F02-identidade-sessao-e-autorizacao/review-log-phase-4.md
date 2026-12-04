@@ -103,6 +103,18 @@ persistidos no composition root e nunca incluído na imagem final.
 - Resultado final: `standards-step19-final` 0 /
   `spec-step19-final` 0.
 
+## Step 20 — Área de organizador protegida
+
+- TDD vermelho:
+  `npx playwright test tests/e2e/authorization-flow.e2e.spec.ts -g
+  "organizer sees"` — listagem A ausente no shell provisório.
+- TDD verde:
+  `npx playwright test tests/e2e/authorization-flow.e2e.spec.ts` — 4/4.
+- Gates: `npm run gates` — exit 0 e 12/12 E2E.
+- Evidência: lista mostra somente A; URL B é neutra; participante recebe
+  acesso negado; visitante é redirecionado ao login.
+- Boundary em revisão após o commit do step.
+
 ## Regra de avanço
 
 Nenhum step seguinte inicia com finding acionável aberto no behavior

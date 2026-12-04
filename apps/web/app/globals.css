@@ -219,3 +219,36 @@ p {
   cursor: wait;
   opacity: 0.68;
 }
+
+.organizer-card {
+  max-width: 48rem;
+}
+
+.organizer-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.resource-list {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.resource-list a {
+  display: block;
+  padding: 1rem;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 0.9rem;
+  color: #f7f2e8;
+  background: rgb(5 5 5 / 24%);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.organizer-card a {
+  color: #f2be34;
+}

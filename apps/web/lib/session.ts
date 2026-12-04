@@ -9,11 +9,7 @@ export type SessionPrincipal = {
 };
 
 export async function getSession(): Promise<SessionPrincipal | null> {
-  const cookieStore = await cookies();
-  const cookie = cookieStore
-    .getAll()
-    .map(({ name, value }) => `${name}=${value}`)
-    .join('; ');
+  const cookie = await getSessionCookieHeader();
   if (!cookie) return null;
 
   const response = await fetch(backendUrl('api/auth/session', ''), {
@@ -27,6 +23,14 @@ export async function getSession(): Promise<SessionPrincipal | null> {
 
   const body: unknown = await response.json();
   return readPrincipal(body);
+}
+
+export async function getSessionCookieHeader(): Promise<string> {
+  const cookieStore = await cookies();
+  return cookieStore
+    .getAll()
+    .map(({ name, value }) => `${name}=${value}`)
+    .join('; ');
 }
 
 function readPrincipal(body: unknown): SessionPrincipal | null {

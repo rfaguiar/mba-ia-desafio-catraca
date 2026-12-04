@@ -440,6 +440,23 @@
   `ab38aad51ec350b461994ebecdc16af19c57c610...b1d242d4bb7c7c3ca9c30d02a29d88960fc3171a`;
   nenhum achado pendente.
 
+### Step 20 — Área de organizador protegida
+
+- Status: implementado; aguardando revisão isolada Standards/Spec
+  do commit deste slice.
+- Commit: `feat(F02): proteger área do organizador`.
+- Contrato: UI-ACCESS-01, UI-ACCESS-02, UI-ACCESS-03, UI-ACCESS-04,
+  E2E-ACCESS-01 e E2E-ACCESS-02.
+- Seams: organizador A vê só o recurso A; URL de B recebe página neutra;
+  participante recebe acesso negado; visitante vai ao login; os dados
+  continuam vindo somente do fixture/probe F02.
+- Itens: guard e shell reutilizáveis, consulta server-side com cookie,
+  listagem própria, detalhe próprio e `404` visual neutro.
+- TDD: 4/4 E2E vermelhos pelo shell sem listagem; depois 4/4 verdes.
+- Gates: `npm run gates` verde, incluindo lint, typecheck, arquitetura,
+  build, dependências, segredos, runtime e 12/12 E2E.
+- `git diff --check` e o scan de padrões sensíveis ficaram verdes.
+
 ## Verificação final da fase 3
 
 - Status: fase concluída; F02 permanece `implementando` até as fases 4 e 5.
