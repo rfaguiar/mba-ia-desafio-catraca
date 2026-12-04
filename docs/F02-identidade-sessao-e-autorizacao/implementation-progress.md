@@ -192,6 +192,43 @@
   dummy antes do aceite de requisições; `verifyDummy` executa somente
   uma comparação e o teste impede hash lazy no cold path.
 
+## Verificação final da fase 2
+
+- Status: fase concluída; a feature F02 permanece `implementando` até
+  as fases 3–5.
+- Commits dos steps:
+  - Step 6: `396c71b`, correção `1a508f8`, auditoria `4b8c440`,
+    disposition `4f6313d`.
+  - Step 7: `8720f79`, correção `7924dc3`.
+  - Step 8: `7282771`.
+  - Step 9: `a32a0c4`, correção `18e2875`.
+  - Step 10: `75726f5`, correção `39f0907`.
+- Revisões: cada commit de comportamento e suas correções receberam
+  contexto isolado Standards/Spec; os boundaries finais ficaram 0/0.
+- Testes: backend completo verde com 20 arquivos e 68 testes. O comando
+  raiz `npm run test:integration` terminou com zero sem arquivos na
+  pasta raiz; a integração F02 real está co-localizada no backend.
+- Gates oficiais: `npm run gates` passou Prisma, lint, typecheck,
+  arquitetura, build, audit, segredos, preparação, entrega, artefatos,
+  runtime, migração/seed e 3 E2E da fundação.
+- Migração: `prisma migrate deploy` aplicou
+  `20261204131000_identity_sessions`; testes isolados recriaram o SQL
+  real e verificaram constraints, FK, índices e predicado parcial.
+- Contrato: SVC-SESSION-01/02/03 têm seams verdes. Os efeitos internos
+  de API-REGISTER-01/LOGIN-01/LOGIN-02/LOGOUT-01 estão prontos, mas a
+  observação HTTP, BFF, cookie e UI continua deliberadamente pendente
+  nas fases 3–5.
+- Segurança: `git diff --check master...HEAD` e scan de segredos
+  passaram; banco persiste somente `token_hash` e sessões são
+  revogadas condicionalmente.
+- Regressões: nenhuma observada.
+- Pré-requisitos desta fase: seed de F01 ainda existente e
+  `SESSION_TTL_SECONDS=604800` produzido em `.env.test` e
+  `.env.example`. O fixture/probe de autorização pertence ao step 17.
+- Rollback do PR: reverter a migration de sessões e os commits da fase;
+  nenhuma migration prévia de F01 é recreada ou alterada de forma
+  destrutiva.
+
 ## Verificação final da fase 1
 
 - Pré-requisitos: Node 24.20.0, npm, Git, Docker/Compose e portas
