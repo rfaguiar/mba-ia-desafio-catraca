@@ -124,6 +124,8 @@ $path=Join-Path $env:TEMP "catraca-$sha"
 $runId=[guid]::NewGuid().ToString('N')
 $container="catraca-f02-$runId"
 $containerCreated=$false
+$previousDatabaseUrl=$env:DATABASE_URL
+$gateError=$null
 if (Test-Path $path) { throw "worktree path already exists: $path" }
 if (Get-NetTCPConnection -LocalPort 5433 -ErrorAction SilentlyContinue) {
   throw 'port 5433 is already in use'
@@ -163,6 +165,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "$command failed" }
   }
 }
+catch {
+  $gateError=$_
+}
 finally {
   $cleanupErrors=@()
   if ($containerCreated) {
@@ -177,8 +182,15 @@ finally {
     $cleanupErrors += 'worktree cleanup failed'
   }
   if ($cleanupErrors.Count -gt 0) {
-    throw ($cleanupErrors -join '; ')
+    $cleanupErrors += if ($gateError) { $gateError.ToString() }
   }
+  if ($null -eq $previousDatabaseUrl) {
+    Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+  } else {
+    $env:DATABASE_URL=$previousDatabaseUrl
+  }
+  if ($cleanupErrors.Count -gt 0) { throw ($cleanupErrors -join '; ') }
+  if ($gateError) { throw $gateError }
 }
 ```
 
