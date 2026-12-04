@@ -204,7 +204,9 @@
   - Step 9: `a32a0c4`, correção `18e2875`.
   - Step 10: `75726f5`, correção `39f0907`.
 - Revisões: cada commit de comportamento e suas correções receberam
-  contexto isolado Standards/Spec; os boundaries finais ficaram 0/0.
+  contexto isolado Standards/Spec; achados e correções estão
+  persistidos em
+  `review-log-phase-2.md`, com os boundaries finais em 0/0.
 - Testes: backend completo verde com 20 arquivos e 68 testes. O comando
   raiz `npm run test:integration` terminou com zero sem arquivos na
   pasta raiz; a integração F02 real está co-localizada no backend.
@@ -225,9 +227,22 @@
 - Pré-requisitos desta fase: seed de F01 ainda existente e
   `SESSION_TTL_SECONDS=604800` produzido em `.env.test` e
   `.env.example`. O fixture/probe de autorização pertence ao step 17.
-- Rollback do PR: reverter a migration de sessões e os commits da fase;
-  nenhuma migration prévia de F01 é recreada ou alterada de forma
-  destrutiva.
+- Rollback do PR: preferir correção forward e, se ainda não deployado,
+  reverter somente os commits da fase. Com o schema já aplicado,
+  parar o backend antigo antes do rollback, respaldar o banco, remover
+  apenas as sessões e o registro da migration:
+
+  ```sql
+  BEGIN;
+  DROP TABLE IF EXISTS "sessions";
+  DELETE FROM "_prisma_migrations"
+  WHERE migration_name = '20261204131000_identity_sessions';
+  COMMIT;
+  ```
+
+  Esse rollback é destrutivo para sessões ativas, preserva os usuários
+  e demais dados de F01 e exige reenviar o app compatível com o schema
+  anterior. Nenhuma migration prévia de F01 é recriada ou alterada.
 
 ## Verificação final da fase 1
 
