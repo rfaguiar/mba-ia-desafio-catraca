@@ -25,9 +25,14 @@ export function createSessionCookie(
   token: string,
   options: SessionCookieOptions,
 ): string {
-  return `${options.name}=${token}; Max-Age=${options.maxAgeSeconds}; Path=/; HttpOnly; SameSite=Lax${options.secure ? '; Secure' : ''}`;
+  return `${options.name}=${token}; Max-Age=${options.maxAgeSeconds}; ${sessionCookieAttributes(options)}`;
 }
 
 export function clearSessionCookie(options: SessionCookieOptions): string {
-  return `${options.name}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax${options.secure ? '; Secure' : ''}`;
+  return `${options.name}=; Max-Age=0; ${sessionCookieAttributes(options)}`;
+}
+
+function sessionCookieAttributes(options: SessionCookieOptions): string {
+  const security = options.secure ? '; Secure' : '';
+  return `Path=/; HttpOnly; SameSite=Lax${security}`;
 }

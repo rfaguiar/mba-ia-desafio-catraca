@@ -250,9 +250,9 @@
 
 - Status: concluído; revisão Standards/Spec obrigatória após o commit.
 - Commit: `feat(F02): proteger origem e cookie de sessão`.
-- Gates: red pelo middleware ausente; 17 testes focados verdes;
-  execução final de suíte, lint, typecheck, arquitetura, build e
-  `git diff --check` pendentes do fechamento do boundary.
+- Gates: red pelo middleware ausente; 17 testes focados verdes; suíte
+  backend 93/93, lint, typecheck, arquitetura, build e
+  `git diff --check` verdes.
 - Contrato: API-ORIGIN-01, API-REGISTER-01, API-LOGIN-01,
   API-SESSION-01 e API-LOGOUT-01.
 - Seams: origem permitida, ausente, host/scheme/porta divergentes;
@@ -260,6 +260,10 @@
 - Decisão: `Secure` deriva da origem web HTTPS; o ambiente local HTTP
   mantém os demais atributos sem marcar o cookie indisponível.
 - Revisão: a ser executada em contexto isolado sobre `HEAD^...HEAD`.
+- Revisão inicial: Standards pediu centralizar atributos comuns entre
+  criação e expiração; Spec pediu provar registro e logout, além de
+  login, sem mutação sob origem externa. O helper foi deduplicado e os
+  três endpoints agora compartilham a evidência de 403 pré-handler.
 
 ## Verificação final da fase 2
 

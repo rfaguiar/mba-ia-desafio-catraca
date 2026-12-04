@@ -245,7 +245,7 @@ describe('identity HTTP routes', () => {
     await app.close();
   });
 
-  test('rejects a foreign origin before invoking a mutation', async () => {
+  test('rejects a foreign login before authenticating', async () => {
     const authenticate = {
       execute: vi.fn(),
     };
@@ -264,6 +264,52 @@ describe('identity HTTP routes', () => {
     expect(response.headers['set-cookie']).toBeUndefined();
     await app.close();
   });
+
+  test.each([
+    [
+      'registration',
+      '/api/auth/register',
+      {
+        name: user.name,
+        email: user.email,
+        password: 'SenhaSegura123',
+      },
+      'registerParticipant',
+    ],
+    [
+      'logout',
+      '/api/auth/logout',
+      undefined,
+      'revokeSession',
+    ],
+  ] as const)(
+    'rejects a foreign %s before mutating state',
+    async (_name, url, payload, dependency) => {
+      const registerParticipant = { execute: vi.fn() };
+      const revokeSession = { execute: vi.fn() };
+      const app = buildApp({ registerParticipant, revokeSession });
+
+      const response = await app.inject({
+        method: 'POST',
+        url,
+        headers: {
+          cookie: 'catraca_session=current-token',
+          origin: 'https://attacker.example',
+        },
+        ...(payload ? { payload } : {}),
+      });
+
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toEqual({ error: 'invalid_origin' });
+      expect(
+        dependency === 'registerParticipant'
+          ? registerParticipant.execute
+          : revokeSession.execute,
+      ).not.toHaveBeenCalled();
+      expect(response.headers['set-cookie']).toBeUndefined();
+      await app.close();
+    },
+  );
 });
 
 type HandlerOverrides = {
