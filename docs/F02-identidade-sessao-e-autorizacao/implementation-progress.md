@@ -220,6 +220,10 @@
 - Revisão Standards final detectou duplicação de nome/TTL do cookie.
   O transporte agora recebe ambos de configuração pelo composition
   root; testes usam as opções explicitamente e aguardam nova releitura.
+- Releitura seguinte: Spec pediu que a matriz HTTP nomeasse
+  separadamente token desconhecido, sessão expirada e revogada. As três
+  entradas agora exercitam o mesmo resultado neutro do use case e
+  aguardam revisão final 0/0.
 
 ## Verificação final da fase 2
 

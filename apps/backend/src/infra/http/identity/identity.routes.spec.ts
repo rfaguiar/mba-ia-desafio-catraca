@@ -142,7 +142,21 @@ describe('identity HTTP routes', () => {
 
   test.each([
     ['missing cookie', undefined, vi.fn()],
-    ['invalid cookie', 'catraca_session=invalid-token', vi.fn().mockResolvedValue(null)],
+    [
+      'unknown token',
+      'catraca_session=unknown-token',
+      vi.fn().mockResolvedValue(null),
+    ],
+    [
+      'expired session',
+      'catraca_session=expired-token',
+      vi.fn().mockResolvedValue(null),
+    ],
+    [
+      'revoked session',
+      'catraca_session=revoked-token',
+      vi.fn().mockResolvedValue(null),
+    ],
   ])('rejects a session with a %s', async (_name, cookie, resolveSession) => {
     const app = buildApp({
       resolveSession: { execute: resolveSession },
