@@ -13,6 +13,9 @@ const schema = z
       .int()
       .positive()
       .default(604_800),
+    passwordHashMemoryCost: z.coerce.number().int().min(8).default(65_536),
+    passwordHashTimeCost: z.coerce.number().int().positive().default(3),
+    passwordHashParallelism: z.coerce.number().int().positive().default(1),
     gatewayMode: z.literal('simulated').default('simulated'),
     gatewayShortDelayMs: z.coerce.number().int().positive().optional(),
     gatewayLongDelayMs: z.coerce.number().int().positive().optional(),
@@ -33,6 +36,9 @@ const parsed = schema.safeParse({
   logLevel: process.env['LOG_LEVEL'],
   databaseUrl: process.env['DATABASE_URL'],
   sessionTtlSeconds: process.env['SESSION_TTL_SECONDS'],
+  passwordHashMemoryCost: process.env['PASSWORD_HASH_MEMORY_COST'],
+  passwordHashTimeCost: process.env['PASSWORD_HASH_TIME_COST'],
+  passwordHashParallelism: process.env['PASSWORD_HASH_PARALLELISM'],
   gatewayMode: process.env['GATEWAY_MODE'],
   gatewayShortDelayMs: process.env['GATEWAY_SHORT_DELAY_MS'],
   gatewayLongDelayMs: process.env['GATEWAY_LONG_DELAY_MS'],

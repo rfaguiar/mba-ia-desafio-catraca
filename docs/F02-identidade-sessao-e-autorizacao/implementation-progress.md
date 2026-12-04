@@ -3,9 +3,9 @@
 ## Estado atual
 
 - Status: implementando
-- Branch: `feature/F02-fase-02-sessoes-opacas`
+- Branch: `feature/F02-fase-03-boundary-http-bff`
 - Início: 2026-12-03T20:51:04Z
-- Escopo: fase 2 — sessões opacas
+- Escopo: fase 3 — boundary HTTP e BFF
 
 ## Slices auditáveis
 
@@ -191,6 +191,22 @@
 - Correção de revisão: `Argon2PasswordGateway.create` pré-calcula o hash
   dummy antes do aceite de requisições; `verifyDummy` executa somente
   uma comparação e o teste impede hash lazy no cold path.
+
+### Step 11 — Rotas de identidade
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): expor boundary HTTP de identidade`.
+- Gates: 4 testes Fastify `inject()` verdes; suíte backend 74/74,
+  lint, typecheck, arquitetura, build e `git diff --check` verdes.
+- Contrato: API-REGISTER-01, API-REGISTER-02, API-REGISTER-03,
+  API-LOGIN-01, API-LOGIN-02, API-SESSION-01, API-SESSION-02 e
+  API-LOGOUT-01 no boundary HTTP.
+- Seams: status, corpo público, cookie opaco, revogação idempotente,
+  rejeição de papel cliente e erro Zod sanitizado.
+- Desvio: o helper de cookie já foi introduzido neste step para evitar
+  duplicação entre quatro handlers; a parametrização e a defesa de
+  origem serão endurecidas nos steps 12–13.
+- Revisão: a ser executada em contexto separado sobre `HEAD^...HEAD`.
 
 ## Verificação final da fase 2
 
