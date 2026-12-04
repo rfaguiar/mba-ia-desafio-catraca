@@ -15,6 +15,7 @@ import { RevokeSessionHandler } from './infra/http/identity/revoke-session.handl
 import { buildHttpRoutes } from './infra/http/index.js';
 import { buildFastifyServer } from './infra/http/fastify-server.js';
 import { SessionAuthenticationMiddleware } from './infra/http/middleware/auth.js';
+import { SameOriginMiddleware } from './infra/http/middleware/same-origin.js';
 import { JobPrismaRepository } from './infra/repository/foundation/job.prisma.repository.js';
 import { Argon2PasswordGateway } from './infra/gateway/argon2-password.gateway.js';
 import { CryptoSessionTokenGateway } from './infra/gateway/crypto-session-token.gateway.js';
@@ -63,6 +64,7 @@ export async function bootstrap(
     ...(runtime.sessionAuthentication
       ? { sessionAuthentication: runtime.sessionAuthentication }
       : {}),
+    ...(runtime.sameOrigin ? { sameOrigin: runtime.sameOrigin } : {}),
   });
 
   app.addHook('onReady', async () => runtime.worker.start());
@@ -81,6 +83,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     revokeSessionHandler: RevokeSessionHandler;
   };
   sessionAuthentication?: SessionAuthenticationMiddleware;
+  sameOrigin?: SameOriginMiddleware;
   close: () => Promise<void>;
 }> {
   if (dependencies.databaseHealth) {
@@ -145,6 +148,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   const sessionCookie = {
     name: config.sessionCookieName,
     maxAgeSeconds: config.sessionTtlSeconds,
+    secure: new URL(config.webBaseUrl).protocol === 'https:',
   };
 
   return {
@@ -169,6 +173,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
       resolveSession,
       sessionCookie.name,
     ),
+    sameOrigin: new SameOriginMiddleware(config.webBaseUrl),
     close: async () => {
       await worker.stop();
       await prisma.$disconnect();

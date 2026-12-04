@@ -7,6 +7,7 @@ const schema = z
       .default('development'),
     port: z.coerce.number().int().min(1).max(65535).default(4000),
     logLevel: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+    webBaseUrl: z.url(),
     databaseUrl: z.string().min(1, 'DATABASE_URL is required'),
     sessionTtlSeconds: z.coerce
       .number()
@@ -39,6 +40,7 @@ const parsed = schema.safeParse({
   nodeEnv: process.env['NODE_ENV'],
   port: process.env['BACKEND_PORT'] ?? process.env['PORT'],
   logLevel: process.env['LOG_LEVEL'],
+  webBaseUrl: process.env['WEB_BASE_URL'],
   databaseUrl: process.env['DATABASE_URL'],
   sessionTtlSeconds: process.env['SESSION_TTL_SECONDS'],
   sessionCookieName: process.env['SESSION_COOKIE_NAME'],

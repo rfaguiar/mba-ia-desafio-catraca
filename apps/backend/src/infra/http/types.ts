@@ -27,4 +27,5 @@ export type HttpRoute = {
   path: string;
   handler: Handler;
   requiresAuthentication?: boolean;
+  requiresSameOrigin?: boolean;
 };

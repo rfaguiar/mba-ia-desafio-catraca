@@ -1,6 +1,7 @@
 export type SessionCookieOptions = {
   name: string;
   maxAgeSeconds: number;
+  secure: boolean;
 };
 
 export function readSessionCookie(
@@ -24,9 +25,9 @@ export function createSessionCookie(
   token: string,
   options: SessionCookieOptions,
 ): string {
-  return `${options.name}=${token}; Max-Age=${options.maxAgeSeconds}; Path=/; HttpOnly; SameSite=Lax`;
+  return `${options.name}=${token}; Max-Age=${options.maxAgeSeconds}; Path=/; HttpOnly; SameSite=Lax${options.secure ? '; Secure' : ''}`;
 }
 
 export function clearSessionCookie(options: SessionCookieOptions): string {
-  return `${options.name}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`;
+  return `${options.name}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax${options.secure ? '; Secure' : ''}`;
 }

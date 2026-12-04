@@ -3,6 +3,7 @@ import { InvalidCredentialsError } from '../../../domain/identity/errors.js';
 import type { ResolveSessionUseCase } from '../../../usecase/session/resolve-session.usecase.js';
 import { buildFastifyServer } from '../fastify-server.js';
 import { SessionAuthenticationMiddleware } from '../middleware/auth.js';
+import { SameOriginMiddleware } from '../middleware/same-origin.js';
 import { identityRoutes } from './identity.routes.js';
 import { AuthenticateHandler } from './authenticate.handler.js';
 import { GetSessionHandler } from './get-session.handler.js';
@@ -18,6 +19,7 @@ const user = {
 const sessionCookie = {
   name: 'catraca_session',
   maxAgeSeconds: 604_800,
+  secure: false,
 };
 
 describe('identity HTTP routes', () => {
@@ -33,7 +35,10 @@ describe('identity HTTP routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/auth/register',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        origin: 'http://127.0.0.1:3000',
+      },
       payload: {
         name: user.name,
         email: user.email,
@@ -57,6 +62,7 @@ describe('identity HTTP routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/auth/register',
+      headers: { origin: 'http://127.0.0.1:3000' },
       payload: {
         name: user.name,
         email: user.email,
@@ -77,6 +83,7 @@ describe('identity HTTP routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/auth/register',
+      headers: { origin: 'http://127.0.0.1:3000' },
       payload: {
         name: user.name,
         email: 'not-an-email',
@@ -108,17 +115,26 @@ describe('identity HTTP routes', () => {
     const session = await app.inject({
       method: 'GET',
       url: '/api/auth/session',
-      headers: { cookie: 'catraca_session=current-token' },
+      headers: {
+        cookie: 'catraca_session=current-token',
+        origin: 'http://127.0.0.1:3000',
+      },
     });
     const logout = await app.inject({
       method: 'POST',
       url: '/api/auth/logout',
-      headers: { cookie: 'catraca_session=current-token' },
+      headers: {
+        cookie: 'catraca_session=current-token',
+        origin: 'http://127.0.0.1:3000',
+      },
     });
     const repeatedLogout = await app.inject({
       method: 'POST',
       url: '/api/auth/logout',
-      headers: { cookie: 'catraca_session=current-token' },
+      headers: {
+        cookie: 'catraca_session=current-token',
+        origin: 'http://127.0.0.1:3000',
+      },
     });
     const sessionAfterLogout = await app.inject({
       method: 'GET',
@@ -188,6 +204,7 @@ describe('identity HTTP routes', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/auth/login',
+      headers: { origin: 'http://127.0.0.1:3000' },
       payload: { email: user.email, password: 'SenhaSegura123' },
     });
 
@@ -210,11 +227,13 @@ describe('identity HTTP routes', () => {
     const wrongPassword = await app.inject({
       method: 'POST',
       url: '/api/auth/login',
+      headers: { origin: 'http://127.0.0.1:3000' },
       payload: { email: user.email, password: 'SenhaErrada123' },
     });
     const unknownEmail = await app.inject({
       method: 'POST',
       url: '/api/auth/login',
+      headers: { origin: 'http://127.0.0.1:3000' },
       payload: { email: 'ausente@example.com', password: 'SenhaErrada123' },
     });
 
@@ -223,6 +242,26 @@ describe('identity HTTP routes', () => {
     expect(wrongPassword.body).toBe(unknownEmail.body);
     expect(wrongPassword.headers['set-cookie']).toBeUndefined();
     expect(unknownEmail.headers['set-cookie']).toBeUndefined();
+    await app.close();
+  });
+
+  test('rejects a foreign origin before invoking a mutation', async () => {
+    const authenticate = {
+      execute: vi.fn(),
+    };
+    const app = buildApp({ authenticate });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { origin: 'https://attacker.example' },
+      payload: { email: user.email, password: 'SenhaSegura123' },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({ error: 'invalid_origin' });
+    expect(authenticate.execute).not.toHaveBeenCalled();
+    expect(response.headers['set-cookie']).toBeUndefined();
     await app.close();
   });
 });
@@ -289,6 +328,7 @@ function buildApp(overrides: HandlerOverrides = {}) {
       resolveSession,
       sessionCookie.name,
     ),
+    sameOrigin: new SameOriginMiddleware('http://127.0.0.1:3000'),
     logger: { level: 'error' },
   });
 }

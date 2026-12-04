@@ -14,11 +14,13 @@ export function identityRoutes(dependencies: IdentityHttpDeps): HttpRoute[] {
       method: 'POST',
       path: '/api/auth/register',
       handler: dependencies.registerParticipantHandler,
+      requiresSameOrigin: true,
     },
     {
       method: 'POST',
       path: '/api/auth/login',
       handler: dependencies.authenticateHandler,
+      requiresSameOrigin: true,
     },
     {
       method: 'GET',
@@ -30,6 +32,7 @@ export function identityRoutes(dependencies: IdentityHttpDeps): HttpRoute[] {
       method: 'POST',
       path: '/api/auth/logout',
       handler: dependencies.revokeSessionHandler,
+      requiresSameOrigin: true,
     },
   ];
 }

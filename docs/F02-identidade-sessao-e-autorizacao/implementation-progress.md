@@ -246,6 +246,21 @@
 - Revisão final acumulada: Standards 0; Spec sem achado funcional,
   com esta correção documental das evidências antes do step 13.
 
+### Step 13 — Cookies e origem
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): proteger origem e cookie de sessão`.
+- Gates: red pelo middleware ausente; 17 testes focados verdes;
+  execução final de suíte, lint, typecheck, arquitetura, build e
+  `git diff --check` pendentes do fechamento do boundary.
+- Contrato: API-ORIGIN-01, API-REGISTER-01, API-LOGIN-01,
+  API-SESSION-01 e API-LOGOUT-01.
+- Seams: origem permitida, ausente, host/scheme/porta divergentes;
+  handler da mutação não é chamado e nenhum cookie é emitido em 403.
+- Decisão: `Secure` deriva da origem web HTTPS; o ambiente local HTTP
+  mantém os demais atributos sem marcar o cookie indisponível.
+- Revisão: a ser executada em contexto isolado sobre `HEAD^...HEAD`.
+
 ## Verificação final da fase 2
 
 - Status: fase concluída; a feature F02 permanece `implementando` até
