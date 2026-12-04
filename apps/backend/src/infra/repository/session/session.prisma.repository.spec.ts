@@ -124,6 +124,27 @@ describe('SessionPrismaRepository', () => {
     });
   });
 
+  test('rejects revocation before session creation without corrupting state', async () => {
+    const userId = await persistUser();
+    const session = createSession(userId, '9');
+    createdSessionIds.add(session.id);
+    await repository.save(session);
+
+    await expect(
+      repository.revoke(
+        session.id,
+        new Date('2026-12-04T11:59:59.999Z'),
+      ),
+    ).rejects.toMatchObject({
+      code: 'invalid_session_expiration',
+      status: 422,
+    });
+
+    await expect(repository.findById(session.id)).resolves.toMatchObject({
+      revokedAt: null,
+    });
+  });
+
   test('removes sessions when their user is deleted', async () => {
     const userId = await persistUser();
     const session = createSession(userId, 'c');
@@ -137,8 +158,16 @@ describe('SessionPrismaRepository', () => {
   });
 
   test('applies the session lifecycle constraints and lookup indexes', async () => {
-    const constraints = await prisma.$queryRawUnsafe<{ conname: string }[]>(`
-      SELECT conname
+    const constraints = await prisma.$queryRawUnsafe<
+      {
+        conname: string;
+        update_action: string | null;
+      }[]
+    >(`
+      SELECT
+        conname,
+        CASE WHEN contype = 'f' THEN confupdtype::text ELSE NULL END
+          AS update_action
       FROM pg_constraint
       WHERE conrelid = 'sessions'::regclass
     `);
@@ -156,8 +185,13 @@ describe('SessionPrismaRepository', () => {
         'uq_sessions_token_hash',
         'fk_sessions_user',
         'ck_sessions_expiry_after_creation',
+        'ck_sessions_revocation_after_creation',
       ]),
     );
+    expect(
+      constraints.find(({ conname }) => conname === 'fk_sessions_user')
+        ?.update_action,
+    ).toBe('a');
     expect(indexes.map(({ indexname }) => indexname)).toEqual(
       expect.arrayContaining([
         'ix_sessions_user_created',

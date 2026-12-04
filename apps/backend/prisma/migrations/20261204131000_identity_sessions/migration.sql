@@ -11,7 +11,9 @@ CREATE TABLE "sessions" (
   CONSTRAINT "fk_sessions_user"
     FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE,
   CONSTRAINT "ck_sessions_expiry_after_creation"
-    CHECK ("expires_at" > "created_at")
+    CHECK ("expires_at" > "created_at"),
+  CONSTRAINT "ck_sessions_revocation_after_creation"
+    CHECK ("revoked_at" IS NULL OR "revoked_at" >= "created_at")
 );
 
 CREATE INDEX "ix_sessions_user_created"

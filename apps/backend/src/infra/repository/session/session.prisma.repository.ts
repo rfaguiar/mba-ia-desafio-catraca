@@ -31,9 +31,13 @@ export class SessionPrismaRepository implements SessionRepository {
   }
 
   async revoke(id: string, revokedAt: Date): Promise<boolean> {
+    const session = await this.findById(id);
+    if (!session || session.revokedAt !== null) return false;
+    session.revoke(revokedAt);
+
     const result = await activePrismaClient(this.prisma).session.updateMany({
       where: { id, revokedAt: null },
-      data: { revokedAt },
+      data: { revokedAt: session.revokedAt },
     });
     return result.count === 1;
   }

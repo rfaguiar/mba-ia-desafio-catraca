@@ -246,6 +246,22 @@
   anterior e somente depois iniciá-lo. Nenhuma migration prévia de F01
   é recriada ou alterada.
 
+## Correções dos comentários do PR #7
+
+- `4801243692`: a relação Prisma declara
+  `onUpdate: NoAction`, alinhada à FK da migration. O teste PostgreSQL
+  verifica o `confupdtype` `a` (`NO ACTION`) para evitar drift futuro.
+- `4801243756`: `SessionPrismaRepository.revoke` carrega a sessão e
+  chama `Session.revoke` antes do `UPDATE`, rejeitando timestamp
+  anterior à criação ou inválido; a condição `revoked_at IS NULL`
+  preserva a idempotência concorrente.
+- Defesa persistente: a migration ganhou
+  `ck_sessions_revocation_after_creation`, impedindo que outro caller
+  grave revogação anterior à criação fora do caso de uso.
+- Gates desta correção: teste Prisma 5/5 em PostgreSQL real, geração
+  Prisma, typecheck, lint, arquitetura, build e `git diff --check`.
+- Revisões dos comentários: pendente no PR após publicação do commit.
+
 ## Verificação final da fase 1
 
 - Pré-requisitos: Node 24.20.0, npm, Git, Docker/Compose e portas
