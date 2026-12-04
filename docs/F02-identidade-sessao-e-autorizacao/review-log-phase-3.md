@@ -30,8 +30,17 @@ Os nove comentários do review bot em `#discussion_r4804593325` a
 `#discussion_r4804593711` foram reproduzidos por testes antes da
 correção. Eles cobrem bind loopback, política de origem, sanitização de
 chaves Zod, cache do perfil, Unicode/trim nos schemas e segurança de
-redirects. A revisão final do commit de correção deve manter Standards
-0 / Spec 0 antes de resolver as threads no PR.
+redirects.
+
+- Commit: `68d0d09`.
+- Diff: `git diff 68d0d09^...68d0d09`.
+- Log: `git log 68d0d09^..68d0d09 --oneline`.
+- Gates focados: 35 testes backend e 8 testes web verdes.
+- Gates completos: `npm run gates`; root 16/16, backend 110/110,
+  web 9/9; lint, typecheck, arquitetura, build, E2E, secret scan e
+  `git diff --check` verdes.
+- Standards: `standards-pr8-fixes` — 0 achados acionáveis.
+- Spec: `spec-pr8-fixes` — 0 achados acionáveis.
 
 | Step | Standards | Spec |
 |---|---|---|

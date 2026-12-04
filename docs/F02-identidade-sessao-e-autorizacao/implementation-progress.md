@@ -352,6 +352,7 @@
 ### Correções da revisão do PR #8
 
 - Status: correção em execução na mesma branch do PR.
+- Commit: `68d0d09` (`fix(F02): atender revisão de segurança do PR 8`).
 - Contrato: preserva API-REGISTER, API-LOGIN, API-SESSION,
   API-LOGOUT e API-ORIGIN da fase 3, endurecendo o boundary sem
   antecipar as fases seguintes.
@@ -366,8 +367,9 @@
   - redirect não HTTP(S), externo e com caminho `//host` é recusado.
 - TDD: 35 testes focados backend e 8 web ficaram vermelhos pelos casos
   reportados e passaram após as correções; lint e typecheck verdes.
-- Revisão dos comentários: pendente de execução isolada Standards/Spec
-  sobre o commit de correção.
+- Revisão dos comentários: contextos `standards-pr8-fixes` e
+  `spec-pr8-fixes` concluíram com 0 achados acionáveis; os 9 itens foram
+  confirmados corrigidos e dentro dos steps 11–15.
 
 ## Verificação final da fase 2
 
