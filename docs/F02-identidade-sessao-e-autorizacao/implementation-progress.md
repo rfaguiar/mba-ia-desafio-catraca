@@ -3,9 +3,9 @@
 ## Estado atual
 
 - Status: implementando
-- Branch: `feature/F02-identidade-sessao-e-autorizacao`
+- Branch: `feature/F02-fase-02-sessoes-opacas`
 - Início: 2026-12-03T20:51:04Z
-- Escopo: fase 1 — rastreabilidade e núcleo de identidade
+- Escopo: fase 2 — sessões opacas
 
 ## Slices auditáveis
 
@@ -102,6 +102,20 @@
   cria banco exclusivo por execução, cria nele a tabela compatível,
   limpa somente IDs próprios e remove o banco ao final; execução
   concorrente usa namespaces PostgreSQL distintos.
+
+### Step 6 — Modelo de sessão
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit
+  deste slice.
+- Commit: `feat(F02): modelar ciclo de vida de sessões opacas`.
+- Gates: teste comportamental em red por módulos ausentes, depois 7/7
+  em green; typecheck e gates completos do backend no commit.
+- Contrato: SVC-SESSION-01, SVC-SESSION-02, SVC-SESSION-03.
+- Seams: ciclo absoluto de expiração, revogação idempotente,
+  ausência de material secreto na serialização e token SHA-256
+  derivado do valor opaco.
+- Desvio: o relógio é recebido pelo boundary de criação/verificação
+  para tornar expiração determinística sem introduzir uma porta extra.
 
 ## Verificação final da fase 1
 
