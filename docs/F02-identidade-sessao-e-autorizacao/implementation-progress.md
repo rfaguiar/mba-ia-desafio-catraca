@@ -134,3 +134,7 @@
 - Reexecução de reviewer sem PostgreSQL/harness: bloqueada por
   infraestrutura; essa limitação não foi apresentada como resultado
   verde.
+- Reexecução final de `npm run test:unit`: um teste raiz da ferramenta
+  de arquitetura excedeu seu timeout de 5s; a suíte backend com
+  PostgreSQL passou 37/37, assim como lint, typecheck, arquitetura,
+  build, audit e diff-check.
