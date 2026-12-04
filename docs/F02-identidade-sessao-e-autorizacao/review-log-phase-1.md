@@ -164,13 +164,21 @@ try {
   }
 }
 finally {
+  $cleanupErrors=@()
   if ($containerCreated) {
     docker rm -f $container
-    if ($LASTEXITCODE -ne 0) { throw 'container cleanup failed' }
+    if ($LASTEXITCODE -ne 0) {
+      $cleanupErrors += 'container cleanup failed'
+    }
   }
   Pop-Location
   git worktree remove --force $path
-  if ($LASTEXITCODE -ne 0) { throw 'worktree cleanup failed' }
+  if ($LASTEXITCODE -ne 0) {
+    $cleanupErrors += 'worktree cleanup failed'
+  }
+  if ($cleanupErrors.Count -gt 0) {
+    throw ($cleanupErrors -join '; ')
+  }
 }
 ```
 
