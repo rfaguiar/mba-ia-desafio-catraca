@@ -169,7 +169,9 @@
   devolve ausência sem segunda revogação ou dados sensíveis.
 - Desvio: `IdentityPrincipal` ficou em `domain/authorization`; o gate
   arquitetural exige `identity-principal.vo.ts` em vez de
-  `identity.principal.ts` descrito na spec.
+  `identity.principal.ts` descrito na spec. Correção de revisão:
+  o VO recebe somente dados públicos estreitos, sem importar a entidade
+  `User`, e expõe `value`/`equals`.
 
 ## Verificação final da fase 1
 

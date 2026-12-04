@@ -21,6 +21,15 @@ export class ResolveSessionUseCase {
     if (!session || !session.isActiveAt()) return null;
 
     const user = await this.userRepository.findById(session.userId);
-    return toOutput(user ? IdentityPrincipal.create(user) : null);
+    return toOutput(
+      user
+        ? IdentityPrincipal.create({
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+          })
+        : null,
+    );
   }
 }
