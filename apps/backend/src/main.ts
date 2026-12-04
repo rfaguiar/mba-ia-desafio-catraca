@@ -1,6 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { z } from 'zod';
 import { PrismaClient } from '../generated/client/client.js';
 import { config } from './config/env.js';
 import type { DatabaseHealthGateway } from './domain/health/database-health.gateway.js';
@@ -12,6 +15,10 @@ import { AuthenticateHandler } from './infra/http/identity/authenticate.handler.
 import { GetSessionHandler } from './infra/http/identity/get-session.handler.js';
 import { RegisterParticipantHandler } from './infra/http/identity/register-participant.handler.js';
 import { RevokeSessionHandler } from './infra/http/identity/revoke-session.handler.js';
+import {
+  F02AuthorizationProbeHandler,
+  type AuthorizationProbeResource,
+} from './infra/http/authorization/f02-authorization-probe.handler.js';
 import { buildHttpRoutes } from './infra/http/index.js';
 import { buildFastifyServer } from './infra/http/fastify-server.js';
 import { SessionAuthenticationMiddleware } from './infra/http/middleware/auth.js';
@@ -30,6 +37,8 @@ import { AuthenticateUseCase } from './usecase/identity/authenticate.usecase.js'
 import { RegisterParticipantUseCase } from './usecase/identity/register-participant.usecase.js';
 import { ResolveSessionUseCase } from './usecase/session/resolve-session.usecase.js';
 import { RevokeSessionUseCase } from './usecase/session/revoke-session.usecase.js';
+import { EventOwnershipAuthorizer } from './domain/authorization/event-ownership.gateway.js';
+import { AuthorizeEventOwnerUseCase } from './usecase/authorization/authorize-event-owner.usecase.js';
 
 export type BootstrapDependencies = {
   databaseHealth?: DatabaseHealthGateway;
@@ -57,6 +66,9 @@ export async function bootstrap(
     getHealthHandler,
     ...preparationDependencies,
     ...runtime.identityHandlers,
+    ...(runtime.authorizationProbeHandler
+      ? { authorizationProbeHandler: runtime.authorizationProbeHandler }
+      : {}),
   });
   const app = buildFastifyServer({
     routes,
@@ -82,6 +94,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     getSessionHandler: GetSessionHandler;
     revokeSessionHandler: RevokeSessionHandler;
   };
+  authorizationProbeHandler?: F02AuthorizationProbeHandler;
   sessionAuthentication?: SessionAuthenticationMiddleware;
   sameOrigin?: SameOriginMiddleware;
   close: () => Promise<void>;
@@ -145,6 +158,15 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     sessionRepository,
     sessionTokens,
   );
+  const authorizeEventOwner = new AuthorizeEventOwnerUseCase(
+    new EventOwnershipAuthorizer(),
+  );
+  const authorizationProbeHandler = config.f02AuthzProbeEnabled
+    ? new F02AuthorizationProbeHandler(
+        authorizeEventOwner,
+        await loadAuthorizationProbeResources(),
+      )
+    : undefined;
   const sessionCookie = {
     name: config.sessionCookieName,
     maxAgeSeconds: config.sessionTtlSeconds,
@@ -169,6 +191,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
         sessionCookie,
       ),
     },
+    ...(authorizationProbeHandler ? { authorizationProbeHandler } : {}),
     sessionAuthentication: new SessionAuthenticationMiddleware(
       resolveSession,
       sessionCookie.name,
@@ -179,6 +202,27 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
       await prisma.$disconnect();
     },
   };
+}
+
+const authorizationProbeResourcesSchema = z
+  .array(
+    z.object({
+      id: z.string().min(1),
+      name: z.string().min(1),
+      ownerId: z.email(),
+    }),
+  )
+  .min(1);
+
+async function loadAuthorizationProbeResources(): Promise<
+  AuthorizationProbeResource[]
+> {
+  const fixturePath = resolve(
+    process.cwd(),
+    '../../tests/fixtures/f02/authorization-resources.json',
+  );
+  const parsed: unknown = JSON.parse(await readFile(fixturePath, 'utf8'));
+  return authorizationProbeResourcesSchema.parse(parsed);
 }
 
 async function start(): Promise<void> {

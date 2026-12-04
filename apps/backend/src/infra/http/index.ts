@@ -8,10 +8,15 @@ import {
   type IdentityHttpDeps,
 } from './identity/identity.routes.js';
 import type { HttpRoute } from './types.js';
+import {
+  authorizationProbeRoutes,
+  type AuthorizationProbeHttpDeps,
+} from './authorization/authorization-probe.routes.js';
 
 export type HttpDependencies = HealthHttpDeps &
   FoundationHttpDeps &
-  Partial<IdentityHttpDeps>;
+  Partial<IdentityHttpDeps> &
+  Partial<AuthorizationProbeHttpDeps>;
 
 export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
   const identity =
@@ -26,9 +31,15 @@ export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
           revokeSessionHandler: dependencies.revokeSessionHandler,
         })
       : [];
+  const authorizationProbe = dependencies.authorizationProbeHandler
+    ? authorizationProbeRoutes({
+        authorizationProbeHandler: dependencies.authorizationProbeHandler,
+      })
+    : [];
   return [
     ...healthRoutes(dependencies),
     ...foundationRoutes(dependencies),
     ...identity,
+    ...authorizationProbe,
   ];
 }

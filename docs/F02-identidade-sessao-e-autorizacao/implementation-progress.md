@@ -337,6 +337,31 @@
   descrita como `event-ownership.authorizer.ts` foi nomeada
   `event-ownership.gateway.ts`.
 
+### Step 17 — Preparation Pattern de autorização
+
+- Status: implementado; aguardando revisão isolada Standards/Spec
+  do commit deste slice.
+- Commit: `feat(F02): expor probe fechado de autorização`.
+- Contrato: API-RESOURCE-01, API-RESOURCE-02, API-RESOURCE-03,
+  API-RESOURCE-04 e API-RESOURCE-05.
+- Seams: listagem contém somente o recurso próprio; URL alheia e
+  inexistente devolvem a mesma resposta `404 not_found`; participante
+  recebe `403 forbidden`; visitante recebe `401 unauthenticated`.
+- Itens: fixture F02 A/B, policy reutilizada pelo boundary, rotas
+  protegidas, configuração fail-closed em produção e fixture copiada
+  para a imagem de desenvolvimento.
+- TDD: integração em vermelho pelo handler ausente; 4/4 HTTP verdes
+  e 7/7 de configuração verdes.
+- Gates: `npm run gates` verde, incluindo lint, typecheck, arquitetura,
+  build, dependências, segredos, smoke/runtime e 3/3 E2E.
+- Runtime real: organizador A fez login, listou somente
+  `f02-resource-a` e recebeu `404 not_found` para o recurso B.
+- `git diff --check` e o scan de padrões sensíveis ficaram verdes.
+- Desvio: os IDs aleatórios da seed não são persistentes no fixture
+  estático, portanto o probe usa o e-mail persistido e normalizado como
+  chave opaca do proprietário; F03 substituirá a fixture por UUIDs
+  reais sem redefinir a política.
+
 ## Verificação final da fase 3
 
 - Status: fase concluída; F02 permanece `implementando` até as fases 4 e 5.
