@@ -339,8 +339,7 @@
 
 ### Step 17 — Preparation Pattern de autorização
 
-- Status: implementado com correção de revisão aplicada; aguardando
-  releitura final Standards/Spec do boundary.
+- Status: concluído; revisão final Standards 0 / Spec 0.
 - Commit: `db02717e3e0c3610b04af7eed7e84a30f0b93bb1`
   (`feat(F02): expor probe fechado de autorização`), filho de
   `87d519e96e87bd7b73568c247ff740ff58502ea2`.
@@ -379,6 +378,11 @@
   caso de uso `ReadF02AuthorizationResourcesUseCase`; 4/4 integração,
   lint, typecheck, arquitetura, build e runtime real foram repetidos
   verdes antes do novo boundary documental.
+- Correção estrutural:
+  `e477fce29e4311436d30b4d371b57dd353a3edbf`
+  (`fix(F02): centralizar autorização do probe no caso de uso`).
+- Revisão final acumulada: Standards 0 / Spec 0 sobre os commits do
+  boundary; nenhum achado pendente.
 
 ## Verificação final da fase 3
 
