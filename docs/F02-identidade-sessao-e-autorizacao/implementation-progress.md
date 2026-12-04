@@ -313,16 +313,24 @@
 
 ### Step 16 — Política papel e proprietário
 
-- Status: implementado; aguardando revisão isolada Standards/Spec
-  do commit deste slice.
-- Commit: `feat(F02): aplicar política de proprietário`.
+- Status: concluído após correção de evidência; revisão final
+  Standards/Spec do boundary deve encerrar em 0/0.
+- Commit: `69d12e3920dca0054b190d5f470f1188ba13715b`
+  (`feat(F02): aplicar política de proprietário`), filho de
+  `0e39f7de1b537f74df64195bfeaad77f45717d35`.
 - Contrato: SVC-ACCESS-01, SVC-ACCESS-02 e SVC-ACCESS-03.
 - Seams: proprietário organizador autorizado; organizador alheio,
   participante e visitante recusados com erro `forbidden` neutro.
 - Itens: política de domínio reutilizável, erro de acesso sem detalhes
   e caso de uso que recebe somente principal público e `ownerId`
   proveniente de fonte confiável.
-- TDD: primeiro vermelho pelo módulo ausente; quatro testes verdes.
+- Gates: teste focado em vermelho pelo módulo ausente e 4/4 em verde;
+  `npm run gates` verde, incluindo lint, typecheck, arquitetura, build,
+  dependências, segredos, smoke/runtime e 3/3 E2E; `git diff --check`
+  e a inspeção de padrões sensíveis verdes.
+- Revisão inicial: Standards 1, Spec 0. Standards exigiu hash, pai e
+  evidência explícita dos gates; a correção documental deste boundary
+  registra os dados antes da releitura final.
 - Desvio: o principal público é convertido para `IdentityPrincipal` no
   caso de uso, preservando a mesma fronteira tipada já usada no HTTP.
   O gate estrutural exige o sufixo `.gateway.ts`, portanto a política
