@@ -92,6 +92,26 @@ describe('identity HTTP routes', () => {
     await app.close();
   });
 
+  test.each([
+    ['missing cookie', undefined, vi.fn()],
+    ['invalid cookie', 'catraca_session=invalid-token', vi.fn().mockResolvedValue(null)],
+  ])('rejects a session with a %s', async (_name, cookie, resolveSession) => {
+    const app = buildApp({
+      resolveSession: { execute: resolveSession },
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/auth/session',
+      ...(cookie ? { headers: { cookie } } : {}),
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({ error: 'unauthenticated' });
+    expect(response.json()).not.toHaveProperty('user');
+    await app.close();
+  });
+
   test('returns only the public profile on login', async () => {
     const authenticate = {
       execute: vi.fn().mockResolvedValue({

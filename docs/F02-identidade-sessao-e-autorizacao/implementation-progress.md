@@ -207,6 +207,11 @@
   duplicação entre quatro handlers; a parametrização e a defesa de
   origem serão endurecidas nos steps 12–13.
 - Revisão: a ser executada em contexto separado sobre `HEAD^...HEAD`.
+- Revisão inicial: Standards 0; Spec pediu prova HTTP explícita para
+  sessão ausente/inválida. Origem inválida permaneceu no step 13, como
+  delimitado pelo plano, e os arquivos de progresso confirmados no diff.
+  Correção aplicada com teste parametrizado de `401 unauthenticated`,
+  sem perfil; boundary documental ainda aguarda revisão final 0/0.
 
 ## Verificação final da fase 2
 
