@@ -65,37 +65,48 @@ Standards 0, Spec 0. Achados anteriores: nenhum.
 
 ## Reprodução dos gates finais
 
-Os comandos abaixo devem ser executados em checkout isolado do boundary
-indicado. `$sha` e `$test` tornam o alvo explícito e evitam validar HEAD.
+Os comandos usam um worktree por boundary, falham na primeira saída não
+zero e limpam o checkout em `finally`.
 
 ```powershell
-$sha='<sha-final>'
-$path=Join-Path $env:TEMP "catraca-$sha"
-git worktree add --detach $path $sha
-Push-Location $path
-npm ci
-$env:DATABASE_URL='postgresql://test:test@localhost:5432/test'
-git diff --check "$sha^" "$sha"
-npm run typecheck
-npm run lint
-npm run architecture
-npm run build
-npm run test --workspace @catraca/backend -- --run $test
-Pop-Location
-git worktree remove $path
-```
-
-### Valores finais de `$sha` e `$test`
-
-```text
-346d50dd0b84d9e48e8c7274cff7092492139537
-src/domain/identity/user.entity.spec.ts
-
-57d75974596d118e07ce0bda5e09ded6f5755894
-src/usecase/identity/register-participant.usecase.spec.ts
-
-59b5987034f0f66d9c62754f14d6a8b99313a23a
-src/infra/gateway/argon2-password.gateway.spec.ts
+$cases = @(
+  @{
+    Sha='346d50dd0b84d9e48e8c7274cff7092492139537'
+    Test='src/domain/identity/user.entity.spec.ts'
+  },
+  @{
+    Sha='57d75974596d118e07ce0bda5e09ded6f5755894'
+    Test='src/usecase/identity/register-participant.usecase.spec.ts'
+  },
+  @{
+    Sha='59b5987034f0f66d9c62754f14d6a8b99313a23a'
+    Test='src/infra/gateway/argon2-password.gateway.spec.ts'
+  }
+)
+foreach ($case in $cases) {
+  $sha=$case.Sha
+  $path=Join-Path $env:TEMP "catraca-$sha"
+  if (Test-Path $path) { throw "worktree path already exists: $path" }
+  git worktree add --detach $path $sha
+  if ($LASTEXITCODE -ne 0) { throw "worktree failed: $sha" }
+  Push-Location $path
+  try {
+    $env:DATABASE_URL='postgresql://test:test@localhost:5432/test'
+    npm ci
+    if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
+    npm run prisma:generate --workspace @catraca/backend
+    if ($LASTEXITCODE -ne 0) { throw 'prisma generate failed' }
+    git diff --check "$sha^" "$sha"
+    if ($LASTEXITCODE -ne 0) { throw 'diff check failed' }
+    foreach ($command in @('typecheck','lint','architecture','build')) {
+      npm run $command
+      if ($LASTEXITCODE -ne 0) { throw "$command failed" }
+    }
+    npm run test --workspace @catraca/backend -- --run $case.Test
+    if ($LASTEXITCODE -ne 0) { throw 'focused tests failed' }
+  }
+  finally { Pop-Location; git worktree remove --force $path }
+}
 ```
 
 Resultados históricos nos checkouts: 10, 4 e 5 testes respectivamente;
@@ -106,23 +117,47 @@ todos os demais comandos exit 0.
 ```powershell
 $sha='25c0131a82341aa1eabd351ec1a8e50817d187e5'
 $path=Join-Path $env:TEMP "catraca-$sha"
+$container="catraca-f02-$sha"
+if (Test-Path $path) { throw "worktree path already exists: $path" }
 git worktree add --detach $path $sha
+if ($LASTEXITCODE -ne 0) { throw "worktree failed: $sha" }
 Push-Location $path
-npm ci
-docker compose up -d --wait postgres
-$env:DATABASE_URL='postgresql://catraca:catraca@127.0.0.1:5433/catraca?schema=public'
-npm run prisma:migrate:deploy --workspace @catraca/backend
-git diff --check "$sha^" "$sha"
-npm run test --workspace @catraca/backend -- --run `
-  src/infra/repository/identity/user.prisma.repository.spec.ts `
-  src/infra/repository/identity/user.in-memory.repository.spec.ts
-npm run typecheck
-npm run lint
-npm run architecture
-npm run build
-docker compose down --volumes
-Pop-Location
-git worktree remove $path
+try {
+  npm ci
+  if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
+  $env:DATABASE_URL='postgresql://catraca:catraca@127.0.0.1:55433/catraca?schema=public'
+  npm run prisma:generate --workspace @catraca/backend
+  if ($LASTEXITCODE -ne 0) { throw 'prisma generate failed' }
+  docker run --rm -d --name $container `
+    -e POSTGRES_DB=catraca `
+    -e POSTGRES_USER=catraca `
+    -e POSTGRES_PASSWORD=catraca `
+    -p 127.0.0.1:55433:5432 postgres:16-alpine
+  if ($LASTEXITCODE -ne 0) { throw 'postgres start failed' }
+  for ($attempt=0; $attempt -lt 30; $attempt++) {
+    docker exec $container pg_isready -U catraca -d catraca
+    if ($LASTEXITCODE -eq 0) { break }
+    Start-Sleep -Seconds 1
+  }
+  if ($attempt -eq 30) { throw 'postgres readiness failed' }
+  npm run prisma:migrate:deploy --workspace @catraca/backend
+  if ($LASTEXITCODE -ne 0) { throw 'migration failed' }
+  git diff --check "$sha^" "$sha"
+  if ($LASTEXITCODE -ne 0) { throw 'diff check failed' }
+  npm run test --workspace @catraca/backend -- --run `
+    src/infra/repository/identity/user.prisma.repository.spec.ts `
+    src/infra/repository/identity/user.in-memory.repository.spec.ts
+  if ($LASTEXITCODE -ne 0) { throw 'focused tests failed' }
+  foreach ($command in @('typecheck','lint','architecture','build')) {
+    npm run $command
+    if ($LASTEXITCODE -ne 0) { throw "$command failed" }
+  }
+}
+finally {
+  docker rm -f $container 2>$null
+  Pop-Location
+  git worktree remove --force $path
+}
 ```
 
 Resultados históricos: 3 testes Prisma + 1 in-memory; todos os gates
