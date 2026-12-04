@@ -154,7 +154,8 @@ function proxyResponse(source: Response): Response {
 
   for (const name of forwardedResponseHeaders) {
     const value = source.headers.get(name);
-    if (value) headers.set(name, value);
+    if (!value) continue;
+    headers.set(name, name === 'location' ? webLocation(value) : value);
   }
 
   const responseHeaders = source.headers as Headers & {
@@ -175,4 +176,14 @@ function proxyResponse(source: Response): Response {
     statusText: source.statusText,
     headers,
   });
+}
+
+function webLocation(location: string): string {
+  const rawBackendUrl = process.env['BFF_BACKEND_URL'];
+  if (!rawBackendUrl) return location;
+
+  const backend = new URL(rawBackendUrl);
+  const target = new URL(location, backend);
+  if (target.origin !== backend.origin) return location;
+  return `${target.pathname}${target.search}${target.hash}`;
 }

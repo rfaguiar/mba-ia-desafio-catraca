@@ -265,6 +265,22 @@
   login, sem mutação sob origem externa. O helper foi deduplicado e os
   três endpoints agora compartilham a evidência de 403 pré-handler.
 
+### Step 14 — BFF de autenticação
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): encapsular autenticação no BFF`.
+- Gates: red por redirecionamento interno vazado; 3 testes BFF verdes,
+  lint, typecheck e build web; suíte web final e `git diff --check`
+  pendentes do boundary.
+- Contrato: API-SESSION-01, E2E-SESSION-01 e E2E-SECURITY-01 no boundary
+  servidor same-origin.
+- Seams: cookie e `Origin` encaminhados somente entre browser/web/
+  backend, status/corpo/`Set-Cookie` preservados, headers de identidade
+  do cliente descartados e redirect interno reduzido a URL local.
+- Desvio: a fachada catch-all existente foi mantida; o endurecimento
+  ficou na sanitização de redirect e na prova explícita da allowlist.
+- Revisão: a ser executada em contexto isolado sobre `HEAD^...HEAD`.
+
 ## Verificação final da fase 2
 
 - Status: fase concluída; a feature F02 permanece `implementando` até

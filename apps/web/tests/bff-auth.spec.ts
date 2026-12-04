@@ -1,0 +1,128 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { GET, POST } from '../app/api/[...path]/route.js';
+
+const context = (path: string[]) => ({
+  params: Promise.resolve({ path }),
+});
+
+describe('authentication BFF', () => {
+  beforeEach(() => {
+    vi.stubEnv('WEB_BASE_URL', 'http://127.0.0.1:3000');
+    vi.stubEnv('BFF_BACKEND_URL', 'http://127.0.0.1:4000');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  test('forwards the session cookie only on the server', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json(
+        {
+          user: {
+            id: 'user-1',
+            role: 'participant',
+          },
+        },
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const response = await GET(
+      new Request('http://127.0.0.1:3000/api/auth/session', {
+        headers: {
+          host: '127.0.0.1:3000',
+          cookie: 'catraca_session=opaque-token',
+          authorization: 'Bearer browser-secret',
+          'x-user-id': 'attacker',
+        },
+      }),
+      context(['auth', 'session']),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      user: { id: 'user-1', role: 'participant' },
+    });
+    const [target, init] = fetchMock.mock.calls[0] as [
+      URL,
+      RequestInit,
+    ];
+    expect(target.href).toBe('http://127.0.0.1:4000/api/auth/session');
+    const headers = new Headers(init.headers);
+    expect(headers.get('cookie')).toBe(
+      'catraca_session=opaque-token',
+    );
+    expect(headers.has('authorization')).toBe(false);
+    expect(headers.has('x-user-id')).toBe(false);
+  });
+
+  test('preserves origin, status, body and Set-Cookie for login', async () => {
+    const backendResponse = Response.json(
+      { user: { id: 'user-1', role: 'participant' } },
+      {
+        status: 200,
+        headers: {
+          'set-cookie':
+            'catraca_session=opaque-token; HttpOnly; SameSite=Lax; Path=/',
+        },
+      },
+    );
+    const fetchMock = vi.fn().mockResolvedValue(backendResponse);
+    vi.stubGlobal('fetch', fetchMock);
+    const response = await POST(
+      new Request('http://127.0.0.1:3000/api/auth/login', {
+        method: 'POST',
+        headers: {
+          host: '127.0.0.1:3000',
+          origin: 'http://127.0.0.1:3000',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: 'participant@example.com',
+          password: 'SenhaSegura123',
+        }),
+      }),
+      context(['auth', 'login']),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('set-cookie')).toContain(
+      'catraca_session=opaque-token',
+    );
+    expect(await response.json()).toEqual({
+      user: { id: 'user-1', role: 'participant' },
+    });
+    const [, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    const headers = new Headers(init.headers);
+    expect(headers.get('origin')).toBe('http://127.0.0.1:3000');
+    expect(headers.get('content-type')).toBe('application/json');
+  });
+
+  test('never returns the internal backend URL in a redirect', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(null, {
+          status: 302,
+          headers: {
+            location: 'http://127.0.0.1:4000/login?next=%2Forganizer',
+          },
+        }),
+      ),
+    );
+
+    const response = await GET(
+      new Request('http://127.0.0.1:3000/api/auth/session', {
+        headers: { host: '127.0.0.1:3000' },
+      }),
+      context(['auth', 'session']),
+    );
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe(
+      '/login?next=%2Forganizer',
+    );
+  });
+});
