@@ -14,35 +14,33 @@
 
 ## Reproduções e resultado final por step
 
-| Step | Boundary acumulado | Standards final | Spec final | Evidência |
+| Step | Boundary acumulado e comando `git diff` | Standards final | Spec final | Evidência |
 |---|---|---:|---:|---|
-| 11 — Rotas de identidade | `84f2b49^...6aea987` | 0 | 0 | 4 rotas, cookie sanitizado, role rejeitado, sessão ausente/desconhecida/expirada/revogada, login genérico e logout idempotente |
-| 12 — Middleware de sessão | `22d817f^...0e3ccf4` | 0 | 0 | principal somente do cookie; bootstrap falha se rota protegida não receber middleware |
-| 13 — Cookies e origem | `8221f06^...bfb4c3a` | 0 | 0 | atributos centralizados; nome/TTL configurados; register/login/logout recusam origem externa antes do handler |
-| 14 — BFF de autenticação | `b7f07e0^...7583874` | 0 | 0 | allowlist, cookie/Origin/status/corpo/Set-Cookie; URL interna, redirect externo e `//host` não escapam |
-| 15 — Erros sanitizados | `38304c2^...eef3dad` | 0 | 0 | códigos estáveis e corpo sem token, senha, detalhes, stack ou SQL |
+| 11 — Rotas de identidade | `git diff 84f2b49^...6aea987`; `git log 84f2b49^..6aea987 --oneline` | 0 | 0 | 4 rotas, cookie sanitizado, role rejeitado, sessão ausente/desconhecida/expirada/revogada, login genérico e logout idempotente |
+| 12 — Middleware de sessão | `git diff 22d817f^...0e3ccf4`; `git log 22d817f^..0e3ccf4 --oneline` | 0 | 0 | principal somente do cookie; bootstrap falha se rota protegida não receber middleware |
+| 13 — Cookies e origem | `git diff 8221f06^...bfb4c3a`; `git log 8221f06^..bfb4c3a --oneline` | 0 | 0 | atributos centralizados; nome/TTL configurados; register/login/logout recusam origem externa antes do handler |
+| 14 — BFF de autenticação | `git diff b7f07e0^...7583874`; `git log b7f07e0^..7583874 --oneline` | 0 | 0 | allowlist, cookie/Origin/status/corpo/Set-Cookie; URL interna, redirect externo e `//host` não escapam |
+| 15 — Erros sanitizados | `git diff 38304c2^...eef3dad`; `git log 38304c2^..eef3dad --oneline` | 0 | 0 | códigos estáveis e corpo sem token, senha, detalhes, stack ou SQL |
 
-Para cada linha, os dois contextos receberam exatamente:
+Os registros finais recebidos dos contextos isolados foram:
 
-```text
-git diff <range-da-linha>
-git log <início>..<fim> --oneline
-```
-
-O registro final do eixo Standards foi `0 actionable findings` em cada
-range. O eixo Spec também respondeu `0 actionable issues/findings` nos
-rechecks finais; os achados anteriores constam nas disposições abaixo.
-Isso separa o veredito final das revisões intermediárias corrigidas.
+| Step | Standards | Spec |
+|---|---|---|
+| 11 | `standards-step11-last`: “0 actionable findings” | `spec-step11-last`: “0 actionable issues” |
+| 12 | `standards-step12-close`: “0 actionable findings” | `spec-step12-close`: “0 actionable findings” |
+| 13 | `standards-step13-final`: “0 actionable findings” | `spec-step13-final`: “0 actionable findings” |
+| 14 | `standards-step14-zero`: “0 actionable findings” | `spec-step14-zero`: “0 actionable findings” |
+| 15 | `standards-step15-final`: “0 achados acionáveis” | `spec-step15-final`: “Findings: 0” |
 
 ## Gates por boundary
 
 | Boundary | Comandos finais | Resultado |
 |---|---|---:|
-| Step 11 | `npm run test --workspace @catraca/backend`, lint, typecheck, architecture, build, `git diff --check` | 78 testes backend; todos os comandos exit 0 |
-| Step 12 | `npm run test --workspace @catraca/backend`, lint, typecheck, architecture, build, `git diff --check` | 84 testes backend; todos os comandos exit 0 |
-| Step 13 | `npm run test --workspace @catraca/backend`, lint, typecheck, architecture, build, `git diff --check` | 93 testes backend; todos os comandos exit 0 |
-| Step 14 | `npm run test --workspace @catraca/web`, lint, typecheck, build, `git diff --check`, `npm run up` | 6 testes web e smoke BFF 201/200; todos exit 0 |
-| Step 15 | `npm run test --workspace @catraca/backend`, lint, typecheck, architecture, build, `git diff --check` | 100 testes backend; todos os comandos exit 0 |
+| Step 11 | `npm run test --workspace @catraca/backend`; `npm run lint --workspace @catraca/backend`; `npm run typecheck --workspace @catraca/backend`; `npm run architecture --workspace @catraca/backend`; `npm run build --workspace @catraca/backend`; `git diff --check` | 78 testes backend; todos exit 0 |
+| Step 12 | `npm run test --workspace @catraca/backend`; `npm run lint --workspace @catraca/backend`; `npm run typecheck --workspace @catraca/backend`; `npm run architecture --workspace @catraca/backend`; `npm run build --workspace @catraca/backend`; `git diff --check` | 84 testes backend; todos exit 0 |
+| Step 13 | `npm run test --workspace @catraca/backend`; `npm run lint --workspace @catraca/backend`; `npm run typecheck --workspace @catraca/backend`; `npm run architecture --workspace @catraca/backend`; `npm run build --workspace @catraca/backend`; `git diff --check` | 93 testes backend; todos exit 0 |
+| Step 14 | `npm run test --workspace @catraca/web`; `npm run lint --workspace @catraca/web`; `npm run typecheck --workspace @catraca/web`; `npm run build --workspace @catraca/web`; `git diff --check`; `npm run up` | 6 testes web e smoke BFF 201/200; todos exit 0 |
+| Step 15 | `npm run test --workspace @catraca/backend`; `npm run lint --workspace @catraca/backend`; `npm run typecheck --workspace @catraca/backend`; `npm run architecture --workspace @catraca/backend`; `npm run build --workspace @catraca/backend`; `git diff --check` | 100 testes backend; todos exit 0 |
 
 ## Disposições que exigiram correção
 
@@ -62,16 +60,18 @@ Isso separa o veredito final das revisões intermediárias corrigidas.
 5. Step 15: Spec pediu negar explicitamente token, senha, detalhes,
    stack e SQL no JSON serializado. Resultado final: 0/0.
 
-## Revisão global do PR
+## Revisão global da implementação
 
 - Diff: `git diff master...5f9ced6`.
 - Commits: `git log master..5f9ced6 --oneline`.
+- Registros: `standards-phase3-global` e `spec-phase3-global`.
 - Standards: 0 achados acionáveis.
 - Spec: 0 achados acionáveis.
 - Veredito: steps 11–15 completos e dentro do escopo da fase 3.
 - Limite: UI, política/probe, browser E2E e evaluator da feature F02
   permanecem nas fases 4 e 5, conforme o plano; não são achados desta
-  revisão.
+  revisão. Os commits deste arquivo são documentação da auditoria
+  posterior e são revisados separadamente antes do PR final.
 
 ## Gates e autoria
 
