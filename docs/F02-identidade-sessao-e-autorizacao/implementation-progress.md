@@ -382,7 +382,8 @@
   `e477fce29e4311436d30b4d371b57dd353a3edbf`
   (`fix(F02): centralizar autorização do probe no caso de uso`).
 - Revisão final acumulada: Standards 0 / Spec 0 sobre os commits do
-  boundary; nenhum achado pendente.
+  boundary; comandos, rondas e evidência estão em
+  `review-log-phase-4.md`; nenhum achado pendente.
 
 ## Verificação final da fase 3
 
