@@ -1,6 +1,41 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('F02 identity forms', () => {
+  test('registration keeps an authenticated identity after reload', async ({
+    page,
+    context,
+  }) => {
+    const email = `phase4-${Date.now()}@example.com`;
+    const password = 'SenhaSegura123';
+
+    await page.goto('/register');
+    await page.getByLabel('Nome').fill('Pessoa da Fase 4');
+    await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Senha').fill(password);
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+
+    await expect(page).toHaveURL(/\/$/u);
+    await expect(page.getByText('Pessoa da Fase 4')).toBeVisible();
+    await expect(page.getByText(email)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Pessoa da Fase 4')).toBeVisible();
+
+    const sessionCookie = (await context.cookies()).find(
+      (cookie) => cookie.name === 'catraca_session',
+    );
+    expect(sessionCookie?.httpOnly).toBe(true);
+    expect(await page.locator('body').textContent()).not.toContain(password);
+    expect(await page.evaluate(() => document.cookie)).not.toContain(
+      'catraca_session',
+    );
+    const storage = await page.evaluate(() => ({
+      local: JSON.stringify(localStorage),
+      session: JSON.stringify(sessionStorage),
+    }));
+    expect(storage.local).not.toContain(password);
+    expect(storage.session).not.toContain(password);
+  });
+
   test('invalid registration preserves only non-sensitive fields', async ({
     page,
   }) => {
@@ -44,5 +79,20 @@ test.describe('F02 identity forms', () => {
       'nao-existe@example.com',
     );
     await expect(page.getByLabel('Senha')).toHaveValue('');
+  });
+
+  test('successful login presents the authenticated identity', async ({
+    page,
+  }) => {
+    await page.goto('/login?next=/');
+    await page.getByLabel('E-mail').fill('organizer-a@catraca.local');
+    await page.getByLabel('Senha').fill('Catraca123!');
+    await page.getByRole('button', { name: 'Entrar' }).click();
+
+    await expect(page).toHaveURL(/\/$/u);
+    await expect(page.getByText('Organizador A')).toBeVisible();
+    await expect(
+      page.getByText('organizer-a@catraca.local'),
+    ).toBeVisible();
   });
 });

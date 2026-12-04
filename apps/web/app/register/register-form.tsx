@@ -2,50 +2,32 @@
 
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
+import { useAuthSubmission } from '../../lib/use-auth-submission';
 
 type RegisterFormProps = {
   destination: string;
-};
-
-type RegisterError = {
-  error?: string;
-  fields?: Record<string, string>;
 };
 
 export function RegisterForm({ destination }: RegisterFormProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [message, setMessage] = useState('');
   const [fields, setFields] = useState<Record<string, string>>({});
-  const [pending, setPending] = useState(false);
+  const { message, pending, submit } = useAuthSubmission(destination);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setPending(true);
-    setMessage('');
     setFields({});
-
-    try {
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name, email, password }),
-      });
-      if (response.ok) {
-        window.location.assign(destination);
-        return;
-      }
-
-      const error = (await response.json()) as RegisterError;
-      setFields(error.fields ?? {});
-      setMessage(registerErrorMessage(error.error));
-    } catch {
-      setMessage('Não foi possível criar sua conta. Tente novamente.');
-    } finally {
-      setPassword('');
-      setPending(false);
-    }
+    const error = await submit({
+      endpoint: '/api/auth/register',
+      payload: { name, email, password },
+      failureMessage: (_response, body) =>
+        registerErrorMessage(body.error),
+      unavailableMessage:
+        'Não foi possível criar sua conta. Tente novamente.',
+    });
+    setPassword('');
+    if (error) setFields(error.fields ?? {});
   }
 
   return (

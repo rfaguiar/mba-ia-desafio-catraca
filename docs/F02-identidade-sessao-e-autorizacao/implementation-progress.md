@@ -387,9 +387,10 @@
 
 ### Step 18 — Formulários de cadastro e login
 
-- Status: implementado; aguardando revisão isolada Standards/Spec
-  do commit deste slice.
-- Commit: `feat(F02): criar formulários de identidade`.
+- Status: implementado com correção de revisão; aguardando releitura
+  acumulada Standards/Spec.
+- Commit: `93c30a54c966416c8dc1a8891dcd5670a61318e7`
+  (`feat(F02): criar formulários de identidade`).
 - Contrato: UI-REGISTER-01, UI-REGISTER-02, UI-LOGIN-01,
   UI-LOGIN-02 e UI-LOGIN-03.
 - Seams: envio same-origin pelo BFF; erro de cadastro mantém nome/e-mail
@@ -398,10 +399,16 @@
 - Itens: páginas `/register` e `/login`, Client Components mínimos,
   estilos acessíveis, navegação local segura e testes Playwright.
 - TDD: 2/2 E2E vermelhos pela ausência dos formulários; depois 2/2
-  verdes. Suíte web 9/9.
+  verdes. A correção adicionou dois fluxos de sucesso e fechou 4/4.
+  Suíte web 9/9.
 - Gates: `npm run gates` verde, incluindo lint, typecheck, arquitetura,
-  build, dependências, segredos, runtime e 5/5 E2E.
+  build, dependências, segredos, runtime e 7/7 E2E.
 - `git diff --check` e o scan de padrões sensíveis ficaram verdes.
+- Revisão inicial: Standards 1 pediu deduplicar o ciclo de submissão;
+  Spec 2 pediu confirmação da sessão e provas de sucesso/segurança.
+  A correção criou `useAuthSubmission`, resolveu a sessão server-side
+  na home e provou cadastro/reload, `HttpOnly`, storage sem senha e
+  login com identidade persistida.
 
 ## Verificação final da fase 3
 

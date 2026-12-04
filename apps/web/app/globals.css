@@ -157,3 +157,44 @@ p {
   color: #f2be34;
   font-weight: 700;
 }
+
+.session-summary {
+  display: grid;
+  gap: 0.9rem;
+  margin: 1.5rem 0;
+}
+
+.session-summary div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.session-summary dt {
+  color: #9e968c;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.session-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.home-actions a {
+  padding: 0.7rem 1rem;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 999px;
+  color: #f2be34;
+  font-weight: 700;
+  text-decoration: none;
+}

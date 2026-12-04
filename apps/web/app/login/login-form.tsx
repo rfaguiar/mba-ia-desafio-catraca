@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
+import { useAuthSubmission } from '../../lib/use-auth-submission';
 
 type LoginFormProps = {
   destination: string;
@@ -10,36 +11,20 @@ type LoginFormProps = {
 export function LoginForm({ destination }: LoginFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [message, setMessage] = useState('');
-  const [pending, setPending] = useState(false);
+  const { message, pending, submit } = useAuthSubmission(destination);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setPending(true);
-    setMessage('');
-
-    try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      if (response.ok) {
-        window.location.assign(destination);
-        return;
-      }
-
-      setMessage(
+    await submit({
+      endpoint: '/api/auth/login',
+      payload: { email, password },
+      failureMessage: (response) =>
         response.status === 401
           ? 'E-mail ou senha inválidos'
           : 'Não foi possível entrar. Tente novamente.',
-      );
-    } catch {
-      setMessage('Não foi possível entrar. Tente novamente.');
-    } finally {
-      setPassword('');
-      setPending(false);
-    }
+      unavailableMessage: 'Não foi possível entrar. Tente novamente.',
+    });
+    setPassword('');
   }
 
   return (

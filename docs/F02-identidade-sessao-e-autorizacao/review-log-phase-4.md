@@ -62,10 +62,15 @@ persistidos no composition root e nunca incluído na imagem final.
 - TDD vermelho: `npx playwright test
   tests/e2e/identity-forms.e2e.spec.ts` — 0/2 pelo formulário ausente.
 - TDD verde: o mesmo comando — 2/2.
-- Gates: `npm run gates` — exit 0 e 5/5 E2E, incluindo os dois novos
-  cenários; `npm test --workspace @catraca/web` — 9/9.
-- Commit e review: registrados após criação do boundary; resultado final
-  será apensado antes do step 19.
+- Gates: `npm run gates` — exit 0 e 7/7 E2E, incluindo quatro cenários
+  de formulários; `npm test --workspace @catraca/web` — 9/9.
+- Revisão inicial: Standards 1 / Spec 2 no commit
+  `93c30a54c966416c8dc1a8891dcd5670a61318e7`. Standards pediu
+  deduplicar o lifecycle; Spec pediu confirmação de sessão e fluxos de
+  sucesso.
+- Correção: a home resolve a sessão, o hook compartilhado controla
+  submit/erro/pending/nav e 4/4 Playwright provam sucesso, reload,
+  `HttpOnly`, ausência de senha em DOM/storage e falhas neutras.
 
 ## Regra de avanço
 
