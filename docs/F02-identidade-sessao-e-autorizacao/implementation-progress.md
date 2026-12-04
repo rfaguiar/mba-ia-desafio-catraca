@@ -128,6 +128,19 @@
   documental atual; este boundary deve receber revisão limpa antes do
   step 7.
 
+### Step 7 — Migração de sessões
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): persistir sessões opacas com Prisma`.
+- Gates: red por adapter ausente; 4 testes de integração Prisma/PostgreSQL
+  verdes, migração aplicada em banco local e gates completos do backend.
+- Contrato: SVC-SESSION-01, SVC-SESSION-02 e SVC-SESSION-03.
+- Seams: round-trip por hash, revogação persistida, cascade do usuário,
+  constraints e índices do SQL real; nenhuma coluna de token bruto.
+- Desvio: o índice parcial de expiração é declarado na migração real
+  e representado pelo índice Prisma equivalente para manter o client
+  sem drift funcional.
+
 ## Verificação final da fase 1
 
 - Pré-requisitos: Node 24.20.0, npm, Git, Docker/Compose e portas
