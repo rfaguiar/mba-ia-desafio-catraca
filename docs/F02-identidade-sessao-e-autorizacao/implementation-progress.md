@@ -417,8 +417,7 @@
 
 ### Step 19 — Sessão, logout e redirecionamento web
 
-- Status: implementado com correção; aguardando releitura acumulada
-  Standards/Spec.
+- Status: concluído; revisão final Standards 0 / Spec 0.
 - Commit: `7bd859a1d4fe7116c6bd018cf5bc20c3ee138ee8`
   (`feat(F02): completar sessão web e logout`).
 - Contrato: UI-LOGOUT-01, E2E-SESSION-02 e proteção de destino local
@@ -435,6 +434,11 @@
   uma página pública. A correção criou um boundary mínimo `/organizer`
   e prova redirecionamento para `/login?next=%2Forganizer` depois da
   revogação; lint, typecheck, build e `npm run gates` 8/8 passaram.
+- Correção: `b1d242d4bb7c7c3ca9c30d02a29d88960fc3171a`
+  (`fix(F02): provar logout em rota protegida`).
+- Revisão final acumulada: Standards 0 / Spec 0 sobre
+  `ab38aad51ec350b461994ebecdc16af19c57c610...b1d242d4bb7c7c3ca9c30d02a29d88960fc3171a`;
+  nenhum achado pendente.
 
 ## Verificação final da fase 3
 

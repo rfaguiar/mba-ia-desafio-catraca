@@ -89,13 +89,18 @@ persistidos no composition root e nunca incluído na imagem final.
   oito casos de `safeLocalDestination`.
 - Gates: `npm run gates` — exit 0 e 8/8 E2E.
 - Boundary em revisão: `git diff HEAD^...HEAD` após o commit do step.
-- Commit/review final serão apensados antes do step 20.
 - Revisão inicial: Standards 0 / Spec 1 no commit
   `7bd859a1d4fe7116c6bd018cf5bc20c3ee138ee8`; o teste revisitava `/`,
   rota pública.
 - Correção: `/organizer` é protegido por sessão já no step 19, sem dados
   de F03; o teste após logout exige redirect para
   `/login?next=%2Forganizer`. Gates repetidos: `npm run gates` 8/8 E2E.
+- Commit da correção:
+  `b1d242d4bb7c7c3ca9c30d02a29d88960fc3171a`.
+- Diff final:
+  `git diff ab38aad51ec350b461994ebecdc16af19c57c610...b1d242d4bb7c7c3ca9c30d02a29d88960fc3171a`.
+- Resultado final: `standards-step19-final` 0 /
+  `spec-step19-final` 0.
 
 ## Regra de avanço
 
