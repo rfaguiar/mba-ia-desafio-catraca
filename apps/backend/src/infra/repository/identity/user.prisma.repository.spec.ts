@@ -7,8 +7,8 @@ import { EmailAlreadyTakenError } from '../../../domain/identity/errors.js';
 import { User } from '../../../domain/identity/user.entity.js';
 import { UserPrismaRepository } from './user.prisma.repository.js';
 
-const schemaName = `f02_repository_${randomUUID().replaceAll('-', '')}`;
-const databaseUrl = withSchema(config.databaseUrl, schemaName);
+const databaseName = `f02_repository_${randomUUID().replaceAll('-', '')}`;
+const databaseUrl = withDatabase(config.databaseUrl, databaseName);
 const adapter = new PrismaPg({ connectionString: databaseUrl });
 const prisma = new PrismaClient({ adapter });
 const adminPrisma = new PrismaClient({
@@ -16,7 +16,7 @@ const adminPrisma = new PrismaClient({
 });
 const repository = new UserPrismaRepository(prisma);
 const createdUserIds = new Set<string>();
-let schemaCreated = false;
+let databaseCreated = false;
 
 describe('UserPrismaRepository', () => {
   beforeAll(async () => {
@@ -26,9 +26,9 @@ describe('UserPrismaRepository', () => {
 
     await adminPrisma.$connect();
     await adminPrisma.$executeRawUnsafe(
-      `CREATE SCHEMA "${schemaName}"`,
+      `CREATE DATABASE "${databaseName}"`,
     );
-    schemaCreated = true;
+    databaseCreated = true;
     await prisma.$connect();
     await prisma.$executeRawUnsafe(`
       CREATE TABLE "users" (
@@ -58,9 +58,9 @@ describe('UserPrismaRepository', () => {
     try {
       await prisma.$disconnect();
     } finally {
-      if (schemaCreated) {
+      if (databaseCreated) {
         await adminPrisma.$executeRawUnsafe(
-          `DROP SCHEMA "${schemaName}" CASCADE`,
+          `DROP DATABASE "${databaseName}" WITH (FORCE)`,
         );
       }
       await adminPrisma.$disconnect();
@@ -120,18 +120,17 @@ describe('UserPrismaRepository', () => {
     await expect(repository.findById(user.id)).resolves.toBeNull();
   });
 
-  test('uses an isolated configured schema for this execution', async () => {
-    const [row] = await prisma.$queryRawUnsafe<{ current_schema: string }[]>(
-      'SELECT current_schema()',
+  test('uses an isolated configured database for this execution', async () => {
+    const [row] = await prisma.$queryRawUnsafe<{ current_database: string }[]>(
+      'SELECT current_database()',
     );
 
-    expect(row?.current_schema).toBe(schemaName);
+    expect(row?.current_database).toBe(databaseName);
   });
 });
 
-function withSchema(connectionString: string, schema: string): string {
+function withDatabase(connectionString: string, database: string): string {
   const url = new URL(connectionString);
-  url.searchParams.set('schema', schema);
-  url.searchParams.set('options', `-c search_path=${schema}`);
+  url.pathname = `/${database}`;
   return url.toString();
 }

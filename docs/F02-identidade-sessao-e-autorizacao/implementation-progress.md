@@ -99,8 +99,9 @@
 - Desvio: o schema F01 já continha colunas/constraint necessárias;
   nenhuma migration duplicada foi criada nesta etapa.
 - Correção PR #6: teste Prisma deriva a conexão de `config.databaseUrl`,
-  cria schema exclusivo com search_path, limpa somente IDs próprios e
-  remove o schema ao final; zero schemas residuais observados.
+  cria banco exclusivo por execução, cria nele a tabela compatível,
+  limpa somente IDs próprios e remove o banco ao final; execução
+  concorrente usa namespaces PostgreSQL distintos.
 
 ## Verificação final da fase 1
 
