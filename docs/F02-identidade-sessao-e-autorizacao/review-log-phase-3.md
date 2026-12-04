@@ -40,15 +40,18 @@ redirects.
   src/infra/http/identity/identity.routes.spec.ts` e
   `npm run test --workspace @catraca/web -- --run
   tests/bff-auth.spec.ts` — 35 testes backend e 8 testes web verdes.
-- Gates completos: `npm run gates`; depois PostgreSQL saudável,
-  `npm run test:unit` — root 16/16, backend 110/110 e web 9/9; a
-  integração raiz terminou sem arquivos e exit 0.
+- Gates completos: `npm run gates`;
+  `docker compose -f docker-compose.yml up -d --wait postgres`;
+  `npm run test:unit` — root 16/16, backend 110/110 e web 9/9;
+  `npm run test:integration` — sem arquivos na pasta raiz e exit 0.
 - Diff/segredos: `git diff --check` e `git diff master...HEAD --check`
   verdes; o scan de segredos do gate oficial não encontrou achados.
 - <a id="standards-pr8-fixes"></a> Standards `standards-pr8-fixes`:
-  “Actionable findings: 0. All nine PR #8 findings are addressed”.
+  “Actionable findings: 0. All nine PR #8 findings are addressed; no
+  dependency, architecture, style or security regression remains”.
 - <a id="spec-pr8-fixes"></a> Spec `spec-pr8-fixes`:
-  “Actionable findings: 0. All nine review points are addressed”.
+  “Actionable findings: 0. All nine review points are addressed; no
+  contract contradiction or scope creep beyond steps 11–15 was found”.
 
 | Step | Standards | Spec |
 |---|---|---|
