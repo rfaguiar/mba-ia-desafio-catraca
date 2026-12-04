@@ -238,6 +238,11 @@
 - Desvio: a rota marcou `requiresAuthentication`, mantendo o middleware
   desacoplado de Fastify e reutilizável por recursos protegidos futuros.
 - Revisão: a ser executada em contexto isolado sobre `HEAD^...HEAD`.
+- Revisão inicial: Standards e Spec encontraram o middleware opcional
+  permitia rota protegida mal configurada até a primeira requisição.
+  O bootstrap agora falha imediatamente se houver rota autenticada sem
+  dependência; o fluxo autenticado continua devolvendo `401` para
+  cookie ausente ou inválido.
 
 ## Verificação final da fase 2
 

@@ -21,6 +21,7 @@ type BuildFastifyServerInput = {
 };
 
 export function buildFastifyServer(input: BuildFastifyServerInput): FastifyInstance {
+  ensureAuthenticationConfigured(input);
   const app = Fastify({
     logger: {
       ...input.logger,
@@ -42,6 +43,19 @@ export function buildFastifyServer(input: BuildFastifyServerInput): FastifyInsta
   registerErrorHandler(app);
   registerRoutes(app, input.routes, input.sessionAuthentication);
   return app;
+}
+
+function ensureAuthenticationConfigured(
+  input: BuildFastifyServerInput,
+): void {
+  if (
+    input.routes.some((route) => route.requiresAuthentication) &&
+    !input.sessionAuthentication
+  ) {
+    throw new InternalAppError(
+      'Session authentication is not configured for protected routes',
+    );
+  }
 }
 
 function registerRoutes(
@@ -105,9 +119,7 @@ async function handleRoute(
 ): Promise<unknown> {
   const httpRequest = toHttpRequest(route.method, request);
   if (route.requiresAuthentication) {
-    if (!sessionAuthentication) {
-      throw new InternalAppError('Session authentication is not configured');
-    }
+    if (!sessionAuthentication) throw new InternalAppError();
     httpRequest.principal = await sessionAuthentication.authenticate(httpRequest);
   }
   const response = await route.handler.handle(httpRequest);

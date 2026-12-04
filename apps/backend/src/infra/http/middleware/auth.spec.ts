@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { UnauthenticatedError } from '../../../domain/_shared/errors.js';
+import { buildFastifyServer } from '../fastify-server.js';
 import type { HttpRequest } from '../types.js';
 import { SessionAuthenticationMiddleware } from './auth.js';
 
@@ -21,6 +22,22 @@ const request: HttpRequest = {
 };
 
 describe('SessionAuthenticationMiddleware', () => {
+  test('fails startup when a protected route lacks the middleware', () => {
+    expect(() =>
+      buildFastifyServer({
+        routes: [
+          {
+            method: 'GET',
+            path: '/protected',
+            requiresAuthentication: true,
+            handler: { handle: vi.fn() },
+          },
+        ],
+        logger: { level: 'error' },
+      }),
+    ).toThrow('Session authentication is not configured for protected routes');
+  });
+
   test('populates the trusted principal exclusively from the session', async () => {
     const principal = {
       id: 'trusted-user',
