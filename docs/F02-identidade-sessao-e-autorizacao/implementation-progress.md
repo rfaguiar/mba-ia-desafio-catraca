@@ -188,6 +188,9 @@
   fictício adaptativo dentro da porta, sem segredo/configuração
   adicional no caso de uso. O gate estrutural exigiu
   `revoke-session.dto.ts` além do arquivo de caso de uso listado.
+- Correção de revisão: `Argon2PasswordGateway.create` pré-calcula o hash
+  dummy antes do aceite de requisições; `verifyDummy` executa somente
+  uma comparação e o teste impede hash lazy no cold path.
 
 ## Verificação final da fase 1
 
