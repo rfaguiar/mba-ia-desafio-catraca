@@ -13,6 +13,10 @@ const user = {
   email: 'nova-pessoa@example.com',
   role: 'participant' as const,
 };
+const sessionCookie = {
+  name: 'catraca_session',
+  maxAgeSeconds: 604_800,
+};
 
 describe('identity HTTP routes', () => {
   test('registers a participant without exposing the opaque token', async () => {
@@ -253,10 +257,20 @@ function buildApp(overrides: HandlerOverrides = {}) {
     routes: identityRoutes({
       registerParticipantHandler: new RegisterParticipantHandler(
         registerParticipant,
+        sessionCookie,
       ),
-      authenticateHandler: new AuthenticateHandler(authenticate),
-      getSessionHandler: new GetSessionHandler(resolveSession),
-      revokeSessionHandler: new RevokeSessionHandler(revokeSession),
+      authenticateHandler: new AuthenticateHandler(
+        authenticate,
+        sessionCookie,
+      ),
+      getSessionHandler: new GetSessionHandler(
+        resolveSession,
+        sessionCookie.name,
+      ),
+      revokeSessionHandler: new RevokeSessionHandler(
+        revokeSession,
+        sessionCookie,
+      ),
     }),
     logger: { level: 'error' },
   });

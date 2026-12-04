@@ -6,10 +6,16 @@ import type { Handler, HttpRequest, HttpResponse } from '../types.js';
 type ExecuteResolveSession = Pick<ResolveSessionUseCase, 'execute'>;
 
 export class GetSessionHandler implements Handler {
-  constructor(private readonly resolveSession: ExecuteResolveSession) {}
+  constructor(
+    private readonly resolveSession: ExecuteResolveSession,
+    private readonly cookieName: string,
+  ) {}
 
   async handle(request: HttpRequest): Promise<HttpResponse> {
-    const token = readSessionCookie(request.headers['cookie']);
+    const token = readSessionCookie(
+      request.headers['cookie'],
+      this.cookieName,
+    );
     if (!token) throw new UnauthenticatedError();
 
     const user = await this.resolveSession.execute({ token });

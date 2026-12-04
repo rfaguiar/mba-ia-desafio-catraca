@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import type { RegisterParticipantUseCase } from '../../../usecase/identity/register-participant.usecase.js';
-import { createSessionCookie } from '../cookies/session-cookie.js';
+import {
+  createSessionCookie,
+  type SessionCookieOptions,
+} from '../cookies/session-cookie.js';
 import type { Handler, HttpRequest, HttpResponse } from '../types.js';
 
 const schema = z
@@ -14,7 +17,10 @@ const schema = z
 type ExecuteRegisterParticipant = Pick<RegisterParticipantUseCase, 'execute'>;
 
 export class RegisterParticipantHandler implements Handler {
-  constructor(private readonly registerParticipant: ExecuteRegisterParticipant) {}
+  constructor(
+    private readonly registerParticipant: ExecuteRegisterParticipant,
+    private readonly cookie: SessionCookieOptions,
+  ) {}
 
   async handle(request: HttpRequest): Promise<HttpResponse> {
     const input = schema.parse(request.body);
@@ -24,7 +30,7 @@ export class RegisterParticipantHandler implements Handler {
       status: 201,
       body: { user: output.user },
       headers: {
-        'set-cookie': createSessionCookie(output.sessionToken),
+        'set-cookie': createSessionCookie(output.sessionToken, this.cookie),
       },
     };
   }

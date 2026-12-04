@@ -137,6 +137,10 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     sessionRepository,
     sessionTokens,
   );
+  const sessionCookie = {
+    name: config.sessionCookieName,
+    maxAgeSeconds: config.sessionTtlSeconds,
+  };
 
   return {
     databaseHealth: new PrismaDatabaseHealthGateway(prisma),
@@ -144,10 +148,20 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     identityHandlers: {
       registerParticipantHandler: new RegisterParticipantHandler(
         registerParticipant,
+        sessionCookie,
       ),
-      authenticateHandler: new AuthenticateHandler(authenticate),
-      getSessionHandler: new GetSessionHandler(resolveSession),
-      revokeSessionHandler: new RevokeSessionHandler(revokeSession),
+      authenticateHandler: new AuthenticateHandler(
+        authenticate,
+        sessionCookie,
+      ),
+      getSessionHandler: new GetSessionHandler(
+        resolveSession,
+        sessionCookie.name,
+      ),
+      revokeSessionHandler: new RevokeSessionHandler(
+        revokeSession,
+        sessionCookie,
+      ),
     },
     close: async () => {
       await worker.stop();

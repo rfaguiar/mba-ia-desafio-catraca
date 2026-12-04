@@ -217,6 +217,9 @@
   sem persistência, equivalência de credenciais e logout idempotente
   com sessão posterior negada. Os testes do boundary foram ampliados
   para esses quatro contratos; nova revisão final permanece pendente.
+- Revisão Standards final detectou duplicação de nome/TTL do cookie.
+  O transporte agora recebe ambos de configuração pelo composition
+  root; testes usam as opções explicitamente e aguardam nova releitura.
 
 ## Verificação final da fase 2
 

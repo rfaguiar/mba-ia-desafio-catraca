@@ -13,6 +13,11 @@ const schema = z
       .int()
       .positive()
       .default(604_800),
+    sessionCookieName: z
+      .string()
+      .min(1)
+      .regex(/^[A-Za-z0-9_-]+$/u)
+      .default('catraca_session'),
     passwordHashMemoryCost: z.coerce.number().int().min(8).default(65_536),
     passwordHashTimeCost: z.coerce.number().int().positive().default(3),
     passwordHashParallelism: z.coerce.number().int().positive().default(1),
@@ -36,6 +41,7 @@ const parsed = schema.safeParse({
   logLevel: process.env['LOG_LEVEL'],
   databaseUrl: process.env['DATABASE_URL'],
   sessionTtlSeconds: process.env['SESSION_TTL_SECONDS'],
+  sessionCookieName: process.env['SESSION_COOKIE_NAME'],
   passwordHashMemoryCost: process.env['PASSWORD_HASH_MEMORY_COST'],
   passwordHashTimeCost: process.env['PASSWORD_HASH_TIME_COST'],
   passwordHashParallelism: process.env['PASSWORD_HASH_PARALLELISM'],

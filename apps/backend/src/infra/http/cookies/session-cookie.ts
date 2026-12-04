@@ -1,15 +1,18 @@
-const cookieName = 'catraca_session';
-const cookieMaxAgeSeconds = 604_800;
+export type SessionCookieOptions = {
+  name: string;
+  maxAgeSeconds: number;
+};
 
 export function readSessionCookie(
   cookieHeader: string | string[] | undefined,
+  name: string,
 ): string | null {
   const cookies = Array.isArray(cookieHeader)
     ? cookieHeader.join('; ')
     : cookieHeader;
   if (!cookies) return null;
 
-  const prefix = `${cookieName}=`;
+  const prefix = `${name}=`;
   const entry = cookies
     .split(';')
     .map((cookie) => cookie.trim())
@@ -17,10 +20,13 @@ export function readSessionCookie(
   return entry ? entry.slice(prefix.length) : null;
 }
 
-export function createSessionCookie(token: string): string {
-  return `${cookieName}=${token}; Max-Age=${cookieMaxAgeSeconds}; Path=/; HttpOnly; SameSite=Lax`;
+export function createSessionCookie(
+  token: string,
+  options: SessionCookieOptions,
+): string {
+  return `${options.name}=${token}; Max-Age=${options.maxAgeSeconds}; Path=/; HttpOnly; SameSite=Lax`;
 }
 
-export function clearSessionCookie(): string {
-  return `${cookieName}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`;
+export function clearSessionCookie(options: SessionCookieOptions): string {
+  return `${options.name}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`;
 }
