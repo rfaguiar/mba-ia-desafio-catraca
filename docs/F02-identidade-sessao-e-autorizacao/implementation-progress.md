@@ -472,6 +472,8 @@
 - Gates oficiais: `npm run gates` verde, incluindo lint, typecheck,
   arquitetura, build, dependências, segredos, runtime integrado e
   12/12 E2E Playwright.
+- Suítes completas finais: root 16/16, backend 115/115, web 17/17 e
+  integração raiz 4/4; `git diff master...HEAD --check` verde.
 - Prerequisites: fixture A/B produzido e validado; `F02_AUTHZ_PROBE_ENABLED`
   existe apenas em teste/desenvolvimento; contas da seed continuam
   sendo fonte persistente dos papéis.

@@ -129,6 +129,8 @@ persistidos no composition root e nunca incluído na imagem final.
 - Gates: `npm run gates` exit 0 com 12/12 Playwright.
 - `git diff --check`, secret scan e auditoria de dependências verdes.
 - Escopo: nenhuma entidade ou comportamento de F03 foi implementado.
+- Suítes completas finais: root 16/16, backend 115/115, web 17/17,
+  integração 4/4 e `git diff master...HEAD --check` exit 0.
 
 ## Regra de avanço
 
