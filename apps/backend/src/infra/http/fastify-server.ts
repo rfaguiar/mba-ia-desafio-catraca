@@ -4,11 +4,17 @@ import Fastify, {
   type FastifyRequest,
 } from 'fastify';
 import { AppError } from '../../domain/_shared/errors.js';
+import { InternalAppError } from '../../domain/_shared/errors.js';
 import { toHttpResponse } from './error-handler.js';
+import type { SessionAuthenticationMiddleware } from './middleware/auth.js';
 import type { HttpMethod, HttpRequest, HttpRoute } from './types.js';
 
 type BuildFastifyServerInput = {
   routes: HttpRoute[];
+  sessionAuthentication?: Pick<
+    SessionAuthenticationMiddleware,
+    'authenticate'
+  >;
   logger: {
     level: 'debug' | 'info' | 'warn' | 'error';
   };
@@ -34,16 +40,23 @@ export function buildFastifyServer(input: BuildFastifyServerInput): FastifyInsta
   });
 
   registerErrorHandler(app);
-  registerRoutes(app, input.routes);
+  registerRoutes(app, input.routes, input.sessionAuthentication);
   return app;
 }
 
-function registerRoutes(app: FastifyInstance, routes: HttpRoute[]): void {
+function registerRoutes(
+  app: FastifyInstance,
+  routes: HttpRoute[],
+  sessionAuthentication:
+    | Pick<SessionAuthenticationMiddleware, 'authenticate'>
+    | undefined,
+): void {
   for (const route of routes) {
     app.route({
       method: route.method,
       url: route.path,
-      handler: async (request, reply) => handleRoute(route, request, reply),
+      handler: async (request, reply) =>
+        handleRoute(route, request, reply, sessionAuthentication),
     });
   }
 }
@@ -86,8 +99,18 @@ async function handleRoute(
   route: HttpRoute,
   request: FastifyRequest,
   reply: FastifyReply,
+  sessionAuthentication:
+    | Pick<SessionAuthenticationMiddleware, 'authenticate'>
+    | undefined,
 ): Promise<unknown> {
-  const response = await route.handler.handle(toHttpRequest(route.method, request));
+  const httpRequest = toHttpRequest(route.method, request);
+  if (route.requiresAuthentication) {
+    if (!sessionAuthentication) {
+      throw new InternalAppError('Session authentication is not configured');
+    }
+    httpRequest.principal = await sessionAuthentication.authenticate(httpRequest);
+  }
+  const response = await route.handler.handle(httpRequest);
 
   if (response.status === 503) {
     request.log.error(

@@ -1,6 +1,8 @@
 import { describe, expect, test, vi } from 'vitest';
 import { InvalidCredentialsError } from '../../../domain/identity/errors.js';
+import type { ResolveSessionUseCase } from '../../../usecase/session/resolve-session.usecase.js';
 import { buildFastifyServer } from '../fastify-server.js';
+import { SessionAuthenticationMiddleware } from '../middleware/auth.js';
 import { identityRoutes } from './identity.routes.js';
 import { AuthenticateHandler } from './authenticate.handler.js';
 import { GetSessionHandler } from './get-session.handler.js';
@@ -235,7 +237,7 @@ type HandlerOverrides = {
     'execute'
   >;
   resolveSession?: Pick<
-    ConstructorParameters<typeof GetSessionHandler>[0],
+    ResolveSessionUseCase,
     'execute'
   >;
   revokeSession?: Pick<
@@ -277,15 +279,16 @@ function buildApp(overrides: HandlerOverrides = {}) {
         authenticate,
         sessionCookie,
       ),
-      getSessionHandler: new GetSessionHandler(
-        resolveSession,
-        sessionCookie.name,
-      ),
+      getSessionHandler: new GetSessionHandler(),
       revokeSessionHandler: new RevokeSessionHandler(
         revokeSession,
         sessionCookie,
       ),
     }),
+    sessionAuthentication: new SessionAuthenticationMiddleware(
+      resolveSession,
+      sessionCookie.name,
+    ),
     logger: { level: 'error' },
   });
 }

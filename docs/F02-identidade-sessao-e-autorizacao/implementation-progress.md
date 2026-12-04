@@ -225,6 +225,20 @@
   entradas agora exercitam o mesmo resultado neutro do use case e
   aguardam revisão final 0/0.
 
+### Step 12 — Middleware de sessão
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): autenticar requisições por sessão`.
+- Gates: red pelo módulo ausente; 13 testes focados verdes, lint,
+  typecheck, arquitetura, build e `git diff --check` pendentes de
+  execução final do boundary.
+- Contrato: API-SESSION-01, API-SESSION-02 e SVC-SESSION-01/02/03.
+- Seams: rota protegida resolve somente o cookie, popula principal no
+  request server-side e interrompe a chamada antes do handler.
+- Desvio: a rota marcou `requiresAuthentication`, mantendo o middleware
+  desacoplado de Fastify e reutilizável por recursos protegidos futuros.
+- Revisão: a ser executada em contexto isolado sobre `HEAD^...HEAD`.
+
 ## Verificação final da fase 2
 
 - Status: fase concluída; a feature F02 permanece `implementando` até

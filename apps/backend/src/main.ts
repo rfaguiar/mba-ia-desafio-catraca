@@ -14,6 +14,7 @@ import { RegisterParticipantHandler } from './infra/http/identity/register-parti
 import { RevokeSessionHandler } from './infra/http/identity/revoke-session.handler.js';
 import { buildHttpRoutes } from './infra/http/index.js';
 import { buildFastifyServer } from './infra/http/fastify-server.js';
+import { SessionAuthenticationMiddleware } from './infra/http/middleware/auth.js';
 import { JobPrismaRepository } from './infra/repository/foundation/job.prisma.repository.js';
 import { Argon2PasswordGateway } from './infra/gateway/argon2-password.gateway.js';
 import { CryptoSessionTokenGateway } from './infra/gateway/crypto-session-token.gateway.js';
@@ -59,6 +60,9 @@ export async function bootstrap(
   const app = buildFastifyServer({
     routes,
     logger: { level: config.logLevel },
+    ...(runtime.sessionAuthentication
+      ? { sessionAuthentication: runtime.sessionAuthentication }
+      : {}),
   });
 
   app.addHook('onReady', async () => runtime.worker.start());
@@ -76,6 +80,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     getSessionHandler: GetSessionHandler;
     revokeSessionHandler: RevokeSessionHandler;
   };
+  sessionAuthentication?: SessionAuthenticationMiddleware;
   close: () => Promise<void>;
 }> {
   if (dependencies.databaseHealth) {
@@ -154,15 +159,16 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
         authenticate,
         sessionCookie,
       ),
-      getSessionHandler: new GetSessionHandler(
-        resolveSession,
-        sessionCookie.name,
-      ),
+      getSessionHandler: new GetSessionHandler(),
       revokeSessionHandler: new RevokeSessionHandler(
         revokeSession,
         sessionCookie,
       ),
     },
+    sessionAuthentication: new SessionAuthenticationMiddleware(
+      resolveSession,
+      sessionCookie.name,
+    ),
     close: async () => {
       await worker.stop();
       await prisma.$disconnect();

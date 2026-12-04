@@ -24,6 +24,7 @@ export function identityRoutes(dependencies: IdentityHttpDeps): HttpRoute[] {
       method: 'GET',
       path: '/api/auth/session',
       handler: dependencies.getSessionHandler,
+      requiresAuthentication: true,
     },
     {
       method: 'POST',
