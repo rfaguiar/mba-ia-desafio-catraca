@@ -27,10 +27,10 @@ Os resumos dos resultados finais recebidos dos contextos isolados foram:
 ## Correções posteriores da revisão do PR #8
 
 Os nove comentários do review bot em `#discussion_r4804593325` a
-`#discussion_r4804593711` foram reproduzidos por testes antes da
-correção. Eles cobrem bind loopback, política de origem, sanitização de
-chaves Zod, cache do perfil, Unicode/trim nos schemas e segurança de
-redirects.
+`#discussion_r4804593711` foram reproduzidos por testes ou pelo runtime
+do Compose antes da correção. Eles cobrem bind loopback, política de
+origem, sanitização de chaves Zod, cache do perfil, Unicode/trim nos
+schemas e segurança de redirects.
 
 - Commit: `68d0d09`.
 - Diff: `git diff 68d0d09^...68d0d09`.
