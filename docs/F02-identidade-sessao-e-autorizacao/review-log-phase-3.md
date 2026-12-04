@@ -58,4 +58,3 @@
   e o smoke real BFF passaram antes do PR.
 - A revisão é independente da autoria da implementação; nenhum contexto
   revisor criou o PR, aprovou o PR ou editou o worktree.
-
