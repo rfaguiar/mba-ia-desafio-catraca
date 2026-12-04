@@ -150,12 +150,24 @@ function copyRequestHeaders(source: Headers): Headers {
 }
 
 function proxyResponse(source: Response): Response {
+  const location = source.headers.get('location');
+  const safeLocation = location ? webLocation(location) : null;
+  if (location && safeLocation === null) {
+    return Response.json(
+      { error: 'backend_redirect_not_allowed' },
+      { status: 502 },
+    );
+  }
+
   const headers = new Headers();
 
   for (const name of forwardedResponseHeaders) {
     const value = source.headers.get(name);
     if (!value) continue;
-    headers.set(name, name === 'location' ? webLocation(value) : value);
+    headers.set(
+      name,
+      name === 'location' && safeLocation !== null ? safeLocation : value,
+    );
   }
 
   const responseHeaders = source.headers as Headers & {
@@ -178,12 +190,14 @@ function proxyResponse(source: Response): Response {
   });
 }
 
-function webLocation(location: string): string {
+function webLocation(location: string): string | null {
   const rawBackendUrl = process.env['BFF_BACKEND_URL'];
-  if (!rawBackendUrl) return location;
+  const rawWebUrl = process.env['WEB_BASE_URL'];
+  if (!rawBackendUrl || !rawWebUrl) return null;
 
   const backend = new URL(rawBackendUrl);
+  const web = new URL(rawWebUrl);
   const target = new URL(location, backend);
-  if (target.origin !== backend.origin) return location;
+  if (target.origin !== backend.origin && target.origin !== web.origin) return null;
   return `${target.pathname}${target.search}${target.hash}`;
 }

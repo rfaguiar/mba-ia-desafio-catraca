@@ -125,4 +125,28 @@ describe('authentication BFF', () => {
       '/login?next=%2Forganizer',
     );
   });
+
+  test('rejects a redirect to an external origin', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(null, {
+          status: 302,
+          headers: { location: 'https://attacker.example/phishing' },
+        }),
+      ),
+    );
+
+    const response = await GET(
+      new Request('http://127.0.0.1:3000/api/auth/session', {
+        headers: { host: '127.0.0.1:3000' },
+      }),
+      context(['auth', 'session']),
+    );
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      error: 'backend_redirect_not_allowed',
+    });
+  });
 });

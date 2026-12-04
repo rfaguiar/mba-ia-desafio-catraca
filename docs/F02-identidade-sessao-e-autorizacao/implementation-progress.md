@@ -285,6 +285,10 @@
   origem web retornou 201 com `Set-Cookie` e `GET /api/auth/session`
   retornou 200 com o mesmo principal. A inspeção browser permanece no
   step 21, sem apresentar este smoke como E2E.
+- Revisão final Standards detectou redirect externo ainda permitido.
+  O BFF agora aceita somente redirects para origem web ou backend
+  interno, reescreve ambos para caminho local e devolve 502 sanitizado
+  para destino externo.
 
 ## Verificação final da fase 2
 
