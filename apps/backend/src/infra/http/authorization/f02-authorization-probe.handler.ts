@@ -1,65 +1,30 @@
 import { UnauthenticatedError } from '../../../domain/_shared/errors.js';
-import { AuthorizationResourceNotFoundError } from '../../../domain/authorization/errors.js';
-import type { AuthorizeEventOwnerUseCase } from '../../../usecase/authorization/authorize-event-owner.usecase.js';
+import type { ReadF02AuthorizationResourcesUseCase } from '../../../usecase/authorization/read-f02-authorization-resources.usecase.js';
 import type { Handler, HttpRequest, HttpResponse } from '../types.js';
 
-export type AuthorizationProbeResource = {
-  id: string;
-  name: string;
-  ownerId: string;
-};
-
-type ExecuteAuthorizeEventOwner = Pick<
-  AuthorizeEventOwnerUseCase,
+type ExecuteReadF02AuthorizationResources = Pick<
+  ReadF02AuthorizationResourcesUseCase,
   'execute'
 >;
 
 export class F02AuthorizationProbeHandler implements Handler {
   constructor(
-    private readonly authorizeEventOwner: ExecuteAuthorizeEventOwner,
-    private readonly resources: readonly AuthorizationProbeResource[],
+    private readonly readResources: ExecuteReadF02AuthorizationResources,
   ) {}
 
   async handle(request: HttpRequest): Promise<HttpResponse> {
     const principal = request.principal;
     if (!principal) throw new UnauthenticatedError();
 
-    await this.authorizeEventOwner.execute({
+    const body = await this.readResources.execute({
       principal,
-      ownerId: principal.id,
-    });
-
-    const eventId = request.params['eventId'];
-    if (!eventId) {
-      return {
-        status: 200,
-        body: this.resources
-          .filter((resource) => resource.ownerId === principal.id)
-          .map(toPublicResource),
-      };
-    }
-
-    const resource = this.resources.find((candidate) => candidate.id === eventId);
-    if (!resource || resource.ownerId !== principal.id) {
-      throw new AuthorizationResourceNotFoundError();
-    }
-
-    await this.authorizeEventOwner.execute({
-      principal,
-      ownerId: resource.ownerId,
+      ...(request.params['eventId']
+        ? { eventId: request.params['eventId'] }
+        : {}),
     });
     return {
       status: 200,
-      body: toPublicResource(resource),
+      body,
     };
   }
-}
-
-function toPublicResource(
-  resource: AuthorizationProbeResource,
-): Pick<AuthorizationProbeResource, 'id' | 'name'> {
-  return {
-    id: resource.id,
-    name: resource.name,
-  };
 }

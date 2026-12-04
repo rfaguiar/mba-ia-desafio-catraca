@@ -353,7 +353,9 @@
   recebe `403 forbidden`; visitante recebe `401 unauthenticated`.
 - Itens: fixture F02 A/B, policy reutilizada pelo boundary, rotas
   protegidas, configuração fail-closed em produção e fixture montada
-  somente pelo Compose de teste/desenvolvimento.
+  somente pelo Compose de teste/desenvolvimento. Listagem, propriedade
+  e mascaramento de `404` vivem no caso de uso de leitura; o handler
+  apenas adapta HTTP.
 - TDD: integração em vermelho pelo handler ausente; 4/4 HTTP verdes
   e 7/7 de configuração verdes.
 - Gates: `npm run gates` verde, incluindo lint, typecheck, arquitetura,
@@ -372,6 +374,11 @@
   composition root, não altera o principal e troca a cópia Docker por
   bind mount de leitura no Compose. Testes 4/4, lint, typecheck,
   arquitetura, build, runtime e `npm run gates` foram repetidos verdes.
+- Releitura final: Standards 1, Spec 0. Standards identificou decisão
+  de propriedade ainda presente no handler. A correção extraiu o
+  caso de uso `ReadF02AuthorizationResourcesUseCase`; 4/4 integração,
+  lint, typecheck, arquitetura, build e runtime real foram repetidos
+  verdes antes do novo boundary documental.
 
 ## Verificação final da fase 3
 

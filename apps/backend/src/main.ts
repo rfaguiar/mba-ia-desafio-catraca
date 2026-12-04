@@ -18,7 +18,6 @@ import { RegisterParticipantHandler } from './infra/http/identity/register-parti
 import { RevokeSessionHandler } from './infra/http/identity/revoke-session.handler.js';
 import {
   F02AuthorizationProbeHandler,
-  type AuthorizationProbeResource,
 } from './infra/http/authorization/f02-authorization-probe.handler.js';
 import { buildHttpRoutes } from './infra/http/index.js';
 import { buildFastifyServer } from './infra/http/fastify-server.js';
@@ -40,6 +39,8 @@ import { ResolveSessionUseCase } from './usecase/session/resolve-session.usecase
 import { RevokeSessionUseCase } from './usecase/session/revoke-session.usecase.js';
 import { EventOwnershipAuthorizer } from './domain/authorization/event-ownership.gateway.js';
 import { AuthorizeEventOwnerUseCase } from './usecase/authorization/authorize-event-owner.usecase.js';
+import type { AuthorizationProbeResource } from './usecase/authorization/read-f02-authorization-resources.dto.js';
+import { ReadF02AuthorizationResourcesUseCase } from './usecase/authorization/read-f02-authorization-resources.usecase.js';
 
 export type BootstrapDependencies = {
   databaseHealth?: DatabaseHealthGateway;
@@ -164,8 +165,10 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   );
   const authorizationProbeHandler = config.f02AuthzProbeEnabled
     ? new F02AuthorizationProbeHandler(
-        authorizeEventOwner,
-        await loadAuthorizationProbeResources(userRepository),
+        new ReadF02AuthorizationResourcesUseCase(
+          authorizeEventOwner,
+          await loadAuthorizationProbeResources(userRepository),
+        ),
       )
     : undefined;
   const sessionCookie = {

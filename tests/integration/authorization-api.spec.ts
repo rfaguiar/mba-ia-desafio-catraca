@@ -6,6 +6,7 @@ import { authorizationProbeRoutes } from '../../apps/backend/src/infra/http/auth
 import { buildFastifyServer } from '../../apps/backend/src/infra/http/fastify-server.js';
 import { SessionAuthenticationMiddleware } from '../../apps/backend/src/infra/http/middleware/auth.js';
 import { AuthorizeEventOwnerUseCase } from '../../apps/backend/src/usecase/authorization/authorize-event-owner.usecase.js';
+import { ReadF02AuthorizationResourcesUseCase } from '../../apps/backend/src/usecase/authorization/read-f02-authorization-resources.usecase.js';
 
 const organizerA = {
   id: 'organizer-a-id',
@@ -113,8 +114,10 @@ async function buildApp(): Promise<
     new EventOwnershipAuthorizer(),
   );
   const handler = new F02AuthorizationProbeHandler(
-    authorizeEventOwner,
-    fixtureResources,
+    new ReadF02AuthorizationResourcesUseCase(
+      authorizeEventOwner,
+      fixtureResources,
+    ),
   );
   const resolveSession = {
     execute: vi.fn(async ({ token }: { token: string }) => {
