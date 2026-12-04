@@ -29,7 +29,8 @@
   com Standards 0 / Spec 0 registrados em
   `review-log-phase-1.md`.
 - Commit: `feat(F02): modelar identidade confiável do usuário`.
-- Gates: teste focado 6/6; typecheck, lint, arquitetura, build e
+- Gates iniciais: teste focado 6/6; gate final do boundary: 10/10;
+  typecheck, lint, arquitetura, build e
   `git diff --check` verdes.
 - Contrato: API-REGISTER-01 e API-REGISTER-02.
 - Itens: domínio normaliza e valida nome/e-mail, valida senha,
@@ -50,7 +51,8 @@
   com Standards 0 / Spec 0 registrados em
   `review-log-phase-1.md`.
 - Commit: `feat(F02): cadastrar participante sem promoção de papel`.
-- Gates: teste focado 3/3; typecheck, lint, arquitetura, build e
+- Gates iniciais: teste focado 3/3; gate final do boundary: 4/4;
+  typecheck, lint, arquitetura, build e
   `git diff --check` verdes.
 - Contrato: API-REGISTER-01, API-REGISTER-02 e API-REGISTER-04.
 - Seams: duplicidade normalizada, papel ignorado e falha de hash sem
@@ -69,7 +71,8 @@
   com Standards 0 / Spec 0 registrados em
   `review-log-phase-1.md`.
 - Commit: `feat(F02): implementar hash adaptativo de senha`.
-- Gates: teste focado 2/2; typecheck, lint, arquitetura, build e
+- Gates iniciais: teste focado 2/2; gate final do boundary: 5/5;
+  typecheck, lint, arquitetura, build e
   `git diff --check` verdes.
 - Contrato: API-REGISTER-01, API-LOGIN-02 e E2E-SECURITY-01.
 - Seams: hash Argon2id não contém plaintext, senha válida verifica,
@@ -87,7 +90,7 @@
   com Standards 0 / Spec 0 registrados em
   `review-log-phase-1.md`.
 - Commit: `feat(F02): persistir identidade com Prisma`.
-- Gates: integração PostgreSQL e fake 4/4; typecheck, lint,
+- Gates: 3 testes Prisma + 1 teste in-memory; typecheck, lint,
   arquitetura, build e `git diff --check` verdes.
 - Contrato: E2E-FOUNDATION-01, E2E-FOUNDATION-02 e
   E2E-FOUNDATION-03.
