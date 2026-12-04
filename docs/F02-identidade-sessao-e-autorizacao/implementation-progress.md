@@ -385,6 +385,24 @@
   boundary; comandos, rondas e evidência estão em
   `review-log-phase-4.md`; nenhum achado pendente.
 
+### Step 18 — Formulários de cadastro e login
+
+- Status: implementado; aguardando revisão isolada Standards/Spec
+  do commit deste slice.
+- Commit: `feat(F02): criar formulários de identidade`.
+- Contrato: UI-REGISTER-01, UI-REGISTER-02, UI-LOGIN-01,
+  UI-LOGIN-02 e UI-LOGIN-03.
+- Seams: envio same-origin pelo BFF; erro de cadastro mantém nome/e-mail
+  e limpa senha; login inválido mantém e-mail, limpa senha e usa
+  exatamente **E-mail ou senha inválidos** para qualquer identidade.
+- Itens: páginas `/register` e `/login`, Client Components mínimos,
+  estilos acessíveis, navegação local segura e testes Playwright.
+- TDD: 2/2 E2E vermelhos pela ausência dos formulários; depois 2/2
+  verdes. Suíte web 9/9.
+- Gates: `npm run gates` verde, incluindo lint, typecheck, arquitetura,
+  build, dependências, segredos, runtime e 5/5 E2E.
+- `git diff --check` e o scan de padrões sensíveis ficaram verdes.
+
 ## Verificação final da fase 3
 
 - Status: fase concluída; F02 permanece `implementando` até as fases 4 e 5.

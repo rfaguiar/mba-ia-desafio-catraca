@@ -57,6 +57,16 @@ com `standards-step17-final2` 0 e `spec-step17-final2` 0. O fixture é
 montado read-only pelo Compose, resolvido para UUIDs de usuários
 persistidos no composition root e nunca incluído na imagem final.
 
+## Step 18 — Formulários de identidade
+
+- TDD vermelho: `npx playwright test
+  tests/e2e/identity-forms.e2e.spec.ts` — 0/2 pelo formulário ausente.
+- TDD verde: o mesmo comando — 2/2.
+- Gates: `npm run gates` — exit 0 e 5/5 E2E, incluindo os dois novos
+  cenários; `npm test --workspace @catraca/web` — 9/9.
+- Commit e review: registrados após criação do boundary; resultado final
+  será apensado antes do step 19.
+
 ## Regra de avanço
 
 Nenhum step seguinte inicia com finding acionável aberto no behavior
