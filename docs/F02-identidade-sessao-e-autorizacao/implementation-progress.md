@@ -289,6 +289,9 @@
   O BFF agora aceita somente redirects para origem web ou backend
   interno, reescreve ambos para caminho local e devolve 502 sanitizado
   para destino externo.
+- Revisão acumulada identificou `//host` protocol-relative dentro da
+  origem local. O caminho reescrito agora deve começar por uma única
+  barra; o bypass recebe 502 e ganhou teste de regressão.
 
 ## Verificação final da fase 2
 

@@ -199,5 +199,7 @@ function webLocation(location: string): string | null {
   const web = new URL(rawWebUrl);
   const target = new URL(location, backend);
   if (target.origin !== backend.origin && target.origin !== web.origin) return null;
-  return `${target.pathname}${target.search}${target.hash}`;
+  const path = `${target.pathname}${target.search}${target.hash}`;
+  if (path.startsWith('//')) return null;
+  return path;
 }
