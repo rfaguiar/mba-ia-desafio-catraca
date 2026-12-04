@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getSession } from '../lib/session';
+import { LogoutButton } from '../components/logout-button';
 
 export default async function HomePage() {
   const session = await getSession();
@@ -28,6 +29,7 @@ export default async function HomePage() {
             <span className="status" role="status">
               Autenticado
             </span>
+            <LogoutButton />
           </>
         ) : (
           <>

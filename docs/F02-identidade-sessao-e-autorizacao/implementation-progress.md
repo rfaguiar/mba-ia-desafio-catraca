@@ -415,6 +415,22 @@
   `68a0b952d05cf548884d0b2e40670301efd7acad...fce0e3d292a8b75c1936973d2e7758c751159b9c`;
   nenhum achado pendente.
 
+### Step 19 — Sessão, logout e redirecionamento web
+
+- Status: implementado; aguardando revisão isolada Standards/Spec
+  do commit deste slice.
+- Commit: `feat(F02): completar sessão web e logout`.
+- Contrato: UI-LOGOUT-01, E2E-SESSION-02 e proteção de destino local
+  em UI-REGISTER-01/UI-LOGIN-01.
+- Seams: sessão resolvida server-side; botão **Sair** chama o BFF,
+  espera `204`, navega para `/login`; reabrir `/` não restaura identidade;
+  destino `//attacker.example` cai no fallback local.
+- TDD: E2E vermelho porque o botão ausentava; depois 5/5 no arquivo de
+  identidade. `safeLocalDestination` recebe 8/8 casos unitários.
+- Gates: suíte web 17/17; `npm run gates` verde, incluindo lint,
+  typecheck, arquitetura, build, dependências, segredos e 8/8 E2E.
+- `git diff --check` e o scan de padrões sensíveis ficaram verdes.
+
 ## Verificação final da fase 3
 
 - Status: fase concluída; F02 permanece `implementando` até as fases 4 e 5.

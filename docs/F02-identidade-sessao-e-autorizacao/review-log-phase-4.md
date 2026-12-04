@@ -78,6 +78,19 @@ persistidos no composition root e nunca incluído na imagem final.
 - Resultado final acumulado:
   `standards-step18-final` 0 / `spec-step18-final` 0.
 
+## Step 19 — Sessão, logout e redirecionamento web
+
+- TDD vermelho: `npx playwright test
+  tests/e2e/identity-forms.e2e.spec.ts -g "logout revokes"` — timeout
+  aguardando o botão ausente.
+- TDD verde: `npx playwright test tests/e2e/identity-forms.e2e.spec.ts`
+  — 5/5.
+- Destino local: `npm test --workspace @catraca/web` — 17/17, incluindo
+  oito casos de `safeLocalDestination`.
+- Gates: `npm run gates` — exit 0 e 8/8 E2E.
+- Boundary em revisão: `git diff HEAD^...HEAD` após o commit do step.
+- Commit/review final serão apensados antes do step 20.
+
 ## Regra de avanço
 
 Nenhum step seguinte inicia com finding acionável aberto no behavior

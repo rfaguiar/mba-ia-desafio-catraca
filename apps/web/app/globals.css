@@ -198,3 +198,24 @@ p {
   font-weight: 700;
   text-decoration: none;
 }
+
+.logout-area {
+  margin-top: 1rem;
+}
+
+.secondary-button {
+  min-height: 2.75rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid rgb(255 255 255 / 24%);
+  border-radius: 0.75rem;
+  color: #f7f2e8;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secondary-button:disabled {
+  cursor: wait;
+  opacity: 0.68;
+}

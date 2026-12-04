@@ -84,7 +84,7 @@ test.describe('F02 identity forms', () => {
   test('successful login presents the authenticated identity', async ({
     page,
   }) => {
-    await page.goto('/login?next=/');
+    await page.goto('/login?next=//attacker.example/phishing');
     await page.getByLabel('E-mail').fill('organizer-a@catraca.local');
     await page.getByLabel('Senha').fill('Catraca123!');
     await page.getByRole('button', { name: 'Entrar' }).click();
@@ -94,5 +94,22 @@ test.describe('F02 identity forms', () => {
     await expect(
       page.getByText('organizer-a@catraca.local'),
     ).toBeVisible();
+  });
+
+  test('logout revokes the session before leaving the authenticated page', async ({
+    page,
+  }) => {
+    await page.goto('/login?next=/');
+    await page.getByLabel('E-mail').fill('participant@catraca.local');
+    await page.getByLabel('Senha').fill('Catraca123!');
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(page.getByText('Participante')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Sair' }).click();
+
+    await expect(page).toHaveURL(/\/login$/u);
+    await page.goto('/');
+    await expect(page.getByText('Participante')).not.toBeVisible();
+    await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
   });
 });
