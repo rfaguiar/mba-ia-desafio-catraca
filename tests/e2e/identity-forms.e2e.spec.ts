@@ -108,8 +108,8 @@ test.describe('F02 identity forms', () => {
     await page.getByRole('button', { name: 'Sair' }).click();
 
     await expect(page).toHaveURL(/\/login$/u);
-    await page.goto('/');
+    await page.goto('/organizer');
+    await expect(page).toHaveURL(/\/login\?next=%2Forganizer$/u);
     await expect(page.getByText('Participante')).not.toBeVisible();
-    await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
   });
 });

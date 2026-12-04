@@ -417,9 +417,10 @@
 
 ### Step 19 — Sessão, logout e redirecionamento web
 
-- Status: implementado; aguardando revisão isolada Standards/Spec
-  do commit deste slice.
-- Commit: `feat(F02): completar sessão web e logout`.
+- Status: implementado com correção; aguardando releitura acumulada
+  Standards/Spec.
+- Commit: `7bd859a1d4fe7116c6bd018cf5bc20c3ee138ee8`
+  (`feat(F02): completar sessão web e logout`).
 - Contrato: UI-LOGOUT-01, E2E-SESSION-02 e proteção de destino local
   em UI-REGISTER-01/UI-LOGIN-01.
 - Seams: sessão resolvida server-side; botão **Sair** chama o BFF,
@@ -430,6 +431,10 @@
 - Gates: suíte web 17/17; `npm run gates` verde, incluindo lint,
   typecheck, arquitetura, build, dependências, segredos e 8/8 E2E.
 - `git diff --check` e o scan de padrões sensíveis ficaram verdes.
+- Revisão inicial: Standards 0, Spec 1. O teste de logout reabria `/`,
+  uma página pública. A correção criou um boundary mínimo `/organizer`
+  e prova redirecionamento para `/login?next=%2Forganizer` depois da
+  revogação; lint, typecheck, build e `npm run gates` 8/8 passaram.
 
 ## Verificação final da fase 3
 

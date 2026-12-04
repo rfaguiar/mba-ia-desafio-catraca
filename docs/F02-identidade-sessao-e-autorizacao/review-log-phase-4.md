@@ -90,6 +90,12 @@ persistidos no composition root e nunca incluído na imagem final.
 - Gates: `npm run gates` — exit 0 e 8/8 E2E.
 - Boundary em revisão: `git diff HEAD^...HEAD` após o commit do step.
 - Commit/review final serão apensados antes do step 20.
+- Revisão inicial: Standards 0 / Spec 1 no commit
+  `7bd859a1d4fe7116c6bd018cf5bc20c3ee138ee8`; o teste revisitava `/`,
+  rota pública.
+- Correção: `/organizer` é protegido por sessão já no step 19, sem dados
+  de F03; o teste após logout exige redirect para
+  `/login?next=%2Forganizer`. Gates repetidos: `npm run gates` 8/8 E2E.
 
 ## Regra de avanço
 
