@@ -98,6 +98,9 @@
   delete; adapters Prisma/in-memory obedecem ao mesmo contrato.
 - Desvio: o schema F01 já continha colunas/constraint necessárias;
   nenhuma migration duplicada foi criada nesta etapa.
+- Correção PR #6: teste Prisma deriva a conexão de `config.databaseUrl`,
+  cria schema exclusivo com search_path, limpa somente IDs próprios e
+  remove o schema ao final; zero schemas residuais observados.
 
 ## Verificação final da fase 1
 

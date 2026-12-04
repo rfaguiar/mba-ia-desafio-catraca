@@ -1,33 +1,70 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { randomUUID } from 'node:crypto';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../../../generated/client/client.js';
+import { config } from '../../../config/env.js';
 import { EmailAlreadyTakenError } from '../../../domain/identity/errors.js';
 import { User } from '../../../domain/identity/user.entity.js';
 import { UserPrismaRepository } from './user.prisma.repository.js';
 
-const databaseUrl =
-  'postgresql://catraca:catraca@127.0.0.1:5433/catraca?schema=public';
+const schemaName = `f02_repository_${randomUUID().replaceAll('-', '')}`;
+const databaseUrl = withSchema(config.databaseUrl, schemaName);
 const adapter = new PrismaPg({ connectionString: databaseUrl });
 const prisma = new PrismaClient({ adapter });
+const adminPrisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: config.databaseUrl }),
+});
 const repository = new UserPrismaRepository(prisma);
+const createdUserIds = new Set<string>();
+let schemaCreated = false;
 
 describe('UserPrismaRepository', () => {
   beforeAll(async () => {
+    if (config.nodeEnv !== 'test') {
+      throw new Error('Repository integration tests require NODE_ENV=test');
+    }
+
+    await adminPrisma.$connect();
+    await adminPrisma.$executeRawUnsafe(
+      `CREATE SCHEMA "${schemaName}"`,
+    );
+    schemaCreated = true;
     await prisma.$connect();
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE "users" (
+        "id" UUID NOT NULL,
+        "email" VARCHAR(320) NOT NULL,
+        "name" VARCHAR(120) NOT NULL,
+        "password_hash" TEXT NOT NULL,
+        "role" VARCHAR(20) NOT NULL,
+        "created_at" TIMESTAMPTZ NOT NULL,
+        "updated_at" TIMESTAMPTZ NOT NULL,
+        CONSTRAINT "pk_users" PRIMARY KEY ("id"),
+        CONSTRAINT "uq_users_email" UNIQUE ("email"),
+        CONSTRAINT "ck_users_role"
+          CHECK ("role" IN ('organizer', 'participant'))
+      )
+    `);
   });
 
-  beforeEach(async () => {
+  afterEach(async () => {
     await prisma.user.deleteMany({
-      where: {
-        email: {
-          endsWith: '@repository.test',
-        },
-      },
+      where: { id: { in: [...createdUserIds] } },
     });
+    createdUserIds.clear();
   });
 
   afterAll(async () => {
-    await prisma.$disconnect();
+    try {
+      await prisma.$disconnect();
+    } finally {
+      if (schemaCreated) {
+        await adminPrisma.$executeRawUnsafe(
+          `DROP SCHEMA "${schemaName}" CASCADE`,
+        );
+      }
+      await adminPrisma.$disconnect();
+    }
   });
 
   test('round-trips identity and finds normalized email', async () => {
@@ -37,6 +74,7 @@ describe('UserPrismaRepository', () => {
       password: 'SenhaSegura123',
       passwordHash: '$argon2id$persisted',
     });
+    createdUserIds.add(user.id);
 
     await repository.save(user);
 
@@ -53,6 +91,7 @@ describe('UserPrismaRepository', () => {
       password: 'SenhaSegura123',
       passwordHash: '$argon2id$first',
     });
+    createdUserIds.add(first.id);
     const duplicate = User.create({
       name: 'Duplicate User',
       email: 'duplicate@repository.test',
@@ -73,10 +112,26 @@ describe('UserPrismaRepository', () => {
       password: 'SenhaSegura123',
       passwordHash: '$argon2id$deleted',
     });
+    createdUserIds.add(user.id);
     await repository.save(user);
 
     await repository.delete(user.id);
 
     await expect(repository.findById(user.id)).resolves.toBeNull();
   });
+
+  test('uses an isolated configured schema for this execution', async () => {
+    const [row] = await prisma.$queryRawUnsafe<{ current_schema: string }[]>(
+      'SELECT current_schema()',
+    );
+
+    expect(row?.current_schema).toBe(schemaName);
+  });
 });
+
+function withSchema(connectionString: string, schema: string): string {
+  const url = new URL(connectionString);
+  url.searchParams.set('schema', schema);
+  url.searchParams.set('options', `-c search_path=${schema}`);
+  return url.toString();
+}
