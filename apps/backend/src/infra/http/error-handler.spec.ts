@@ -85,9 +85,16 @@ describe('toHttpResponse', () => {
       { details: { token: 'abc', password: 'secret' } },
     );
 
-    expect(toHttpResponse(unexpected)).toEqual({
+    const response = toHttpResponse(unexpected);
+    expect(response).toEqual({
       status: 500,
       body: { error: 'internal_error' },
     });
+    const serialized = JSON.stringify(response);
+    expect(serialized).not.toContain('abc');
+    expect(serialized).not.toContain('password');
+    expect(serialized).not.toContain('details');
+    expect(serialized).not.toContain('stack');
+    expect(serialized).not.toContain('SQL');
   });
 });
