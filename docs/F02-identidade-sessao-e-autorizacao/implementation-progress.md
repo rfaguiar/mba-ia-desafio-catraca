@@ -387,8 +387,7 @@
 
 ### Step 18 — Formulários de cadastro e login
 
-- Status: implementado com correção de revisão; aguardando releitura
-  acumulada Standards/Spec.
+- Status: concluído; revisão final Standards 0 / Spec 0.
 - Commit: `93c30a54c966416c8dc1a8891dcd5670a61318e7`
   (`feat(F02): criar formulários de identidade`).
 - Contrato: UI-REGISTER-01, UI-REGISTER-02, UI-LOGIN-01,
@@ -409,6 +408,12 @@
   A correção criou `useAuthSubmission`, resolveu a sessão server-side
   na home e provou cadastro/reload, `HttpOnly`, storage sem senha e
   login com identidade persistida.
+- Correção:
+  `fce0e3d292a8b75c1936973d2e7758c751159b9c`
+  (`fix(F02): confirmar sessão após autenticação`).
+- Revisão final acumulada: Standards 0 / Spec 0 sobre
+  `68a0b952d05cf548884d0b2e40670301efd7acad...HEAD`;
+  nenhum achado pendente.
 
 ## Verificação final da fase 3
 

@@ -71,6 +71,12 @@ persistidos no composition root e nunca incluído na imagem final.
 - Correção: a home resolve a sessão, o hook compartilhado controla
   submit/erro/pending/nav e 4/4 Playwright provam sucesso, reload,
   `HttpOnly`, ausência de senha em DOM/storage e falhas neutras.
+- Commit da correção:
+  `fce0e3d292a8b75c1936973d2e7758c751159b9c`.
+- Diff final:
+  `git diff 68a0b952d05cf548884d0b2e40670301efd7acad...fce0e3d292a8b75c1936973d2e7758c751159b9c`.
+- Resultado final acumulado:
+  `standards-step18-final` 0 / `spec-step18-final` 0.
 
 ## Regra de avanço
 
