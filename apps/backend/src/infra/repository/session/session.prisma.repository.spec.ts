@@ -115,12 +115,12 @@ describe('SessionPrismaRepository', () => {
     createdSessionIds.add(session.id);
     await repository.save(session);
 
-    session.revoke(new Date('2026-12-04T12:00:01.000Z'));
-    await repository.save(session);
-    await repository.save(session);
+    const revokedAt = new Date('2026-12-04T12:00:01.000Z');
+    await expect(repository.revoke(session.id, revokedAt)).resolves.toBe(true);
+    await expect(repository.revoke(session.id, revokedAt)).resolves.toBe(false);
 
     await expect(repository.findById(session.id)).resolves.toMatchObject({
-      revokedAt: new Date('2026-12-04T12:00:01.000Z'),
+      revokedAt,
     });
   });
 

@@ -105,6 +105,7 @@ function createSessionRepository(session: Session | null): SessionRepository {
       hash === tokenHash ? session : null,
     ),
     save: vi.fn(async () => undefined),
+    revoke: vi.fn(async () => true),
     delete: vi.fn(async () => undefined),
   };
 }

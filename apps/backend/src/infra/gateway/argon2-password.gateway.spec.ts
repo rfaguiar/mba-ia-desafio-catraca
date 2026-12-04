@@ -33,6 +33,19 @@ describe('Argon2PasswordGateway', () => {
     ).resolves.toBe(false);
   });
 
+  test('performs the same adaptive comparison path for unknown users', async () => {
+    const gateway = new Argon2PasswordGateway({
+      memoryCost: 1_024,
+      timeCost: 1,
+      parallelism: 1,
+    });
+
+    await expect(gateway.verifyDummy('SenhaSegura123')).resolves.toBe(false);
+    await expect(gateway.verifyDummy('catraca-dummy-password')).resolves.toBe(
+      true,
+    );
+  });
+
   test('treats malformed stored hashes as non-matching credentials', async () => {
     const gateway = new Argon2PasswordGateway({
       memoryCost: 1_024,

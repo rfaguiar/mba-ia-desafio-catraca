@@ -25,6 +25,7 @@ function createHasher(): PasswordHasherGateway {
   return {
     hash: vi.fn(async () => '$argon2id$hashed'),
     verify: vi.fn(async () => false),
+    verifyDummy: vi.fn(async () => false),
   };
 }
 
@@ -41,6 +42,7 @@ function createSessionRepository(
     save: vi.fn(async (session) => {
       sessions.push(session);
     }),
+    revoke: vi.fn(async () => true),
     delete: vi.fn(async () => undefined),
   };
 }

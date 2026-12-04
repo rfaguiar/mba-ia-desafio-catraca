@@ -1,4 +1,8 @@
-import { ConflictError, DomainError } from '../_shared/errors.js';
+import {
+  AppError,
+  ConflictError,
+  DomainError,
+} from '../_shared/errors.js';
 
 export class InvalidNameError extends DomainError {
   readonly code = 'invalid_name';
@@ -42,5 +46,14 @@ export class EmailAlreadyTakenError extends ConflictError {
 
   constructor() {
     super('Email already taken');
+  }
+}
+
+export class InvalidCredentialsError extends AppError {
+  readonly code = 'invalid_credentials';
+  readonly status = 401;
+
+  constructor() {
+    super('Invalid credentials');
   }
 }

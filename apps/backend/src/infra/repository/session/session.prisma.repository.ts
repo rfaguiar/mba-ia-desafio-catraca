@@ -30,6 +30,14 @@ export class SessionPrismaRepository implements SessionRepository {
     });
   }
 
+  async revoke(id: string, revokedAt: Date): Promise<boolean> {
+    const result = await activePrismaClient(this.prisma).session.updateMany({
+      where: { id, revokedAt: null },
+      data: { revokedAt },
+    });
+    return result.count === 1;
+  }
+
   async delete(id: string): Promise<void> {
     await activePrismaClient(this.prisma).session.deleteMany({ where: { id } });
   }

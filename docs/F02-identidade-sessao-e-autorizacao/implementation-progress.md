@@ -173,6 +173,22 @@
   o VO recebe somente dados públicos estreitos, sem importar a entidade
   `User`, e expõe `value`/`equals`.
 
+### Step 10 — Autenticação e revogação
+
+- Status: concluído; revisão Standards/Spec obrigatória após o commit.
+- Commit: `feat(F02): autenticar e revogar sessões opacas`.
+- Gates: red pelos casos de uso ausentes; 16 testes focados verdes,
+  incluindo Argon2 dummy, rotação, revogação condicional e PostgreSQL.
+- Contrato: API-LOGIN-01, API-LOGIN-02, API-LOGOUT-01,
+  SVC-SESSION-01, SVC-SESSION-02 e SVC-SESSION-03.
+- Seams: e-mail inexistente e senha incorreta têm erro público idêntico
+  e custo Argon2 comparável; login rotaciona sessão anterior na
+  transação; logout desconhecido/repetido não produz segundo efeito.
+- Desvio: o adapter de senha recebeu `verifyDummy` para manter o hash
+  fictício adaptativo dentro da porta, sem segredo/configuração
+  adicional no caso de uso. O gate estrutural exigiu
+  `revoke-session.dto.ts` além do arquivo de caso de uso listado.
+
 ## Verificação final da fase 1
 
 - Pré-requisitos: Node 24.20.0, npm, Git, Docker/Compose e portas
