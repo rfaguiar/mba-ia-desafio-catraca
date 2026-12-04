@@ -229,8 +229,9 @@
   `.env.example`. O fixture/probe de autorização pertence ao step 17.
 - Rollback do PR: preferir correção forward e, se ainda não deployado,
   reverter somente os commits da fase. Com o schema já aplicado,
-  parar o backend antigo antes do rollback, respaldar o banco, remover
-  apenas as sessões e o registro da migration:
+  parar a instância F02 atualmente deployada antes do rollback,
+  respaldar o banco, remover apenas as sessões e o registro da
+  migration:
 
   ```sql
   BEGIN;
@@ -242,7 +243,8 @@
 
   Esse rollback é destrutivo para sessões ativas, preserva os usuários
   e demais dados de F01 e exige reenviar o app compatível com o schema
-  anterior. Nenhuma migration prévia de F01 é recriada ou alterada.
+  anterior e somente depois iniciá-lo. Nenhuma migration prévia de F01
+  é recriada ou alterada.
 
 ## Verificação final da fase 1
 
