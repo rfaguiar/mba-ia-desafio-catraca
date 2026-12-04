@@ -462,6 +462,13 @@
 - Correção da revisão integral: Spec 1 detectou que participante em
   URL de detalhe recebia página de acesso negado. A rota agora
   redireciona para login; o teste E2E específico ficou verde.
+- Correção final:
+  `b18f088d47bf01b0abe61995da28cbc62f4e21bb`
+  (`fix(F02): redirecionar participante em detalhe protegido`), sobre
+  `8521041f8843cf924eb1b98a578bcc07488c757e`.
+- Releitura integral posterior à correção: código Standards 0 / Spec 0;
+  o único finding documental exigiu pin no log, atendido no boundary
+  auditável desta entrada.
 
 ## Verificação final da fase 4
 

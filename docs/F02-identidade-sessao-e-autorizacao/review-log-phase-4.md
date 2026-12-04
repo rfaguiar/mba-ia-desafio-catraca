@@ -121,6 +121,15 @@ persistidos no composition root e nunca incluído na imagem final.
 - Revisão integral da branch: Standards 0 / Spec 1. Participante na
   URL de detalhe precisava redirecionar ao login. Correção testada por
   `participant detail URL redirects to login`; gates finais 13/13.
+- Correção final:
+  `b18f088d47bf01b0abe61995da28cbc62f4e21bb`, pai
+  `8521041f8843cf924eb1b98a578bcc07488c757e`.
+- Diff da correção:
+  `git diff 8521041f8843cf924eb1b98a578bcc07488c757e...b18f088d47bf01b0abe61995da28cbc62f4e21bb`.
+- Releitura pós-correção (`standards-phase4-rerun` /
+  `spec-phase4-rerun`): código Standards 0 / Spec 0; o único finding
+  de Standards foi a ausência desta evidência no log, corrigida nesta
+  entrada e submetida novamente a revisão documental.
 
 ## Verificação consolidada da fase 4
 
