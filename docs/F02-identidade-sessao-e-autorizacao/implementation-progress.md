@@ -749,3 +749,7 @@
   revogadas pelas próprias rotas ao final.
 - Evidência da revisão anterior: `review-log-phase-5.md` fixa o
   resultado final Standards 0 / Spec 0 do step 21.
+- Revisão inicial do step 22: Standards 3 / Spec 0. O gate oficial
+  agora executa `test:integration` com o runtime ativo; o teardown
+  revoga cookies mesmo em falha e a migração valida inclusão das duas
+  entradas F01/F02 sem bloquear migrations futuras.

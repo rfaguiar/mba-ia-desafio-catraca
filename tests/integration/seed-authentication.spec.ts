@@ -14,6 +14,11 @@ if (!databaseUrl) {
 const adapter = new PrismaPg({ connectionString: databaseUrl });
 const prisma = new PrismaClient({ adapter });
 const password = 'Catraca123!';
+const issuedCookies = new Set<string>();
+const requiredMigrations = [
+  '20261203125200_foundation',
+  '20261204131000_identity_sessions',
+] as const;
 const seedAccounts = [
   {
     email: 'organizer-a@catraca.local',
@@ -34,6 +39,16 @@ const seedAccounts = [
 
 describe('F01 foundation to F02 identity integration', () => {
   afterAll(async () => {
+    for (const cookie of issuedCookies) {
+      const response = await fetch(`${backendBaseUrl}/api/auth/logout`, {
+        method: 'POST',
+        headers: {
+          cookie,
+          origin: webBaseUrl,
+        },
+      });
+      expect(response.status).toBe(204);
+    }
     await prisma.$disconnect();
   });
 
@@ -45,14 +60,15 @@ describe('F01 foundation to F02 identity integration', () => {
       FROM "_prisma_migrations"
       ORDER BY started_at
     `;
-    expect(
-      migrations
-        .filter((migration) => migration.finished_at !== null)
-        .map((migration) => migration.migration_name),
-    ).toEqual([
-      '20261203125200_foundation',
-      '20261204131000_identity_sessions',
-    ]);
+    for (const requiredMigration of requiredMigrations) {
+      expect(
+        migrations.find(
+          (migration) =>
+            migration.migration_name === requiredMigration &&
+            migration.finished_at !== null,
+        ),
+      ).toBeDefined();
+    }
 
     const users = await prisma.user.findMany({
       where: { email: { in: seedAccounts.map((account) => account.email) } },
@@ -88,6 +104,8 @@ describe('F01 foundation to F02 identity integration', () => {
         },
         body: JSON.stringify({ email: account.email, password }),
       });
+      const cookie = loginResponse.headers.get('set-cookie')?.split(';', 1)[0];
+      if (cookie) issuedCookies.add(cookie);
       expect(loginResponse.status).toBe(200);
       expect(await loginResponse.json()).toEqual({
         user: {
@@ -98,7 +116,6 @@ describe('F01 foundation to F02 identity integration', () => {
         },
       });
 
-      const cookie = loginResponse.headers.get('set-cookie')?.split(';', 1)[0];
       expect(cookie).toMatch(/^catraca_session=/u);
 
       const sessionResponse = await fetch(`${backendBaseUrl}/api/auth/session`, {

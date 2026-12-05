@@ -34,3 +34,14 @@ Contrato exercitado: E2E-SIGNUP-01, E2E-FOUNDATION-01/02/03,
 E2E-SESSION-01/02, E2E-ACCESS-01/02 e E2E-SECURITY-01. A prova inclui
 respostas de cadastro/login/sessão, cookie `HttpOnly`, DOM/storage,
 hashes persistidos, replay de cada token revogado, logs e proteção web.
+
+## Step 22 — Integração F01 → F02
+
+- Revisão inicial do commit
+  `7c51255`: Standards 3 / Spec 0.
+- Correção: `scripts/gates.mjs` executa integração depois de `runUp`;
+  o teste registra cookies antes das assertivas para revogá-los em
+  `afterAll`; as migrations requeridas são verificadas por conclusão,
+  não por igualdade do histórico total.
+- Gates da correção: `npm run gates` exit 0, integração 5/5 e
+  Playwright 16/16 sobre o mesmo ciclo de runtime.
