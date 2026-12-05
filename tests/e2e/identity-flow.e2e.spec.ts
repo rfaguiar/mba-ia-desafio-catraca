@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { expect, test, type Page } from '@playwright/test';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -15,19 +16,19 @@ const adapter = new PrismaPg({
   connectionString: databaseUrl(),
 });
 const prisma = new PrismaClient({ adapter });
-const sensitiveValues: string[] = [];
 
-test.describe.serial('F02 identity and foundation flow', () => {
+test.describe('F02 identity and foundation flow', () => {
   test.afterAll(async () => {
     await prisma.user.deleteMany({ where: { email } });
     await prisma.$disconnect();
   });
 
-  test('registration remains authenticated after reload over the F01 harness', async ({
+  test('completes registration, reload, login and logout over the F01 harness', async ({
     context,
     page,
   }) => {
     const applicationRequests: string[] = [];
+    const sensitiveValues = [password];
 
     page.on('request', (request) => {
       const url = new URL(request.url());
@@ -71,15 +72,10 @@ test.describe.serial('F02 identity and foundation flow', () => {
         value: sessionStorage.getItem(sessionStorage.key(index) ?? ''),
       })),
     }));
-    const sessionBody = await page.evaluate(async () => {
-      const response = await fetch('/api/auth/session', {
-        credentials: 'include',
-      });
-      return response.text();
-    });
+    const registrationSessionBody = await readSessionResponse(page);
     const publicState = JSON.stringify({
       html: await page.content(),
-      responses: [sessionBody],
+      responses: [registrationSessionBody],
       storage,
     });
     expect(publicState).not.toContain(password);
@@ -110,22 +106,12 @@ test.describe.serial('F02 identity and foundation flow', () => {
     expect(persistedUser?.sessions[0]?.tokenHash).not.toBe(sessionCookie?.value);
 
     sensitiveValues.push(
-      password,
       sessionCookie?.value ?? '',
       persistedUser?.passwordHash ?? '',
       persistedUser?.sessions[0]?.tokenHash ?? '',
     );
 
     await expectSeedAccountsToRemainImmutable();
-  });
-
-  test('login and logout the created participant without restoring the old session', async ({
-    context,
-    page,
-  }) => {
-    await login(page, email, password, '/');
-    await expect(page.getByText(name)).toBeVisible();
-
     await page.getByRole('button', { name: 'Sair' }).click();
     await expect(page).toHaveURL(/\/login$/u);
     expect(
@@ -133,28 +119,66 @@ test.describe.serial('F02 identity and foundation flow', () => {
         (cookie) => cookie.name === 'catraca_session',
       ),
     ).toBe(false);
+    await expectSessionRevoked(
+      page,
+      sessionCookie?.value ?? '',
+      persistedUser?.sessions[0]?.tokenHash ?? '',
+    );
 
-    await page.goto('/organizer');
-    await expect(page).toHaveURL(/\/login\?next=%2Forganizer$/u);
+    const loginResponse = await page.request.post('/api/auth/login', {
+      data: { email, password },
+      headers: { origin: webBaseUrl },
+    });
+    const loginBody = await loginResponse.text();
+    expect(loginResponse.status()).toBe(200);
+    await page.goto('/');
+    await expect(page.getByText(name)).toBeVisible();
 
-    await page.getByLabel('E-mail').fill(email);
-    await page.getByLabel('Senha').fill(password);
-    await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page.getByText('Acesso negado')).toBeVisible();
+    const loginCookie = (await context.cookies()).find(
+      (cookie) => cookie.name === 'catraca_session',
+    );
+    expect(loginCookie).toEqual(
+      expect.objectContaining({
+        httpOnly: true,
+        sameSite: 'Lax',
+        path: '/',
+      }),
+    );
+    const loginSessionBody = await readSessionResponse(page);
+    const loginPublicState = JSON.stringify({
+      html: await page.content(),
+      responses: [loginBody, loginSessionBody],
+      storage: await page.evaluate(() => ({
+        local: JSON.stringify(localStorage),
+        session: JSON.stringify(sessionStorage),
+      })),
+    });
+    expect(loginPublicState).not.toContain(password);
+    expect(loginPublicState).not.toContain(loginCookie?.value);
+    expect(loginPublicState).not.toContain(persistedUser?.passwordHash);
 
-    const persistedUser = await prisma.user.findUnique({
+    const loggedInUser = await prisma.user.findUnique({
       where: { email },
       include: { sessions: { orderBy: { createdAt: 'desc' } } },
     });
-    expect(persistedUser?.sessions).toHaveLength(3);
-    expect(persistedUser?.sessions[0]?.revokedAt).toBeNull();
-    expect(
-      persistedUser?.sessions.slice(1).some((session) => session.revokedAt),
-    ).toBe(true);
-    await expectSeedAccountsToRemainImmutable();
-  });
+    expect(loggedInUser?.sessions).toHaveLength(2);
+    expect(loggedInUser?.sessions[0]?.revokedAt).toBeNull();
+    expect(loggedInUser?.sessions[0]?.tokenHash).toMatch(/^[a-f0-9]{64}$/u);
+    expect(loggedInUser?.sessions[1]?.revokedAt).not.toBeNull();
+    sensitiveValues.push(
+      loginCookie?.value ?? '',
+      loggedInUser?.sessions[0]?.tokenHash ?? '',
+    );
 
-  test('credentials, opaque tokens and response cookies stay out of runtime logs', async () => {
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page).toHaveURL(/\/login$/u);
+    await expectSessionRevoked(
+      page,
+      loginCookie?.value ?? '',
+      loggedInUser?.sessions[0]?.tokenHash ?? '',
+    );
+    await expectSeedAccountsToRemainImmutable();
+
     const { stdout, stderr } = await exec(
       'docker',
       ['compose', 'logs', '--no-color', '--since', '30m', 'backend', 'web'],
@@ -173,19 +197,33 @@ test.describe.serial('F02 identity and foundation flow', () => {
   });
 });
 
-async function login(
+function readSessionResponse(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    const response = await fetch('/api/auth/session', {
+      credentials: 'include',
+    });
+    return response.text();
+  });
+}
+
+async function expectSessionRevoked(
   page: Page,
-  loginEmail: string,
-  loginPassword: string,
-  next: string,
+  token: string,
+  persistedTokenHash: string,
 ): Promise<void> {
-  await page.goto(`/login?next=${encodeURIComponent(next)}`);
-  await page.getByLabel('E-mail').fill(loginEmail);
-  await page.getByLabel('Senha').fill(loginPassword);
-  await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect
-    .poll(() => new URL(page.url()).pathname)
-    .toBe(next);
+  const tokenHash = createHash('sha256').update(token).digest('hex');
+  expect(tokenHash).toBe(persistedTokenHash);
+
+  const response = await page.request.get('/api/auth/session', {
+    headers: { cookie: `catraca_session=${token}` },
+  });
+  expect(response.status()).toBe(401);
+  expect(await response.json()).toEqual({ error: 'unauthenticated' });
+
+  const session = await prisma.session.findUnique({
+    where: { tokenHash },
+  });
+  expect(session?.revokedAt).not.toBeNull();
 }
 
 async function expectSeedAccountsToRemainImmutable(): Promise<void> {

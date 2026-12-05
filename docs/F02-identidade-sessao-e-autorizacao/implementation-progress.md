@@ -701,7 +701,8 @@
 - Status: concluído; aguardando revisão Standards/Spec isolada do
   boundary desta fase.
 - Commit: `test(F02): comprovar fluxo integrado de identidade`.
-- Gates: fluxo novo 3/3 em Playwright real; suite completa 18/18;
+- Gates: fluxo integrado 1/1 e autorização 5/5 em Playwright real;
+  suite completa 16/16;
   raiz 16/16, backend 115/115, web 19/19 e integração 4/4;
   `npm run gates`, lint, typecheck, arquitetura, builds, auditoria,
   scan de segredos e `git diff --check` verdes.
@@ -714,7 +715,12 @@
 - Runtime: o harness aplicou duas migrações, repetiu a seed, serviu
   backend/web, executou o browser e encerrou containers, rede e portas
   sem remover o volume.
-- Desvios: a inspeção do corpo das respostas ficou concentrada em
-  `/api/auth/session` porque o cadastro navega imediatamente; os
-  contratos HTTP continuam cobertos pelos testes de integração/API
-  existentes.
+- Desvios: a resposta do cadastro navega imediatamente, por isso a
+  inspeção no browser usa `/api/auth/session`; o corpo e o cookie do
+  login são observados pelo request BFF associado ao browser. Os
+  demais contratos HTTP continuam cobertos pelos testes de integração
+  e API existentes.
+- Revisão inicial: Standards 2 / Spec 3. A correção consolidou o
+  fluxo numa única prova independente, revogou e reproduziu cada token
+  exato, incluiu respostas/cookies/hashes de cadastro e login na
+  inspeção e verificou nome, ID e proprietário de B ausentes.
