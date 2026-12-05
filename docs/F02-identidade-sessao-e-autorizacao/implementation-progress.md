@@ -762,12 +762,12 @@
   arquitetura, build, auditoria, secrets, artefatos, integração 5/5,
   ciclo integrado e Playwright 16/16.
 - Avaliação canônica isolada:
-  `eval-report-2026-12-05T23-16-00Z.md`, status `clean`, 40/40 itens
+  `eval-report-2026-12-05T23-25-00Z.md`, status `clean`, 40/40 itens
   PASS, 8/8 ACs verified, sem FAIL/BLOCKED/MANUAL/SKIPPED. O relatório
-  fixa o commit `c8e6ae9932796b2bb3678546cf38aa47ab475afc`, a
-  ferramenta `evaluator skill` e o modelo exposto pelo runtime.
+  fixa o commit `a3102b7b26c370bce9105b4f6003d1f65f97c723`, a
+  ferramenta `GitHub Copilot evaluator` e o modelo `GitHub Copilot`.
 - Evidência visual: 19 screenshots UI/E2E em
-  `eval-screenshots-2026-12-05T23-16-00Z/`.
+  `eval-screenshots-2026-12-05T23-25-00Z/`.
 - Estado: `docs/prd_progress.json` move F02 para `done`, com
   `completed_at` e `report_path` preenchidos pelo evaluator.
 - Risco conhecido: esta fase não adiciona entidades ou comportamentos
@@ -778,5 +778,8 @@
   migrações a partir desta fase.
 - Revisão inicial de step 23: Standards 1 / Spec 1 porque a primeira
   avaliação não trazia commit/ferramenta/modelo. O relatório anterior
-  permaneceu imutável; uma nova execução canônica produziu o relatório
-  auditável acima.
+  permaneceu imutável; a segunda execução fixou commit/ferramenta, mas
+  ainda não nomeava o modelo.
+- Correção final de step 23: Standards 1 / Spec 1 na reexecução com
+  proveniência incompleta. Uma terceira execução isolada adotou a
+  convenção auditável usada em F01, registrando `GitHub Copilot`.
