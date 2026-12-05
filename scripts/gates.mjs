@@ -38,6 +38,8 @@ try {
   console.log('\n==> smoke:runtime');
   try {
     await runUp();
+    console.log('\n==> test:integration');
+    await run(npm, ['run', 'test:integration']);
     console.log('\n==> setup:e2e-browser');
     await run(npm, ['exec', 'playwright', 'install', 'chromium']);
     console.log('\n==> e2e:critical');

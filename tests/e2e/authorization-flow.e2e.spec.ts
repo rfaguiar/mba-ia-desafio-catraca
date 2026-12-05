@@ -7,7 +7,10 @@ test.describe('F02 organizer authorization', () => {
     await page.goto('/organizer');
 
     await expect(page.getByText('Recurso de preparação A')).toBeVisible();
-    await expect(page.getByText('Recurso de preparação B')).not.toBeVisible();
+    const visibleText = await page.locator('body').innerText();
+    expect(visibleText).not.toContain('Recurso de preparação B');
+    expect(visibleText).not.toContain('f02-resource-b');
+    expect(visibleText).not.toContain('organizer-b@catraca.local');
   });
 
   test('foreign resource URL is neutral', async ({ page }) => {
