@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- Status: implementando
+- Status: concluída
 - Branch: `feature/F02-fase-05-verificacao-integracao`
 - Início: 2026-12-03T20:51:04Z
 - Escopo: fase 5 — verificação e integração
@@ -753,3 +753,24 @@
   agora executa `test:integration` com o runtime ativo; o teardown
   revoga cookies mesmo em falha e a migração valida inclusão das duas
   entradas F01/F02 sem bloquear migrations futuras.
+
+### Step 23 — Avaliação final e PR
+
+- Revisão final do step 22: Standards 0 / Spec 0 no commit
+  `9dc69a3`.
+- Gates finais: `npm run gates` exit 0 com lint, typecheck,
+  arquitetura, build, auditoria, secrets, artefatos, integração 5/5,
+  ciclo integrado e Playwright 16/16.
+- Avaliação canônica isolada:
+  `eval-report-2026-12-05T22-45-54Z.md`, status `clean`, 40/40 itens
+  PASS, 8/8 ACs verified, sem FAIL/BLOCKED/MANUAL/SKIPPED.
+- Evidência visual: 19 screenshots UI/E2E em
+  `eval-screenshots-2026-12-05T22-45-54Z/`.
+- Estado: `docs/prd_progress.json` move F02 para `done`, com
+  `completed_at` e `report_path` preenchidos pelo evaluator.
+- Risco conhecido: esta fase não adiciona entidades ou comportamentos
+  de F03; o probe F02 permanece limitado a teste/desenvolvimento.
+- Rollback: integrar o PR por merge commit; em reversão anterior a
+  deploy, reverter os commits de verificação. O código de schema e
+  runtime da feature veio das fases anteriores; não recriar nem remover
+  migrações a partir desta fase.

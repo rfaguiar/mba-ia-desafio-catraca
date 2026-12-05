@@ -45,3 +45,18 @@ hashes persistidos, replay de cada token revogado, logs e proteção web.
   não por igualdade do histórico total.
 - Gates da correção: `npm run gates` exit 0, integração 5/5 e
   Playwright 16/16 sobre o mesmo ciclo de runtime.
+- Correção final:
+  `9dc69a387ae73b811d4609e4b2bd62fe88dd4757`.
+- Resultado da correção: Standards 0 / Spec 0.
+
+## Step 23 — Avaliação final e PR
+
+- Avaliador: contexto separado, sem correção de código e sem commit.
+- Relatório:
+  `eval-report-2026-12-05T22-45-54Z.md`.
+- Veredito canônico: status `clean`, 40 PASS, 0 FAIL/BLOCKED/MANUAL,
+  8/8 ACs verified.
+- Evidência visual: 19 screenshots em
+  `eval-screenshots-2026-12-05T22-45-54Z/`.
+- Gates da fase:
+  `npm run gates` exit 0, integração 5/5 e Playwright 16/16.

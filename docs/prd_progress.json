@@ -25,13 +25,13 @@
       "dependencies": [
         "F01"
       ],
-      "status": "implementing",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
+      "report_path": "docs/F02-identidade-sessao-e-autorizacao/eval-report-2026-12-05T22-45-54Z.md",
       "started_at": "2026-12-03T20:51:04Z",
-      "updated_at": "2026-12-05T22:39:32Z",
-      "completed_at": null
+      "updated_at": "2026-12-05T22:59:24.836Z",
+      "completed_at": "2026-12-05T22:59:24.836Z"
     },
     "F03": {
       "name": "Gestão e publicação de eventos",
