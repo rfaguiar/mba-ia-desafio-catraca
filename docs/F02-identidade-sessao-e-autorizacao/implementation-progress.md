@@ -724,3 +724,7 @@
   fluxo numa única prova independente, revogou e reproduziu cada token
   exato, incluiu respostas/cookies/hashes de cadastro e login na
   inspeção e verificou nome, ID e proprietário de B ausentes.
+- Segunda revisão: Standards 0 / Spec 3. A correção final voltou o
+  login válido e os dois erros genéricos à interface real, capturou
+  respostas de cadastro/login/sessão antes da navegação, e reabriu a
+  área protegida após cada logout para provar o redirecionamento.

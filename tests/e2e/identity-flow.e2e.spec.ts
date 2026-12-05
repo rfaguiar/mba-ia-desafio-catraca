@@ -28,7 +28,37 @@ test.describe('F02 identity and foundation flow', () => {
     page,
   }) => {
     const applicationRequests: string[] = [];
-    const sensitiveValues = [password];
+    const applicationResponses: string[] = [];
+    const sensitiveValues = [password, 'SenhaIncorreta123'];
+
+    await page.exposeFunction(
+      'captureF02AuthResponse',
+      async (_url: string, body: string) => {
+        applicationResponses.push(body);
+      },
+    );
+    await page.addInitScript(() => {
+      type TestWindow = Window & {
+        captureF02AuthResponse: (url: string, body: string) => Promise<void>;
+      };
+
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = async (...args) => {
+        const response = await originalFetch(...args);
+        const requestUrl =
+          args[0] instanceof Request
+            ? new URL(args[0].url)
+            : new URL(String(args[0]), window.location.href);
+        if (requestUrl.pathname.startsWith('/api/auth/')) {
+          const body = await response.clone().text();
+          await (window as TestWindow).captureF02AuthResponse(
+            requestUrl.href,
+            body,
+          );
+        }
+        return response;
+      };
+    });
 
     page.on('request', (request) => {
       const url = new URL(request.url());
@@ -75,7 +105,7 @@ test.describe('F02 identity and foundation flow', () => {
     const registrationSessionBody = await readSessionResponse(page);
     const publicState = JSON.stringify({
       html: await page.content(),
-      responses: [registrationSessionBody],
+      responses: [registrationSessionBody, ...applicationResponses],
       storage,
     });
     expect(publicState).not.toContain(password);
@@ -125,14 +155,27 @@ test.describe('F02 identity and foundation flow', () => {
       persistedUser?.sessions[0]?.tokenHash ?? '',
     );
 
-    const loginResponse = await page.request.post('/api/auth/login', {
-      data: { email, password },
-      headers: { origin: webBaseUrl },
-    });
-    const loginBody = await loginResponse.text();
-    expect(loginResponse.status()).toBe(200);
-    await page.goto('/');
-    await expect(page.getByText(name)).toBeVisible();
+    await page.goto('/organizer');
+    await expect(page).toHaveURL(/\/login\?next=%2Forganizer$/u);
+    await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Senha').fill('SenhaIncorreta123');
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    const wrongPasswordMessage = await page.locator('.form-error').textContent();
+    await page.getByLabel('E-mail').fill('nao-existe@example.com');
+    await page.getByLabel('Senha').fill('SenhaIncorreta123');
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(page.locator('.form-error')).toHaveText(
+      wrongPasswordMessage ?? '',
+    );
+    await expect(page.locator('.form-error')).toHaveText(
+      'E-mail ou senha inválidos',
+    );
+
+    await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Senha').fill(password);
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(page).toHaveURL(/\/organizer$/u);
+    await expect(page.getByText('Acesso negado')).toBeVisible();
 
     const loginCookie = (await context.cookies()).find(
       (cookie) => cookie.name === 'catraca_session',
@@ -147,13 +190,14 @@ test.describe('F02 identity and foundation flow', () => {
     const loginSessionBody = await readSessionResponse(page);
     const loginPublicState = JSON.stringify({
       html: await page.content(),
-      responses: [loginBody, loginSessionBody],
+      responses: [loginSessionBody, ...applicationResponses],
       storage: await page.evaluate(() => ({
         local: JSON.stringify(localStorage),
         session: JSON.stringify(sessionStorage),
       })),
     });
     expect(loginPublicState).not.toContain(password);
+    expect(loginPublicState).not.toContain('SenhaIncorreta123');
     expect(loginPublicState).not.toContain(loginCookie?.value);
     expect(loginPublicState).not.toContain(persistedUser?.passwordHash);
 
@@ -177,6 +221,8 @@ test.describe('F02 identity and foundation flow', () => {
       loginCookie?.value ?? '',
       loggedInUser?.sessions[0]?.tokenHash ?? '',
     );
+    await page.goto('/organizer');
+    await expect(page).toHaveURL(/\/login\?next=%2Forganizer$/u);
     await expectSeedAccountsToRemainImmutable();
 
     const { stdout, stderr } = await exec(
