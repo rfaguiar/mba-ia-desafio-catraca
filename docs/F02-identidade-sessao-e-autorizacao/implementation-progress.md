@@ -731,3 +731,21 @@
 - Revisão final: Standards 0 / Spec 1. A captura agora precisa
   comprovar as rotas de cadastro, login e sessão, e o scan do estado
   público compara todos os textos, tokens e hashes aprendidos do banco.
+
+### Step 22 — Integração F01 → F02
+
+- Status: concluído; aguardando revisão Standards/Spec isolada do
+  boundary desta fase.
+- Commit: `test(F02): provar integração da fundação com identidade`.
+- Gates: integração raiz 5/5; `npm run gates` exit 0 com 16/16
+  Playwright, restart `down/up` da fundação, migração/seed idempotente,
+  lint, typecheck, arquitetura, builds, auditoria e scan de segredos.
+- Contrato: E2E-FOUNDATION-01/02/03, API-LOGIN-01, API-SESSION-01 e
+  API-LOGOUT-01.
+- Seams: `_prisma_migrations`, três contas da seed, hash Argon2id,
+  login Fastify, sessão ativa, logout e replay 401.
+- Runtime: o teste usa somente `.env.test` e as URLs do harness, sem
+  fixture ou configuração adicional; todas as sessões de prova são
+  revogadas pelas próprias rotas ao final.
+- Evidência da revisão anterior: `review-log-phase-5.md` fixa o
+  resultado final Standards 0 / Spec 0 do step 21.
