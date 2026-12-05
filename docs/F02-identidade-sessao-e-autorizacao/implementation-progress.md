@@ -499,7 +499,7 @@
 
 - Threads analisadas:
   `r4807163578`, `r4807163608` e `r4807163630`.
-- `r4807163578`: `422 invalid_request` de senha curta no login agora usa
+- `r4807163578`: respostas HTTP `401` ou `422` do login agora usam
   **E-mail ou senha inválidos**, sem confundir validação de credencial com
   indisponibilidade operacional.
 - `r4807163608`: listagem do probe desabilitado (`404`) produz estado

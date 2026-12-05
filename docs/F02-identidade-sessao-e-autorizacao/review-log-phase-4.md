@@ -146,8 +146,8 @@ persistidos no composition root e nunca incluído na imagem final.
 
 | Thread | Boundary/correção | Evidência |
 |---|---|---|
-| `r4807163578` | login classifica 401 e 422 de shape como falha genérica de credenciais | E2E `short invalid password uses the generic credentials message` verde |
-| `r4807163608` | `getAuthorizationResources` devolve `null` em 404; página renderiza estado indisponível | unit `reports an unavailable probe as a non-fatal state` verde |
+| `r4807163578` | login classifica respostas HTTP 401 ou 422 como falha genérica de credenciais | E2E `short invalid password uses the generic credentials message` verde |
+| `r4807163608` | `getAuthorizationResources` devolve `null` em 404; inspeção confirma que a página renderiza estado indisponível | unit `reports an unavailable probe as a non-fatal state` verde; renderização conferida no diff |
 | `r4807163630` | `safeLocalDestination` captura exceção de `new URL` e usa fallback | unit 10/10 e E2E `malformed return destination falls back without crashing` verde |
 
 Commit:
