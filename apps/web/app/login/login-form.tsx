@@ -19,7 +19,7 @@ export function LoginForm({ destination }: LoginFormProps) {
       endpoint: '/api/auth/login',
       payload: { email, password },
       failureMessage: (response) =>
-        response.status === 401
+        response.status === 401 || response.status === 422
           ? 'E-mail ou senha inválidos'
           : 'Não foi possível entrar. Tente novamente.',
       unavailableMessage: 'Não foi possível entrar. Tente novamente.',

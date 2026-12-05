@@ -495,6 +495,23 @@
 - PR: será aberto contra `master` ao encerrar esta fase, com os commits
   auditáveis da branch.
 
+### Correções da revisão do PR #9
+
+- Threads analisadas:
+  `r4807163578`, `r4807163608` e `r4807163630`.
+- `r4807163578`: `422 invalid_request` de senha curta no login agora usa
+  **E-mail ou senha inválidos**, sem confundir validação de credencial com
+  indisponibilidade operacional.
+- `r4807163608`: listagem do probe desabilitado (`404`) produz estado
+  explícito **Área do organizador temporariamente indisponível**, sem
+  derrubar a renderização nem habilitar fixture em produção.
+- `r4807163630`: parser de destino local captura URL inválida e retorna
+  fallback seguro.
+- TDD: regressões unitárias 10/10; E2E específico da senha curta e da URL
+  malformada verdes.
+- Estado: correções locais aguardam commit, revisão Standards/Spec,
+  push e resolução dos três threads no PR #9.
+
 ## Verificação final da fase 3
 
 - Status: fase concluída; F02 permanece `implementando` até as fases 4 e 5.

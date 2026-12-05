@@ -16,6 +16,7 @@ describe('safeLocalDestination', () => {
     'https://attacker.example/phishing',
     '//attacker.example/phishing',
     '/\\attacker.example/phishing',
+    '/\t/[',
   ])('falls back for an unsafe destination %s', (value) => {
     expect(safeLocalDestination(value)).toBe('/');
   });

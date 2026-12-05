@@ -20,15 +20,21 @@ export default async function OrganizerPage() {
   return (
     <main>
       <OrganizerLayout name={session.name}>
-        <ul className="resource-list">
-          {resources.map((resource) => (
-            <li key={resource.id}>
-              <Link href={`/organizer/events/${encodeURIComponent(resource.id)}`}>
-                {resource.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {resources === null ? (
+          <p role="status">Área do organizador temporariamente indisponível.</p>
+        ) : (
+          <ul className="resource-list">
+            {resources.map((resource) => (
+              <li key={resource.id}>
+                <Link
+                  href={`/organizer/events/${encodeURIComponent(resource.id)}`}
+                >
+                  {resource.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </OrganizerLayout>
     </main>
   );

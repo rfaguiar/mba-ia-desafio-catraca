@@ -81,6 +81,21 @@ test.describe('F02 identity forms', () => {
     await expect(page.getByLabel('Senha')).toHaveValue('');
   });
 
+  test('short invalid password uses the generic credentials message', async ({
+    page,
+  }) => {
+    await page.goto('/login');
+    await page.getByLabel('E-mail').fill('organizer-a@catraca.local');
+    await page.getByLabel('Senha').fill('abc');
+
+    await page.getByRole('button', { name: 'Entrar' }).click();
+
+    await expect(page.locator('.form-error')).toHaveText(
+      'E-mail ou senha inválidos',
+    );
+    await expect(page.getByLabel('Senha')).toHaveValue('');
+  });
+
   test('successful login presents the authenticated identity', async ({
     page,
   }) => {
@@ -94,6 +109,15 @@ test.describe('F02 identity forms', () => {
     await expect(
       page.getByText('organizer-a@catraca.local'),
     ).toBeVisible();
+  });
+
+  test('malformed return destination falls back without crashing', async ({
+    page,
+  }) => {
+    await page.goto('/login?next=%2F%09%2F%5B');
+
+    await expect(page.getByRole('heading', { name: 'Entre na sua conta' }))
+      .toBeVisible();
   });
 
   test('logout revokes the session before leaving the authenticated page', async ({

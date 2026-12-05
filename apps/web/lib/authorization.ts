@@ -7,9 +7,10 @@ export type AuthorizationResource = {
 };
 
 export async function getAuthorizationResources(): Promise<
-  AuthorizationResource[]
+  AuthorizationResource[] | null
 > {
   const response = await authorizedFetch('api/f02/authorization/events');
+  if (response.status === 404) return null;
   if (!response.ok) {
     throw new Error(
       `Authorization resource list failed with status ${response.status}`,

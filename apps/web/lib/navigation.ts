@@ -8,11 +8,18 @@ export function safeLocalDestination(
   if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return fallback;
   if (raw.includes('\\')) return fallback;
 
-  const destination = new URL(raw, LOCAL_ORIGIN);
-  if (destination.origin !== LOCAL_ORIGIN) return fallback;
-  if (!destination.pathname.startsWith('/') || destination.pathname.startsWith('//')) {
+  try {
+    const destination = new URL(raw, LOCAL_ORIGIN);
+    if (destination.origin !== LOCAL_ORIGIN) return fallback;
+    if (
+      !destination.pathname.startsWith('/') ||
+      destination.pathname.startsWith('//')
+    ) {
+      return fallback;
+    }
+
+    return `${destination.pathname}${destination.search}${destination.hash}`;
+  } catch {
     return fallback;
   }
-
-  return `${destination.pathname}${destination.search}${destination.hash}`;
 }

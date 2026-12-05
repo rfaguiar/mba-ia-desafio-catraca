@@ -141,6 +141,16 @@ persistidos no composition root e nunca incluído na imagem final.
 - Gates: `npm run gates` exit 0 com 13/13 Playwright.
 - `git diff --check`, secret scan e auditoria de dependências verdes.
 - Escopo: nenhuma entidade ou comportamento de F03 foi implementado.
+
+## Correções da revisão do PR #9
+
+| Thread | Boundary/correção | Evidência |
+|---|---|---|
+| `r4807163578` | login classifica 401 e 422 de shape como falha genérica de credenciais | E2E `short invalid password uses the generic credentials message` verde |
+| `r4807163608` | `getAuthorizationResources` devolve `null` em 404; página renderiza estado indisponível | unit `reports an unavailable probe as a non-fatal state` verde |
+| `r4807163630` | `safeLocalDestination` captura exceção de `new URL` e usa fallback | unit 10/10 e E2E `malformed return destination falls back without crashing` verde |
+
+Commit e revisão pós-correção serão registrados depois dos gates.
 - Suítes completas finais: root 16/16, backend 115/115, web 17/17,
   integração 4/4 e `git diff master...HEAD --check` exit 0.
 
