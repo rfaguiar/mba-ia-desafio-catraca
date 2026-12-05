@@ -1,0 +1,12 @@
+[
+  {
+    "id": "f02-resource-a",
+    "name": "Recurso de preparação A",
+    "ownerEmail": "organizer-a@catraca.local"
+  },
+  {
+    "id": "f02-resource-b",
+    "name": "Recurso de preparação B",
+    "ownerEmail": "organizer-b@catraca.local"
+  }
+]

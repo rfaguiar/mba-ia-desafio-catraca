@@ -4,7 +4,7 @@ export const webBaseUrlSchema = z.url().refine(isAllowedWebOrigin, {
   message: 'WEB_BASE_URL must use HTTPS or HTTP on loopback',
 });
 
-const schema = z
+export const backendConfigSchema = z
   .object({
     nodeEnv: z
       .enum(['development', 'test', 'production'])
@@ -26,6 +26,10 @@ const schema = z
     passwordHashMemoryCost: z.coerce.number().int().min(8).default(65_536),
     passwordHashTimeCost: z.coerce.number().int().positive().default(3),
     passwordHashParallelism: z.coerce.number().int().positive().default(1),
+    f02AuthzProbeEnabled: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
     gatewayMode: z.literal('simulated').default('simulated'),
     gatewayShortDelayMs: z.coerce.number().int().positive().optional(),
     gatewayLongDelayMs: z.coerce.number().int().positive().optional(),
@@ -38,9 +42,15 @@ const schema = z
     {
       message: 'Gateway delay overrides are restricted to test environments',
     },
+  )
+  .refine(
+    (value) => value.nodeEnv !== 'production' || !value.f02AuthzProbeEnabled,
+    {
+      message: 'F02 authorization probe is disabled in production',
+    },
   );
 
-const parsed = schema.safeParse({
+const parsed = backendConfigSchema.safeParse({
   nodeEnv: process.env['NODE_ENV'],
   port: process.env['BACKEND_PORT'] ?? process.env['PORT'],
   logLevel: process.env['LOG_LEVEL'],
@@ -51,6 +61,7 @@ const parsed = schema.safeParse({
   passwordHashMemoryCost: process.env['PASSWORD_HASH_MEMORY_COST'],
   passwordHashTimeCost: process.env['PASSWORD_HASH_TIME_COST'],
   passwordHashParallelism: process.env['PASSWORD_HASH_PARALLELISM'],
+  f02AuthzProbeEnabled: process.env['F02_AUTHZ_PROBE_ENABLED'],
   gatewayMode: process.env['GATEWAY_MODE'],
   gatewayShortDelayMs: process.env['GATEWAY_SHORT_DELAY_MS'],
   gatewayLongDelayMs: process.env['GATEWAY_LONG_DELAY_MS'],

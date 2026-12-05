@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { webBaseUrlSchema } from './env.js';
+import { backendConfigSchema, webBaseUrlSchema } from './env.js';
 
 describe('webBaseUrlSchema', () => {
   test.each([
@@ -16,5 +16,28 @@ describe('webBaseUrlSchema', () => {
     'ftp://127.0.0.1:3000',
   ])('rejects %s', (url) => {
     expect(webBaseUrlSchema.safeParse(url).success).toBe(false);
+  });
+
+  test('allows the authorization probe outside production only', () => {
+    const common = {
+      webBaseUrl: 'http://127.0.0.1:3000',
+      databaseUrl: 'postgresql://catraca:catraca@localhost/catraca',
+      gatewayMode: 'simulated',
+    };
+
+    expect(
+      backendConfigSchema.safeParse({
+        ...common,
+        nodeEnv: 'test',
+        f02AuthzProbeEnabled: 'true',
+      }).success,
+    ).toBe(true);
+    expect(
+      backendConfigSchema.safeParse({
+        ...common,
+        nodeEnv: 'production',
+        f02AuthzProbeEnabled: 'true',
+      }).success,
+    ).toBe(false);
   });
 });

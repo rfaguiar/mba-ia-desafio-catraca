@@ -3,9 +3,9 @@
 ## Estado atual
 
 - Status: implementando
-- Branch: `feature/F02-fase-03-boundary-http-bff`
+- Branch: `feature/F02-fase-04-autorizacao-interfaces`
 - Início: 2026-12-03T20:51:04Z
-- Escopo: fase 3 — boundary HTTP e BFF
+- Escopo: fase 4 — autorização e interfaces
 
 ## Slices auditáveis
 
@@ -310,6 +310,212 @@
 - Revisão inicial: Standards 0; Spec pediu prova explícita da ausência
   de token, senha, detalhes, stack e SQL no JSON serializado. O teste
   de 500 agora afirma cada marcador além da igualdade do corpo.
+
+### Step 16 — Política papel e proprietário
+
+- Status: concluído após correção de evidência; revisão final
+  Standards/Spec do boundary deve encerrar em 0/0.
+- Commit: `69d12e3920dca0054b190d5f470f1188ba13715b`
+  (`feat(F02): aplicar política de proprietário`), filho de
+  `0e39f7de1b537f74df64195bfeaad77f45717d35`.
+- Contrato: SVC-ACCESS-01, SVC-ACCESS-02 e SVC-ACCESS-03.
+- Seams: proprietário organizador autorizado; organizador alheio,
+  participante e visitante recusados com erro `forbidden` neutro.
+- Itens: política de domínio reutilizável, erro de acesso sem detalhes
+  e caso de uso que recebe somente principal público e `ownerId`
+  proveniente de fonte confiável.
+- Gates: teste focado em vermelho pelo módulo ausente e 4/4 em verde;
+  `npm run gates` verde, incluindo lint, typecheck, arquitetura, build,
+  dependências, segredos, smoke/runtime e 3/3 E2E; `git diff --check`
+  e a inspeção de padrões sensíveis verdes.
+- Revisão inicial: Standards 1, Spec 0. Standards exigiu hash, pai e
+  evidência explícita dos gates; a correção documental deste boundary
+  registra os dados antes da releitura final.
+- Desvio: o principal público é convertido para `IdentityPrincipal` no
+  caso de uso, preservando a mesma fronteira tipada já usada no HTTP.
+  O gate estrutural exige o sufixo `.gateway.ts`, portanto a política
+  descrita como `event-ownership.authorizer.ts` foi nomeada
+  `event-ownership.gateway.ts`.
+
+### Step 17 — Preparation Pattern de autorização
+
+- Status: concluído; revisão final Standards 0 / Spec 0.
+- Commit: `db02717e3e0c3610b04af7eed7e84a30f0b93bb1`
+  (`feat(F02): expor probe fechado de autorização`), filho de
+  `87d519e96e87bd7b73568c247ff740ff58502ea2`.
+- Correção: `90be1f63b9cc668e3a14770f695e8108d3da31d1`
+  (`fix(F02): usar IDs confiáveis no probe de autorização`).
+- Contrato: API-RESOURCE-01, API-RESOURCE-02, API-RESOURCE-03,
+  API-RESOURCE-04 e API-RESOURCE-05.
+- Seams: listagem contém somente o recurso próprio; URL alheia e
+  inexistente devolvem a mesma resposta `404 not_found`; participante
+  recebe `403 forbidden`; visitante recebe `401 unauthenticated`.
+- Itens: fixture F02 A/B, policy reutilizada pelo boundary, rotas
+  protegidas, configuração fail-closed em produção e fixture montada
+  somente pelo Compose de teste/desenvolvimento. Listagem, propriedade
+  e mascaramento de `404` vivem no caso de uso de leitura; o handler
+  apenas adapta HTTP.
+- TDD: integração em vermelho pelo handler ausente; 4/4 HTTP verdes
+  e 7/7 de configuração verdes.
+- Gates: `npm run gates` verde, incluindo lint, typecheck, arquitetura,
+  build, dependências, segredos, smoke/runtime e 3/3 E2E.
+- Runtime real: organizador A fez login, listou somente
+  `f02-resource-a` e recebeu `404 not_found` para o recurso B.
+- `git diff --check` e o scan de padrões sensíveis ficaram verdes.
+- Decisão: o fixture associa o recurso ao e-mail normalizado da seed;
+  o composition root resolve esse e-mail para o UUID persistido antes
+  de construir o probe, de modo que a autorização compara os IDs reais.
+- Desvio de empacotamento: o fixture não entra na imagem final; o
+  Compose de teste/desenvolvimento o monta somente como leitura.
+- Revisão inicial: Standards 0, Spec 2. Spec exigiu autorização por
+  UUID persistido e impediu copiar o fixture para a imagem final.
+  A correção resolve os e-mails do fixture para IDs confiáveis no
+  composition root, não altera o principal e troca a cópia Docker por
+  bind mount de leitura no Compose. Testes 4/4, lint, typecheck,
+  arquitetura, build, runtime e `npm run gates` foram repetidos verdes.
+- Releitura final: Standards 1, Spec 0. Standards identificou decisão
+  de propriedade ainda presente no handler. A correção extraiu o
+  caso de uso `ReadF02AuthorizationResourcesUseCase`; 4/4 integração,
+  lint, typecheck, arquitetura, build e runtime real foram repetidos
+  verdes antes do novo boundary documental.
+- Correção estrutural:
+  `e477fce29e4311436d30b4d371b57dd353a3edbf`
+  (`fix(F02): centralizar autorização do probe no caso de uso`).
+- Revisão final acumulada: Standards 0 / Spec 0 sobre os commits do
+  boundary; comandos, rondas e evidência estão em
+  `review-log-phase-4.md`; nenhum achado pendente.
+
+### Step 18 — Formulários de cadastro e login
+
+- Status: concluído; revisão final Standards 0 / Spec 0.
+- Commit: `93c30a54c966416c8dc1a8891dcd5670a61318e7`
+  (`feat(F02): criar formulários de identidade`).
+- Contrato: UI-REGISTER-01, UI-REGISTER-02, UI-LOGIN-01,
+  UI-LOGIN-02 e UI-LOGIN-03.
+- Seams: envio same-origin pelo BFF; erro de cadastro mantém nome/e-mail
+  e limpa senha; login inválido mantém e-mail, limpa senha e usa
+  exatamente **E-mail ou senha inválidos** para qualquer identidade.
+- Itens: páginas `/register` e `/login`, Client Components mínimos,
+  estilos acessíveis, navegação local segura e testes Playwright.
+- TDD: 2/2 E2E vermelhos pela ausência dos formulários; depois 2/2
+  verdes. A correção adicionou dois fluxos de sucesso e fechou 4/4.
+  Suíte web 9/9.
+- Gates: `npm run gates` verde, incluindo lint, typecheck, arquitetura,
+  build, dependências, segredos, runtime e 7/7 E2E.
+- `git diff --check` e o scan de padrões sensíveis ficaram verdes.
+- Revisão inicial: Standards 1 pediu deduplicar o ciclo de submissão;
+  Spec 2 pediu confirmação da sessão e provas de sucesso/segurança.
+  A correção criou `useAuthSubmission`, resolveu a sessão server-side
+  na home e provou cadastro/reload, `HttpOnly`, storage sem senha e
+  login com identidade persistida.
+- Correção:
+  `fce0e3d292a8b75c1936973d2e7758c751159b9c`
+  (`fix(F02): confirmar sessão após autenticação`).
+- Revisão final acumulada: Standards 0 / Spec 0 sobre
+  `68a0b952d05cf548884d0b2e40670301efd7acad...fce0e3d292a8b75c1936973d2e7758c751159b9c`;
+  nenhum achado pendente.
+
+### Step 19 — Sessão, logout e redirecionamento web
+
+- Status: concluído; revisão final Standards 0 / Spec 0.
+- Commit: `7bd859a1d4fe7116c6bd018cf5bc20c3ee138ee8`
+  (`feat(F02): completar sessão web e logout`).
+- Contrato: UI-LOGOUT-01, E2E-SESSION-02 e proteção de destino local
+  em UI-REGISTER-01/UI-LOGIN-01.
+- Seams: sessão resolvida server-side; botão **Sair** chama o BFF,
+  espera `204`, navega para `/login`; reabrir `/` não restaura identidade;
+  destino `//attacker.example` cai no fallback local.
+- TDD: E2E vermelho porque o botão ausentava; depois 5/5 no arquivo de
+  identidade. `safeLocalDestination` recebe 8/8 casos unitários.
+- Gates: suíte web 17/17; `npm run gates` verde, incluindo lint,
+  typecheck, arquitetura, build, dependências, segredos e 8/8 E2E.
+- `git diff --check` e o scan de padrões sensíveis ficaram verdes.
+- Revisão inicial: Standards 0, Spec 1. O teste de logout reabria `/`,
+  uma página pública. A correção criou um boundary mínimo `/organizer`
+  e prova redirecionamento para `/login?next=%2Forganizer` depois da
+  revogação; lint, typecheck, build e `npm run gates` 8/8 passaram.
+- Correção: `b1d242d4bb7c7c3ca9c30d02a29d88960fc3171a`
+  (`fix(F02): provar logout em rota protegida`).
+- Revisão final acumulada: Standards 0 / Spec 0 sobre
+  `ab38aad51ec350b461994ebecdc16af19c57c610...b1d242d4bb7c7c3ca9c30d02a29d88960fc3171a`;
+  nenhum achado pendente.
+
+### Step 20 — Área de organizador protegida
+
+- Status: concluído; revisão final Standards 0 / Spec 0.
+- Commit: `4ad7d377922f3f2d9a0c639cf0c2683f9bccf1f0`
+  (`feat(F02): proteger área do organizador`).
+- Contrato: UI-ACCESS-01, UI-ACCESS-02, UI-ACCESS-03, UI-ACCESS-04,
+  E2E-ACCESS-01 e E2E-ACCESS-02.
+- Seams: organizador A vê só o recurso A; URL de B recebe página neutra;
+  participante recebe acesso negado; visitante vai ao login; os dados
+  continuam vindo somente do fixture/probe F02.
+- Itens: guard e shell reutilizáveis, consulta server-side com cookie,
+  listagem própria, detalhe próprio e `404` visual neutro.
+- TDD: 4/4 E2E vermelhos pelo shell sem listagem; depois 5/5 verdes,
+  incluindo participante em URL de detalhe.
+- Gates: `npm run gates` verde, incluindo lint, typecheck, arquitetura,
+  build, dependências, segredos, runtime e 13/13 E2E.
+- `git diff --check` e o scan de padrões sensíveis ficaram verdes.
+- Revisão final acumulada: Standards 0 / Spec 0 no diff
+  `9fa6e65ab08d7495e543ad0614e5918fb7a843c1...4ad7d377922f3f2d9a0c639cf0c2683f9bccf1f0`.
+- Correção da revisão integral: Spec 1 detectou que participante em
+  URL de detalhe recebia página de acesso negado. A rota agora
+  redireciona para login; o teste E2E específico ficou verde.
+- Correção final:
+  `b18f088d47bf01b0abe61995da28cbc62f4e21bb`
+  (`fix(F02): redirecionar participante em detalhe protegido`), sobre
+  `8521041f8843cf924eb1b98a578bcc07488c757e`.
+- Releitura integral posterior à correção: código Standards 0 / Spec 0;
+  o único finding documental exigiu pin no log, atendido no boundary
+  auditável desta entrada.
+
+## Verificação final da fase 4
+
+- Status: fase concluída; F02 permanece `implementando` até os steps
+  21–23 da fase 5.
+- Branch: `feature/F02-fase-04-autorizacao-interfaces`.
+- Steps: 16 política de propriedade; 17 fixture/probe HTTP; 18
+  formulários; 19 sessão/logout/redirecionamento; 20 área protegida.
+- Revisões: todos os behavior boundaries e correções da fase estão
+  fechados com Standards 0 / Spec 0; histórico reproduzível em
+  `review-log-phase-4.md`.
+- Gates oficiais: `npm run gates` verde, incluindo lint, typecheck,
+  arquitetura, build, dependências, segredos, runtime integrado e
+  13/13 E2E Playwright.
+- Suítes completas finais: root 16/16, backend 115/115, web 17/17 e
+  integração raiz 4/4; `git diff master...HEAD --check` verde.
+- Prerequisites: fixture A/B produzido e validado; `F02_AUTHZ_PROBE_ENABLED`
+  existe apenas em teste/desenvolvimento; contas da seed continuam
+  sendo fonte persistente dos papéis.
+- Contrato: UI/autorização e os itens API do probe estão prontos para
+  avaliação de fronteira. A feature completa continua parcial até a
+  fase 5 e o evaluator canônico isolado.
+- Regressões: nenhuma nos gates e E2Es executados.
+- PR: será aberto contra `master` ao encerrar esta fase, com os commits
+  auditáveis da branch.
+
+### Correções da revisão do PR #9
+
+- Threads analisadas:
+  `r4807163578`, `r4807163608` e `r4807163630`.
+- `r4807163578`: respostas HTTP `401` ou `422` do login agora usam
+  **E-mail ou senha inválidos**, sem confundir validação de credencial com
+  indisponibilidade operacional.
+- `r4807163608`: listagem do probe desabilitado (`404`) produz estado
+  explícito **Área do organizador temporariamente indisponível**, sem
+  derrubar a renderização nem habilitar fixture em produção.
+- `r4807163630`: parser de destino local captura URL inválida e retorna
+  fallback seguro.
+- TDD: regressões unitárias 10/10; E2E específico da senha curta e da URL
+  malformada verdes.
+- Commit:
+  `4509c3f29407e38cfa99af702e88a63352534b82`
+  (`fix(F02): tratar erros defensivamente nas interfaces`), filho de
+  `862ff2041385b5b35ffa44e3bd3da5eb4fc2d35e`.
+- Gates finais: web 19/19, Playwright 15/15 e `npm run gates` verdes.
+- Revisão pós-correção: Standards 0 / Spec 0.
+- Estado: commit revisado; falta push e resolução dos três threads.
 
 ## Verificação final da fase 3
 
