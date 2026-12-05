@@ -150,7 +150,18 @@ persistidos no composition root e nunca incluído na imagem final.
 | `r4807163608` | `getAuthorizationResources` devolve `null` em 404; página renderiza estado indisponível | unit `reports an unavailable probe as a non-fatal state` verde |
 | `r4807163630` | `safeLocalDestination` captura exceção de `new URL` e usa fallback | unit 10/10 e E2E `malformed return destination falls back without crashing` verde |
 
-Commit e revisão pós-correção serão registrados depois dos gates.
+Commit:
+`4509c3f29407e38cfa99af702e88a63352534b82`, filho de
+`862ff2041385b5b35ffa44e3bd3da5eb4fc2d35e`.
+
+Diff:
+`git diff 862ff2041385b5b35ffa44e3bd3da5eb4fc2d35e...4509c3f29407e38cfa99af702e88a63352534b82`.
+
+Gates: web 19/19; `npm run gates` exit 0 com Playwright 15/15, secret
+scan verde e `git diff --check` verde.
+
+Resultado pós-correção: `standards-pr9-fixes` 0 /
+`spec-pr9-fixes` 0.
 - Suítes completas finais: root 16/16, backend 115/115, web 17/17,
   integração 4/4 e `git diff master...HEAD --check` exit 0.
 

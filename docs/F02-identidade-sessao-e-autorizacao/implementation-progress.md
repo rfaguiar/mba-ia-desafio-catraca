@@ -509,8 +509,13 @@
   fallback seguro.
 - TDD: regressões unitárias 10/10; E2E específico da senha curta e da URL
   malformada verdes.
-- Estado: correções locais aguardam commit, revisão Standards/Spec,
-  push e resolução dos três threads no PR #9.
+- Commit:
+  `4509c3f29407e38cfa99af702e88a63352534b82`
+  (`fix(F02): tratar erros defensivamente nas interfaces`), filho de
+  `862ff2041385b5b35ffa44e3bd3da5eb4fc2d35e`.
+- Gates finais: web 19/19, Playwright 15/15 e `npm run gates` verdes.
+- Revisão pós-correção: Standards 0 / Spec 0.
+- Estado: commit revisado; falta push e resolução dos três threads.
 
 ## Verificação final da fase 3
 
