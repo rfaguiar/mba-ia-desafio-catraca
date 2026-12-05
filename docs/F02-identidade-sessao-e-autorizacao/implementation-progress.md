@@ -728,3 +728,6 @@
   login válido e os dois erros genéricos à interface real, capturou
   respostas de cadastro/login/sessão antes da navegação, e reabriu a
   área protegida após cada logout para provar o redirecionamento.
+- Revisão final: Standards 0 / Spec 1. A captura agora precisa
+  comprovar as rotas de cadastro, login e sessão, e o scan do estado
+  público compara todos os textos, tokens e hashes aprendidos do banco.

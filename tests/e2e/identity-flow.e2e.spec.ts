@@ -28,13 +28,13 @@ test.describe('F02 identity and foundation flow', () => {
     page,
   }) => {
     const applicationRequests: string[] = [];
-    const applicationResponses: string[] = [];
+    const applicationResponses: Array<{ url: string; body: string }> = [];
     const sensitiveValues = [password, 'SenhaIncorreta123'];
 
     await page.exposeFunction(
       'captureF02AuthResponse',
-      async (_url: string, body: string) => {
-        applicationResponses.push(body);
+      async (url: string, body: string) => {
+        applicationResponses.push({ url, body });
       },
     );
     await page.addInitScript(() => {
@@ -108,8 +108,6 @@ test.describe('F02 identity and foundation flow', () => {
       responses: [registrationSessionBody, ...applicationResponses],
       storage,
     });
-    expect(publicState).not.toContain(password);
-    expect(publicState).not.toContain(sessionCookie?.value);
     expect(publicState).not.toContain(process.env['BACKEND_BASE_URL'] ?? '');
     expect(new Set(applicationRequests)).toEqual(
       new Set([new URL(webBaseUrl).origin]),
@@ -140,6 +138,9 @@ test.describe('F02 identity and foundation flow', () => {
       persistedUser?.passwordHash ?? '',
       persistedUser?.sessions[0]?.tokenHash ?? '',
     );
+    for (const value of sensitiveValues.filter(Boolean)) {
+      expect(publicState).not.toContain(value);
+    }
 
     await expectSeedAccountsToRemainImmutable();
     await page.getByRole('button', { name: 'Sair' }).click();
@@ -196,11 +197,6 @@ test.describe('F02 identity and foundation flow', () => {
         session: JSON.stringify(sessionStorage),
       })),
     });
-    expect(loginPublicState).not.toContain(password);
-    expect(loginPublicState).not.toContain('SenhaIncorreta123');
-    expect(loginPublicState).not.toContain(loginCookie?.value);
-    expect(loginPublicState).not.toContain(persistedUser?.passwordHash);
-
     const loggedInUser = await prisma.user.findUnique({
       where: { email },
       include: { sessions: { orderBy: { createdAt: 'desc' } } },
@@ -213,6 +209,20 @@ test.describe('F02 identity and foundation flow', () => {
       loginCookie?.value ?? '',
       loggedInUser?.sessions[0]?.tokenHash ?? '',
     );
+    expect(
+      applicationResponses.map(
+        (response) => new URL(response.url).pathname,
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        '/api/auth/register',
+        '/api/auth/login',
+        '/api/auth/session',
+      ]),
+    );
+    for (const value of sensitiveValues.filter(Boolean)) {
+      expect(loginPublicState).not.toContain(value);
+    }
 
     await page.getByRole('button', { name: 'Sair' }).click();
     await expect(page).toHaveURL(/\/login$/u);
