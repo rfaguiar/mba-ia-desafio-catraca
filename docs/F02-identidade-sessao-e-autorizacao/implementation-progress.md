@@ -3,9 +3,9 @@
 ## Estado atual
 
 - Status: implementando
-- Branch: `feature/F02-fase-04-autorizacao-interfaces`
+- Branch: `feature/F02-fase-05-verificacao-integracao`
 - Início: 2026-12-03T20:51:04Z
-- Escopo: fase 4 — autorização e interfaces
+- Escopo: fase 5 — verificação e integração
 
 ## Slices auditáveis
 
@@ -695,3 +695,26 @@
   `npm run lint`, `npm run typecheck`, `npm run architecture`,
   `npm run build`, `npm audit --audit-level=high` e
   `git diff --check origin/master...HEAD` passaram com exit 0.
+
+### Step 21 — E2E crítico
+
+- Status: concluído; aguardando revisão Standards/Spec isolada do
+  boundary desta fase.
+- Commit: `test(F02): comprovar fluxo integrado de identidade`.
+- Gates: fluxo novo 3/3 em Playwright real; suite completa 18/18;
+  raiz 16/16, backend 115/115, web 19/19 e integração 4/4;
+  `npm run gates`, lint, typecheck, arquitetura, builds, auditoria,
+  scan de segredos e `git diff --check` verdes.
+- Contrato: E2E-SIGNUP-01, E2E-FOUNDATION-01/02/03,
+  E2E-SESSION-01/02 e E2E-SECURITY-01, com os fluxos de acesso já
+  cobertos por `authorization-flow.e2e.spec.ts`.
+- Seams: browser + BFF same-origin, cookie `HttpOnly`, reload,
+  PostgreSQL/Prisma, sessão persistida e revogação, identidade no
+  HTML, ausência em storage, logs runtime e as três contas da seed.
+- Runtime: o harness aplicou duas migrações, repetiu a seed, serviu
+  backend/web, executou o browser e encerrou containers, rede e portas
+  sem remover o volume.
+- Desvios: a inspeção do corpo das respostas ficou concentrada em
+  `/api/auth/session` porque o cadastro navega imediatamente; os
+  contratos HTTP continuam cobertos pelos testes de integração/API
+  existentes.
