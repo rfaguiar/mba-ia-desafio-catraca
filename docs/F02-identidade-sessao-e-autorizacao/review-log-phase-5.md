@@ -53,10 +53,16 @@ hashes persistidos, replay de cada token revogado, logs e proteção web.
 
 - Avaliador: contexto separado, sem correção de código e sem commit.
 - Relatório:
-  `eval-report-2026-12-05T22-45-54Z.md`.
+  `eval-report-2026-12-05T23-16-00Z.md`.
 - Veredito canônico: status `clean`, 40 PASS, 0 FAIL/BLOCKED/MANUAL,
   8/8 ACs verified.
 - Evidência visual: 19 screenshots em
-  `eval-screenshots-2026-12-05T22-45-54Z/`.
+  `eval-screenshots-2026-12-05T23-16-00Z/`.
 - Gates da fase:
   `npm run gates` exit 0, integração 5/5 e Playwright 16/16.
+- Revisão inicial documental: Standards 1 / Spec 1. O relatório
+  anterior não expunha commit, ferramenta e modelo.
+- Reexecução canônica: novo relatório imutável em
+  `eval-report-2026-12-05T23-16-00Z.md`, commit
+  `c8e6ae9932796b2bb3678546cf38aa47ab475afc`, ferramenta e modelo
+  registrados; 40 PASS e 8/8 ACs. O relatório anterior foi preservado.

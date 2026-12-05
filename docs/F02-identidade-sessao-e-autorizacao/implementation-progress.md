@@ -762,10 +762,12 @@
   arquitetura, build, auditoria, secrets, artefatos, integração 5/5,
   ciclo integrado e Playwright 16/16.
 - Avaliação canônica isolada:
-  `eval-report-2026-12-05T22-45-54Z.md`, status `clean`, 40/40 itens
-  PASS, 8/8 ACs verified, sem FAIL/BLOCKED/MANUAL/SKIPPED.
+  `eval-report-2026-12-05T23-16-00Z.md`, status `clean`, 40/40 itens
+  PASS, 8/8 ACs verified, sem FAIL/BLOCKED/MANUAL/SKIPPED. O relatório
+  fixa o commit `c8e6ae9932796b2bb3678546cf38aa47ab475afc`, a
+  ferramenta `evaluator skill` e o modelo exposto pelo runtime.
 - Evidência visual: 19 screenshots UI/E2E em
-  `eval-screenshots-2026-12-05T22-45-54Z/`.
+  `eval-screenshots-2026-12-05T23-16-00Z/`.
 - Estado: `docs/prd_progress.json` move F02 para `done`, com
   `completed_at` e `report_path` preenchidos pelo evaluator.
 - Risco conhecido: esta fase não adiciona entidades ou comportamentos
@@ -774,3 +776,7 @@
   deploy, reverter os commits de verificação. O código de schema e
   runtime da feature veio das fases anteriores; não recriar nem remover
   migrações a partir desta fase.
+- Revisão inicial de step 23: Standards 1 / Spec 1 porque a primeira
+  avaliação não trazia commit/ferramenta/modelo. O relatório anterior
+  permaneceu imutável; uma nova execução canônica produziu o relatório
+  auditável acima.
