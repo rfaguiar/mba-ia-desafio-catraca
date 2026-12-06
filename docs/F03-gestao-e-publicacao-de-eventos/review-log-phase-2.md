@@ -16,6 +16,8 @@ avanço até receber correção e nova leitura.
 | `6ba6e99` | `7dd944e` | `7dd944e...6ba6e99` | 0 | 0 | branch e claims de runtime/regressão alinhados às evidências |
 | `96fb95b` | `6ba6e99` | `6ba6e99...96fb95b` | 0 | 0 | output serializa ocupação persistida após update condicional; teste de corrida real continua bloqueado pelo host |
 | `9e49c31` | `96fb95b` | `96fb95b...9e49c31` | 0 | 0 | revisão do corretivo registrada sem overclaim de PostgreSQL |
+| `87efc08` | `092c73d` | `092c73d...87efc08` | 1 judgment | 0 | `FOR UPDATE` ainda permitia fallback ao cliente base; corrigido em `328515b` |
+| `328515b` | `87efc08` | `87efc08...328515b` | 0 | 0 | lock falha explicitamente fora da Unit of Work |
 
 ## Correção do reviewer final
 
