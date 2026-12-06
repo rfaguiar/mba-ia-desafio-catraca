@@ -140,26 +140,26 @@ describe('event creation and owner list API', () => {
     const expiredId = fixtureIds[0]!;
     const futureId = fixtureIds[1]!;
     const customFuture = new Date(Date.now() + 20 * 86_400_000);
-    await prisma.event.update({
-      where: { id: expiredId },
-      data: {
-        priceCents: 12000,
-        occupiedSeats: 2,
-        status: 'published',
-        startsAt: new Date(Date.now() - 86_400_000),
-      },
-    });
-    await prisma.event.update({
-      where: { id: futureId },
-      data: {
-        priceCents: 13000,
-        occupiedSeats: 4,
-        status: 'draft',
-        startsAt: customFuture,
-      },
-    });
-
+    let runError: unknown;
     try {
+      await prisma.event.update({
+        where: { id: expiredId },
+        data: {
+          priceCents: 12000,
+          occupiedSeats: 2,
+          status: 'published',
+          startsAt: new Date(Date.now() - 86_400_000),
+        },
+      });
+      await prisma.event.update({
+        where: { id: futureId },
+        data: {
+          priceCents: 13000,
+          occupiedSeats: 4,
+          status: 'draft',
+          startsAt: customFuture,
+        },
+      });
       await runSeed();
       const refreshed = await prisma.event.findUniqueOrThrow({
         where: { id: expiredId },
@@ -178,8 +178,13 @@ describe('event creation and owner list API', () => {
         status: 'draft',
         startsAt: customFuture,
       });
-    } finally {
-      for (const original of originals) {
+    } catch (error) {
+      runError = error;
+    }
+
+    const cleanupErrors: unknown[] = [];
+    for (const original of originals) {
+      try {
         await prisma.event.update({
           where: { id: original.id },
           data: {
@@ -193,8 +198,17 @@ describe('event creation and owner list API', () => {
             status: original.status,
           },
         });
+      } catch (error) {
+        cleanupErrors.push(error);
       }
     }
+    if (cleanupErrors.length > 0) {
+      throw new AggregateError(
+        cleanupErrors,
+        'Seed fixture cleanup failed',
+      );
+    }
+    if (runError) throw runError;
   });
 
   test('rejects every invalid creation invariant without persistence', async () => {
