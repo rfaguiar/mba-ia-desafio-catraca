@@ -5,7 +5,7 @@
 - Status: implementando
 - Branch: `feature/F03-gestao-e-publicacao-de-eventos`
 - Início: 2026-12-06T10:16:21Z
-- Escopo: fase 1 — rastreabilidade e núcleo do evento
+- Escopo: fase 2 — gestão e autorização (step 5 em fechamento)
 - Baseline: `e4a978c` (`master`, PR #10 mergeado)
 - Dependências: F01 e F02 concluídas na baseline
 
@@ -17,6 +17,7 @@
 | 2 | Linguagem de evento | concluído | `4cddb4d` — `feat(F03): modelar linguagem de evento`; correção cumulativa `41682bf` | red por módulos ausentes; 33/33 focados, root 16/16 e web 19/19 verdes; backend: 162/162 com PostgreSQL; lint, typecheck, arquitetura, build e `git diff --check` verdes; `code-simplifier` reinspecionou o diff final após `41682bf` e não exigiu edição; 216/500 linhas produtivas no diff final do step | fundação parcial de R01/R02/R03; SVC-CREATE-01 usa o agregado no step 3, e SVC-CAPACITY-02 aguarda o step 8 | final Standards 0 / Spec 0; correção cumulativa `41682bf` também Standards 0 / Spec 0 | erros mantêm detalhes de domínio; nenhum mapper HTTP ou contrato de infraestrutura foi antecipado. Capacidade e preço são limitados ao `INTEGER` PostgreSQL. Hooks ativos não existem no repositório (somente samples); os gates foram executados diretamente |
 | 3 | Invariantes de criação | concluído | `49b5aaa` — `feat(F03): criar rascunho de evento`; `cbdc51a` — distinguir visitante na criação; auditoria `5a803e6` | red por agregado/use case ausentes; 10/10 focados; lint, typecheck, arquitetura, build e `git diff --check` verdes; 227/500 linhas produtivas no diff final | R01; SVC-CREATE-01; base do draft de R02 | final Standards 0 / Spec 0 | visitante usa `401 unauthenticated`; participante usa `403 forbidden`; relógio injetado e proprietário recebido somente do principal confiável |
 | 4 | Persistência do agregado | concluído | `17eeaa9` — `feat(F03): persistir agregado de evento`; auditoria `90bdafb`, fechamento `f8d559d` | red por adapter ausente; 4/4 Prisma/PostgreSQL; backend 162/162; migração deploy e seed verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 78/500 linhas produtivas TypeScript | durabilidade de R01/R02/R03; base de SVC-CREATE-01/CAPACITY | final Standards 0 / Spec 0, registrado em `review-log-phase-1.md` | índice parcial de publicação vive na migration SQL; o nome Prisma segue o padrão existente `event.prisma.repository.ts`; hooks ativos continuam ausentes |
+| 5 | Listagem do proprietário | concluído | commit deste slice: `feat(F03): listar eventos do organizador` | red pelo caso de uso ausente; 3/3 focados verdes; lint, typecheck, dependências, estrutura, ciclos, exports, build e `git diff --check` verdes; integração Prisma criada, mas bloqueada localmente por Docker/PostgreSQL indisponível | base de SVC-OWNERSHIP-01 e API-LIST-01/02/03; isolamento por `ownerId` vindo do principal | revisão pós-commit pendente | Docker não está disponível no host; não houve claim de integração PostgreSQL, embora o seam real tenha sido materializado no teste Prisma |
 
 ## Verificação da fase 1
 
