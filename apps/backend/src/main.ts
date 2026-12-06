@@ -18,6 +18,9 @@ import { RegisterParticipantHandler } from './infra/http/identity/register-parti
 import { RevokeSessionHandler } from './infra/http/identity/revoke-session.handler.js';
 import { CreateEventHandler } from './infra/http/event/create-event.handler.js';
 import { ListOwnerEventsHandler } from './infra/http/event/list-owner-events.handler.js';
+import { GetOwnerEventHandler } from './infra/http/event/get-owner-event.handler.js';
+import { UpdateEventHandler } from './infra/http/event/update-event.handler.js';
+import { PublishEventHandler } from './infra/http/event/publish-event.handler.js';
 import {
   F02AuthorizationProbeHandler,
 } from './infra/http/authorization/f02-authorization-probe.handler.js';
@@ -45,6 +48,9 @@ import type { AuthorizationProbeResource } from './usecase/authorization/read-f0
 import { ReadF02AuthorizationResourcesUseCase } from './usecase/authorization/read-f02-authorization-resources.usecase.js';
 import { CreateEventUseCase } from './usecase/event/create-event.usecase.js';
 import { ListOwnerEventsUseCase } from './usecase/event/list-owner-events.usecase.js';
+import { GetOwnerEventUseCase } from './usecase/event/get-owner-event.usecase.js';
+import { UpdateEventUseCase } from './usecase/event/update-event.usecase.js';
+import { PublishEventUseCase } from './usecase/event/publish-event.usecase.js';
 import { EventPrismaRepository } from './infra/repository/event/event.prisma.repository.js';
 import { EventPrismaQueries } from './infra/queries/event/event.prisma-queries.js';
 
@@ -107,6 +113,9 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   eventHandlers?: {
     createEventHandler: CreateEventHandler;
     listOwnerEventsHandler: ListOwnerEventsHandler;
+    getOwnerEventHandler: GetOwnerEventHandler;
+    updateEventHandler: UpdateEventHandler;
+    publishEventHandler: PublishEventHandler;
   };
   sessionAuthentication?: SessionAuthenticationMiddleware;
   sameOrigin?: SameOriginMiddleware;
@@ -194,6 +203,19 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     () => new Date(),
   );
   const listOwnerEvents = new ListOwnerEventsUseCase(eventQueries);
+  const getOwnerEvent = new GetOwnerEventUseCase(eventQueries);
+  const updateEvent = new UpdateEventUseCase(
+    eventRepository,
+    authorizeEventOwner,
+    () => new Date(),
+    unitOfWork,
+  );
+  const publishEvent = new PublishEventUseCase(
+    eventRepository,
+    authorizeEventOwner,
+    () => new Date(),
+    unitOfWork,
+  );
 
   return {
     databaseHealth: new PrismaDatabaseHealthGateway(prisma),
@@ -222,6 +244,9 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     eventHandlers: {
       createEventHandler: new CreateEventHandler(createEvent),
       listOwnerEventsHandler: new ListOwnerEventsHandler(listOwnerEvents),
+      getOwnerEventHandler: new GetOwnerEventHandler(getOwnerEvent),
+      updateEventHandler: new UpdateEventHandler(updateEvent),
+      publishEventHandler: new PublishEventHandler(publishEvent),
     },
     close: async () => {
       await worker.stop();

@@ -6,8 +6,24 @@ export function toHttpResponse(error: unknown): HttpResponse {
   if (error instanceof AppError) {
     return {
       status: error.status,
-      body: { error: error.code },
+      body: appErrorBody(error),
     };
+  }
+
+  function appErrorBody(
+    error: AppError,
+  ): Record<string, string | number> {
+    if (
+      error.code === 'capacity_below_occupied' &&
+      error.details &&
+      typeof error.details === 'object'
+    ) {
+      const minCapacity = Reflect.get(error.details, 'minCapacity');
+      if (typeof minCapacity === 'number') {
+        return { error: error.code, minCapacity };
+      }
+    }
+    return { error: error.code };
   }
 
   if (error instanceof ZodError) {

@@ -159,6 +159,115 @@ describe('event creation and owner list API', () => {
     })).resolves.toBe(0);
   });
 
+  test('manages detail, atomic edits and explicit publication', async () => {
+    const organizerA = await login('organizer-a@catraca.local');
+    const organizerB = await login('organizer-b@catraca.local');
+    const startsAt = new Date(Date.now() + 86_400_000).toISOString();
+    const owned = await createEvent(organizerA, {
+      name: 'Evento gerido A',
+      startsAt,
+    });
+    const foreign = await createEvent(organizerB, {
+      name: 'Evento gerido B',
+      startsAt,
+    });
+
+    const detail = await fetch(
+      `${backendBaseUrl}/api/organizer/events/${owned.id}`,
+      { headers: { cookie: organizerA } },
+    );
+    expect(detail.status).toBe(200);
+    expect(await detail.json()).toMatchObject({
+      id: owned.id,
+      status: 'draft',
+      managementUrl: `/organizer/events/${owned.id}`,
+    });
+
+    const hidden = await fetch(
+      `${backendBaseUrl}/api/organizer/events/${foreign.id}`,
+      { headers: { cookie: organizerA } },
+    );
+    const missing = await fetch(
+      `${backendBaseUrl}/api/organizer/events/event-inexistente`,
+      { headers: { cookie: organizerA } },
+    );
+    expect(hidden.status).toBe(404);
+    expect(missing.status).toBe(404);
+    expect(await hidden.clone().text()).toBe(await missing.clone().text());
+    expect(await hidden.clone().json()).toEqual({ error: 'not_found' });
+
+    await prisma.event.update({
+      where: { id: owned.id },
+      data: { occupiedSeats: 3 },
+    });
+    const atomicFailure = await patchEvent(organizerA, owned.id, {
+      name: 'Nome nao persistir',
+      startsAt: new Date(Date.now() - 86_400_000).toISOString(),
+    });
+    expect(atomicFailure.status).toBe(422);
+    expect(await atomicFailure.json()).toEqual({
+      error: 'event_start_not_in_future',
+    });
+    await expect(prisma.event.findUnique({
+      where: { id: owned.id },
+    })).resolves.toMatchObject({ name: 'Evento gerido A' });
+
+    const capacityConflict = await patchEvent(organizerA, owned.id, {
+      name: 'Capacidade nao persistir',
+      capacity: 2,
+    });
+    expect(capacityConflict.status).toBe(409);
+    expect(await capacityConflict.json()).toEqual({
+      error: 'capacity_below_occupied',
+      minCapacity: 3,
+    });
+    await expect(prisma.event.findUnique({
+      where: { id: owned.id },
+    })).resolves.toMatchObject({
+      name: 'Evento gerido A',
+      capacity: 10,
+      occupiedSeats: 3,
+    });
+
+    const validEdit = await patchEvent(organizerA, owned.id, {
+      capacity: 12,
+      priceCents: 12000,
+    });
+    expect(validEdit.status).toBe(200);
+    expect(await validEdit.json()).toMatchObject({
+      capacity: 12,
+      occupiedSeats: 3,
+      availableSeats: 9,
+      priceCents: 12000,
+    });
+
+    const published = await publishEvent(organizerA, owned.id);
+    expect(published.status).toBe(200);
+    expect(await published.json()).toMatchObject({
+      id: owned.id,
+      status: 'published',
+    });
+    const repeated = await publishEvent(organizerA, owned.id);
+    expect(repeated.status).toBe(409);
+    expect(await repeated.json()).toEqual({
+      error: 'event_not_operable',
+    });
+
+    const foreignPublish = await publishEvent(organizerA, foreign.id);
+    expect(foreignPublish.status).toBe(404);
+    expect(await foreignPublish.json()).toEqual({ error: 'not_found' });
+
+    await prisma.event.update({
+      where: { id: foreign.id },
+      data: { status: 'cancelled' },
+    });
+    const cancelledPublish = await publishEvent(organizerB, foreign.id);
+    expect(cancelledPublish.status).toBe(409);
+    expect(await cancelledPublish.json()).toEqual({
+      error: 'event_not_operable',
+    });
+  });
+
   test('enforces visitor, participant and origin boundaries', async () => {
     const participant = await login('participant@catraca.local');
     const visitor = await fetch(`${backendBaseUrl}/api/organizer/events`);
@@ -244,6 +353,32 @@ async function createEvent(
   });
   createdEventIds.add(output.id);
   return output;
+}
+
+function patchEvent(
+  cookie: string,
+  eventId: string,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  return fetch(`${backendBaseUrl}/api/organizer/events/${eventId}`, {
+    method: 'PATCH',
+    headers: {
+      cookie,
+      'content-type': 'application/json',
+      origin: webBaseUrl,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+function publishEvent(cookie: string, eventId: string): Promise<Response> {
+  return fetch(
+    `${backendBaseUrl}/api/organizer/events/${eventId}/publish`,
+    {
+      method: 'POST',
+      headers: { cookie, origin: webBaseUrl },
+    },
+  );
 }
 
 function validPayload(): {

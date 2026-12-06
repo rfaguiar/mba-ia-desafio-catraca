@@ -211,6 +211,9 @@ function buildApp(overrides: {
     routes: eventRoutes({
       createEventHandler: new CreateEventHandler(createEvent),
       listOwnerEventsHandler: new ListOwnerEventsHandler(listOwnerEvents),
+      getOwnerEventHandler: { handle: async () => ({ status: 200 }) },
+      updateEventHandler: { handle: async () => ({ status: 200 }) },
+      publishEventHandler: { handle: async () => ({ status: 200 }) },
     }),
     sessionAuthentication: {
       authenticate: async (request: HttpRequest) => {
