@@ -54,7 +54,8 @@
   mensagens públicas de capacidade/preço e corrigiram a contagem dos testes
   de linguagem. Os commits `0c4c6c5` e `0d87dba` atendem os três threads;
   a revisão isolada final ficou Standards 0 / Spec 0 e a suite de linguagem
-  permanece em 33/33.
+  permanece em 33/33. A resolução remota permanece pendente até o push desta
+  branch e o encerramento dos três threads no GitHub.
 - Rollback: se a fase 1 ainda não foi aplicada em ambiente, reverter os commits
   do PR preserva o schema anterior. Depois de aplicar a migration, interromper
   a aplicação, respaldar o banco e reverter código/schema antes de executar
