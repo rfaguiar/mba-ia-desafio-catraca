@@ -17,6 +17,7 @@ impossível ao hash que depende do próprio conteúdo.
 | `d8a0ac2` | `313e6d6` | data passada no browser | 0 | 0 | E2E-MANAGE-02 fechado |
 | `8e83872` | `d8a0ac2` | auditoria dos achados finais | 2 | 0 | aberto: faltava registrar o próprio commit na trilha e o `updated_at` era futuro; corrigido na auditoria posterior |
 | `4c86f39` | `8e83872` | correção do rastreio | 0 | 1 | autorreferência do commit documental apontada; resolvida ao explicitar a revisão externa sem tentar gravar um hash circular |
+| `1e765f6` | `c3fc6a9` | persistência do primeiro relatório final | 1 | 0 | aberto: faltavam commit/tool/model; relatório imutável anterior preservado e evaluator reexecutado com proveniência |
 
 ## Fechamento
 
