@@ -31,6 +31,7 @@ correção e nova revisão.
 | `c8f81cc` | `92439c1` | instante original | 1 documental | 0 | progresso global F03 não foi atualizado |
 | `018c980` | `c8f81cc` | auditoria do step 17 | 1 | 1 | scope parou em step 15 e cobertura canônica foi superestimada |
 | `6fb6469` | `018c980` | evidência de atomicidade | 1 | 0 | comparação cobria campos de negócio, mas não a linha completa |
+| `c7eca5c` | `6fb6469` | correção final do step 17 | 0 | 0 | registro Prisma completo comparado antes/depois do conflito |
 
 ## Evidência da correção final
 
