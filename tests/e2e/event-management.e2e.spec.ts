@@ -130,16 +130,9 @@ test.describe('F03 event management', () => {
 
     await expect(page.getByText('A capacidade mínima é 3')).toBeVisible();
     await expect(page.getByLabel('Nome')).toHaveValue('Nome nao persistir');
-    await expect(prisma.event.findUnique({
-      where: { id: eventId },
-    })).resolves.toMatchObject({
-      name: persistedBeforeConflict.name,
-      startsAt: persistedBeforeConflict.startsAt,
-      location: persistedBeforeConflict.location,
-      capacity: 10,
-      occupiedSeats: 3,
-      priceCents: persistedBeforeConflict.priceCents,
-    });
+    await expect(
+      prisma.event.findUnique({ where: { id: eventId } }),
+    ).resolves.toEqual(persistedBeforeConflict);
 
     await page.getByLabel('Nome').fill(eventName);
     await page.getByLabel('Lotação').fill('12');

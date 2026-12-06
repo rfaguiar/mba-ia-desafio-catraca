@@ -29,6 +29,8 @@ correção e nova revisão.
 | `c1a02cf` | `2e317aa` | step 17 — edição | 1 | 1 | round-trip fora de UTC alterava o instante |
 | `92439c1` | `c1a02cf` | timezone local | 2 | 1 | DST/segundos e restauração de TZ ainda falhavam |
 | `c8f81cc` | `92439c1` | instante original | 1 documental | 0 | progresso global F03 não foi atualizado |
+| `018c980` | `c8f81cc` | auditoria do step 17 | 1 | 1 | scope parou em step 15 e cobertura canônica foi superestimada |
+| `6fb6469` | `018c980` | evidência de atomicidade | 1 | 0 | comparação cobria campos de negócio, mas não a linha completa |
 
 ## Evidência da correção final
 
