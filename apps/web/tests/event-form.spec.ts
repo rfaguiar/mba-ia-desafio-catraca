@@ -83,11 +83,57 @@ describe('event creation form boundary', () => {
       });
 
       expect(values.startsAt).toBe('2027-01-20T18:00');
-      expect(buildEditEventInput(values).startsAt).toBe(
-        '2027-01-20T21:00:00.000Z',
+      expect(
+        buildEditEventInput(values, {
+          formValue: values.startsAt,
+          isoValue: '2027-01-20T21:00:45.123Z',
+        }).startsAt,
+      ).toBe(
+        '2027-01-20T21:00:45.123Z',
+      );
+      expect(
+        buildEditEventInput({
+          ...values,
+          startsAt: '2027-01-20T19:00',
+        }).startsAt,
+      ).toBe(
+        '2027-01-20T22:00:00.000Z',
       );
     } finally {
-      process.env['TZ'] = previousTimezone;
+      if (previousTimezone === undefined) {
+        delete process.env['TZ'];
+      } else {
+        process.env['TZ'] = previousTimezone;
+      }
+    }
+  });
+
+  test('round-trips an unchanged instant during a DST fold', () => {
+    const previousTimezone = process.env['TZ'];
+    process.env['TZ'] = 'America/New_York';
+    try {
+      const original = '2027-11-07T06:30:00.000Z';
+      const values = eventToFormValues({
+        name: 'Evento DST',
+        startsAt: original,
+        location: 'Nova York',
+        capacity: 10,
+        priceCents: 10000,
+      });
+      expect(
+        buildEditEventInput(values, {
+          formValue: values.startsAt,
+          isoValue: original,
+        }).startsAt,
+      ).toBe(
+        original,
+      );
+    } finally {
+      if (previousTimezone === undefined) {
+        delete process.env['TZ'];
+      } else {
+        process.env['TZ'] = previousTimezone;
+      }
     }
   });
 });

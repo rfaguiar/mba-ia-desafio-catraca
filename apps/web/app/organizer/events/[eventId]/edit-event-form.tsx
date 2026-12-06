@@ -23,7 +23,8 @@ type EditEventFormProps = {
 
 export function EditEventForm({ event }: EditEventFormProps) {
   const router = useRouter();
-  const [values, setValues] = useState(() => eventToFormValues(event));
+  const [initialValues] = useState(() => eventToFormValues(event));
+  const [values, setValues] = useState(initialValues);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
@@ -37,7 +38,13 @@ export function EditEventForm({ event }: EditEventFormProps) {
     setPending(true);
 
     try {
-      await updateEvent(event.id, buildEditEventInput(values));
+      await updateEvent(
+        event.id,
+        buildEditEventInput(values, {
+          formValue: initialValues.startsAt,
+          isoValue: event.startsAt,
+        }),
+      );
       router.replace(event.managementUrl);
       router.refresh();
     } catch (error) {

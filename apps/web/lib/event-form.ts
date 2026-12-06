@@ -48,8 +48,19 @@ export function buildCreateEventInput(
 
 export function buildEditEventInput(
   values: EventFormValues,
+  originalStart?: {
+    formValue: string;
+    isoValue: string;
+  },
 ): UpdateEventInput {
-  return buildCreateEventInput(values);
+  const input = buildCreateEventInput(values);
+  if (
+    originalStart &&
+    values.startsAt === originalStart.formValue
+  ) {
+    input.startsAt = originalStart.isoValue;
+  }
+  return input;
 }
 
 export function eventToFormValues(
