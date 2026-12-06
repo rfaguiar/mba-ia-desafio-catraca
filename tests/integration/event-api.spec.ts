@@ -144,6 +144,10 @@ describe('event creation and owner list API', () => {
         },
         body: JSON.stringify(invalid.payload),
       });
+      if (response.status === 201) {
+        const leaked = await response.clone().json() as { id: string };
+        createdEventIds.add(leaked.id);
+      }
 
       expect(response.status).toBe(422);
       expect(await response.json()).toMatchObject({ error: invalid.error });
