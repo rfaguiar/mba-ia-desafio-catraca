@@ -2,11 +2,17 @@ export abstract class AppError extends Error {
   abstract readonly code: string;
   abstract readonly status: number;
   readonly details?: unknown;
+  readonly publicDetails: Readonly<Record<string, string | number | boolean>>;
 
-  constructor(message: string, details?: unknown) {
+  constructor(
+    message: string,
+    details?: unknown,
+    publicDetails: Readonly<Record<string, string | number | boolean>> = {},
+  ) {
     super(message);
     this.name = this.constructor.name;
     this.details = details;
+    this.publicDetails = Object.freeze({ ...publicDetails });
   }
 }
 

@@ -8,6 +8,7 @@ import {
   EmailAlreadyTakenError,
   InvalidCredentialsError,
 } from '../../domain/identity/errors.js';
+import { CapacityBelowOccupiedError } from '../../domain/event/errors.js';
 import { InvalidOriginError } from './middleware/same-origin.js';
 import { toHttpResponse } from './error-handler.js';
 
@@ -75,6 +76,16 @@ describe('toHttpResponse', () => {
           email: expect.any(String),
           password: expect.any(String),
         },
+      },
+    });
+  });
+
+  test('exposes allowlisted capacity conflict details', () => {
+    expect(toHttpResponse(new CapacityBelowOccupiedError(3))).toEqual({
+      status: 409,
+      body: {
+        error: 'capacity_below_occupied',
+        minCapacity: 3,
       },
     });
   });

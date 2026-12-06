@@ -6,7 +6,10 @@ export function toHttpResponse(error: unknown): HttpResponse {
   if (error instanceof AppError) {
     return {
       status: error.status,
-      body: { error: error.code },
+      body: {
+        error: error.code,
+        ...error.publicDetails,
+      },
     };
   }
 

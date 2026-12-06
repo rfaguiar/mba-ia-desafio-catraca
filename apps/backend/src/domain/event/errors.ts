@@ -48,12 +48,25 @@ export class InvalidEventStatusError extends DomainError {
   }
 }
 
+export class EventStartNotInFutureError extends DomainError {
+  readonly code = 'event_start_not_in_future';
+  readonly status = 422;
+
+  constructor() {
+    super('Event start must be in the future');
+  }
+}
+
 export class CapacityBelowOccupiedError extends ConflictError {
   readonly code = 'capacity_below_occupied';
   readonly status = 409;
 
   constructor(minCapacity: number) {
-    super('Event capacity cannot be below occupied seats', { minCapacity });
+    super(
+      'Event capacity cannot be below occupied seats',
+      { minCapacity },
+      { minCapacity },
+    );
   }
 }
 

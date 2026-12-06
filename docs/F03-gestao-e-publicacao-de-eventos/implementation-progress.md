@@ -13,8 +13,8 @@
 
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
-| 1 | Diário de implementação | concluído | `e71ac001` — `docs(F03): iniciar rastreabilidade da fase 1` | JSON parseado; `git diff --check` verde; Markdown inspecionado | `plan.md` step 1; P-SLICE | inicial: Standards 1 / Spec 3; correções neste boundary | Sem validador Markdown oficial; estrutura revisada manualmente |
-| 2 | Linguagem de evento | pendente | — | TDD focado; lint; typecheck; arquitetura; build | R01; SVC-CREATE-01; SVC-CAPACITY-02 | pendente | — |
+| 1 | Diário de implementação | concluído | `e71ac001`; correção `5e49363` | JSON parseado; `git diff --check` verde; Markdown inspecionado | `plan.md` step 1; P-SLICE | final Standards 0 / Spec 0 | Sem validador Markdown oficial; estrutura revisada manualmente |
+| 2 | Linguagem de evento | concluído | `4cddb4d` — `feat(F03): modelar linguagem de evento`; correção documental/semântica neste boundary | red por módulos ausentes; 45/45 focados; lint, typecheck, arquitetura, build e `git diff --check` verdes; suíte completa: 135 verdes e 3 suites Prisma bloqueadas sem PostgreSQL | R01; SVC-CREATE-01; SVC-CAPACITY-02 | inicial Standards 1 / Spec 3; releitura pendente da correção | `publicDetails` permite somente metadados primitivos explicitamente allowlisted; mensagens internas continuam ocultas; PostgreSQL será exercitado no step 4 |
 | 3 | Invariantes de criação | pendente | — | TDD focado; lint; typecheck; arquitetura; build | R01/R02; SVC-CREATE-01 | pendente | — |
 | 4 | Persistência do agregado | pendente | — | Prisma/PostgreSQL; migração; lint; typecheck; arquitetura; build | R01/R02/R03; SVC-CREATE-01/CAPACITY | pendente | — |
 
