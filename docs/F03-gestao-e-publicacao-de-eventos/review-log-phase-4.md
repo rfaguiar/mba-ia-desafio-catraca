@@ -36,6 +36,7 @@ correção e nova revisão.
 | `c7eca5c` | `6fb6469` | correção final do step 17 | 0 | 0 | registro Prisma completo comparado antes/depois do conflito |
 | `9105d15` | `0297be7` | correções da revisão do PR #14 | 0 | 1 | UTC/pending corrigidos; fallback por nome ainda executava após capturar UUID |
 | `107bbe1` | `9105d15` | fallback somente sem ID | 1 documental | 0 | cleanup corrigido; hash ainda precisava ser registrado no diário |
+| `3393f26` | `107bbe1` | auditoria das correções do PR #14 | 1 documental | 0 | hashes registrados; a linha ainda marcava o registro final como pendente |
 
 ## Evidência da correção final
 
