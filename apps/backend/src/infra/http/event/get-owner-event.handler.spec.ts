@@ -92,6 +92,7 @@ describe('event management HTTP routes', () => {
       expect(response.statusCode).toBe(404);
       expect(response.json()).toEqual({ error: 'not_found' });
       expect(response.body).not.toMatch(/Jazz|Rua|10000|3/u);
+      expect(getOwnerEvent.execute).toHaveBeenCalledTimes(0);
       await app.close();
     },
   );
@@ -307,6 +308,23 @@ describe('event management HTTP routes', () => {
     expect(response.json()).toEqual({ error: 'invalid_origin' });
     expect(updateEvent.execute).not.toHaveBeenCalled();
     expect(publishEvent.execute).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  test('returns unauthenticated before validating origin for a visitor', async () => {
+    const updateEvent = { execute: vi.fn<ExecuteUpdateEvent>() };
+    const app = buildApp({ updateEvent });
+
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/events/${eventId}`,
+      headers: { origin: 'https://evil.example' },
+      payload: { name: 'Novo' },
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({ error: 'unauthenticated' });
+    expect(updateEvent.execute).not.toHaveBeenCalled();
     await app.close();
   });
 });

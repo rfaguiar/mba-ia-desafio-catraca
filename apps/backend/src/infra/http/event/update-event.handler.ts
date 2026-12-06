@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { EventId } from '../../../domain/event/event-id.vo.js';
+import { EventNotFoundError } from '../../../domain/event/errors.js';
 import type { UpdateEventUseCase } from '../../../usecase/event/update-event.usecase.js';
 import type { Handler, HttpRequest, HttpResponse } from '../types.js';
 
@@ -27,10 +29,12 @@ export class UpdateEventHandler implements Handler {
   constructor(private readonly updateEvent: ExecuteUpdateEvent) {}
 
   async handle(request: HttpRequest): Promise<HttpResponse> {
+    const eventId = request.params['eventId'] ?? '';
+    if (!EventId.isValid(eventId)) throw new EventNotFoundError();
     const input = schema.parse(request.body);
     const output = await this.updateEvent.execute({
       principal: request.principal ?? null,
-      eventId: request.params['eventId'] ?? '',
+      eventId,
       ...(input.name === undefined ? {} : { name: input.name }),
       ...(input.startsAt === undefined ? {} : { startsAt: input.startsAt }),
       ...(input.location === undefined ? {} : { location: input.location }),

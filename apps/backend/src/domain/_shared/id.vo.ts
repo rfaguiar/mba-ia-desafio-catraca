@@ -20,6 +20,10 @@ export class Id {
     return new Id(value);
   }
 
+  static isValid(value: string): boolean {
+    return UUID_PATTERN.test(value);
+  }
+
   equals(other: Id): boolean {
     return this.value === other.value && this.constructor === other.constructor;
   }
