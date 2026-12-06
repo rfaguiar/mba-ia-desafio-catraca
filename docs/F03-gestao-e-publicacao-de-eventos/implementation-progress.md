@@ -27,7 +27,7 @@
 | 12 | Detalhe, edição e publicação HTTP | concluído | `65ed750`; `2cb6afa`; `9f1323b`; corretivo pós-PR `173dbe7` | red por handlers/rotas ausentes; 40/40 focados de autorização/HTTP verdes após a correção; lint, typecheck, arquitetura, build, scan de segredos e `git diff --check` verdes; integração real cobre 404 neutro, edição atômica, ocupação/minCapacity, publicação repetida, cancelado e alheio, mas os casos recebem `ECONNREFUSED 127.0.0.1:4000` porque o runtime/PostgreSQL não está disponível | R01/R02/R03/R04; API-DETAIL-01/02/03, API-UPDATE-01/02/03/04/05 e API-PUBLISH-01/02/03/04 | corretivo pós-PR Standards 0 / Spec 0 | PATCH aceita somente campos controlados e exige ao menos um; mutações autenticam antes de `Origin`; GET/PATCH/POST de participante com ID inválido retorna 403; organizador com ID inválido recebe 404 sem consultar persistência |
 
 | R12-1 | Correção de revisão concorrente | concluído | `87efc08` — `fix(F03): serializar edicoes parciais`; corretivo `328515b` — `fix(F03): exigir transacao para lock` | red por ausência de `findByIdForUpdate` e por fallback fora de transação; 28/28 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; teste concorrente Prisma materializado | SVC-UPDATE-01; SVC-CAPACITY-01/02; atomicidade de edição parcial | `87efc08`: Standards 1 judgment / Spec 0; `328515b`: Standards 0 / Spec 0 | carga de edição usa `FOR UPDATE` filtrado por evento e proprietário, falha explicitamente fora da Unit of Work; o teste de listagem usa datas distintas em vez de depender da ordem UUID |
-| R13-1 | Correções da revisão do PR 13 | concluído | `9bbc4bf` e corretivo `refactor(F03): centralizar preflight de mutacao` (este commit) | 70/70 focados verdes; lint, typecheck, arquitetura, build, scan de segredos e `git diff --check` verdes | threads `PRRT_kwDOWDNCes7AWLUN`, `PRRT_kwDOWDNCes7AWLUi`, `PRRT_kwDOWDNCes7AWLU0`; SVC-TERMS-03 e API-CREATE/UPDATE/PUBLISH | revisão pós-commit pendente | UUID aceito em maiúsculas é normalizado antes dos locks e queries; termos rejeitam ID inválido antes do Prisma; o mesmo caso de uso de preflight garante 401/403/404 antes do parse de body e é reutilizado pelos casos de uso reais |
+| R13-1 | Correções da revisão do PR 13 | concluído | `9bbc4bf` e corretivo `805d4df` | 70/70 focados verdes; lint, typecheck, arquitetura, build, scan de segredos e `git diff --check` verdes | threads `PRRT_kwDOWDNCes7AWLUN`, `PRRT_kwDOWDNCes7AWLUi`, `PRRT_kwDOWDNCes7AWLU0`; SVC-TERMS-03 e API-CREATE/UPDATE/PUBLISH | correção cumulativa Standards 0 / Spec 0 | UUID aceito em maiúsculas é normalizado antes dos locks e queries; termos rejeitam ID inválido antes do Prisma; o mesmo caso de uso de preflight garante 401/403/404 antes do parse de body e é reutilizado pelos casos de uso reais |
 
 ## Verificação da fase 3
 
@@ -49,7 +49,9 @@
 - Correções do PR #13: os três comentários de revisão foram convertidos em
   regressões focadas. O preflight de mutação antecede Zod, IDs maiúsculos são
   normalizados antes das queries bloqueantes e termos inválidos não acessam o
-  Prisma. A execução integrada continua bloqueada pelo mesmo runtime ausente.
+  Prisma. A política está centralizada e foi reutilizada pelos próprios casos
+  de uso; a revisão acumulada final ficou Standards 0 / Spec 0. A execução
+  integrada continua bloqueada pelo mesmo runtime ausente.
 - Revisões: os boundaries funcionais, corretivos e testes receberam revisor
   Standards/Spec separado e terminaram em 0/0. A revisão cumulativa do PR
   encontrou a ordem papel/ID e o cleanup antecipado; `173dbe7` corrigiu os
