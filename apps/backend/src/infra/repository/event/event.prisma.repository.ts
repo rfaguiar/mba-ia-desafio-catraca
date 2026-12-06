@@ -18,6 +18,25 @@ export class EventPrismaRepository implements EventRepository {
     return row ? toDomain(row) : null;
   }
 
+  async findByIdForUpdate(
+    id: string,
+    ownerId: string,
+  ): Promise<Event | null> {
+    const client = activePrismaClient(this.prisma);
+    await client.$queryRaw`
+      SELECT "id"
+      FROM "events"
+      WHERE "id"::text = ${id}
+        AND "owner_id"::text = ${ownerId}
+      FOR UPDATE
+    `;
+
+    const row = await client.event.findUnique({
+      where: { id, ownerId },
+    });
+    return row ? toDomain(row) : null;
+  }
+
   async save(event: Event): Promise<void> {
     const data = toPersistence(event);
     await activePrismaClient(this.prisma).event.upsert({

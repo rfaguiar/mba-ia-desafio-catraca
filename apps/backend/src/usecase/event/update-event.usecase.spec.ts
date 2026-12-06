@@ -38,6 +38,11 @@ describe('UpdateEventUseCase', () => {
       priceCents: 12000,
       managementUrl: `/organizer/events/${event.id}`,
     });
+    expect(repository.findByIdForUpdate).toHaveBeenCalledWith(
+      event.id,
+      organizer.id,
+    );
+    expect(repository.findById).toHaveBeenCalledOnce();
     expect(repository.update).toHaveBeenCalledOnce();
   });
 
@@ -76,9 +81,8 @@ describe('UpdateEventUseCase', () => {
       updatedAt: new Date('2026-12-06T12:30:00.000Z'),
     });
     const repository = createRepository();
-    vi.mocked(repository.findById)
-      .mockResolvedValueOnce(stale)
-      .mockResolvedValueOnce(current);
+    vi.mocked(repository.findByIdForUpdate).mockResolvedValueOnce(stale);
+    vi.mocked(repository.findById).mockResolvedValueOnce(current);
 
     await expect(
       createUseCase(repository).execute({
@@ -138,12 +142,15 @@ describe('UpdateEventUseCase', () => {
         name: 'Novo nome',
       }),
     ).rejects.toMatchObject({ code, status });
-    expect(repository.findById).not.toHaveBeenCalled();
+    expect(repository.findByIdForUpdate).not.toHaveBeenCalled();
   });
 });
 
 function createUseCase(
-  repository: EventRepository & { update: ReturnType<typeof vi.fn> },
+  repository: EventRepository & {
+    update: ReturnType<typeof vi.fn>;
+    findByIdForUpdate: ReturnType<typeof vi.fn>;
+  },
 ): UpdateEventUseCase {
   return new UpdateEventUseCase(
     repository,
@@ -167,9 +174,17 @@ function createEvent(): Event {
 
 function createRepository(
   events: Event[] = [],
-): EventRepository & { update: ReturnType<typeof vi.fn> } {
+): EventRepository & {
+  update: ReturnType<typeof vi.fn>;
+  findByIdForUpdate: ReturnType<typeof vi.fn>;
+} {
   return {
     findById: vi.fn(async (id) => events.find((event) => event.id === id) ?? null),
+    findByIdForUpdate: vi.fn(
+      async (id, ownerId) => events.find(
+        (event) => event.id === id && event.ownerId === ownerId,
+      ) ?? null,
+    ),
     save: vi.fn(async () => undefined),
     update: vi.fn(async () => undefined),
     delete: vi.fn(async () => undefined),

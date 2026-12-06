@@ -130,6 +130,7 @@ describe('CreateEventUseCase', () => {
 function createRepository(events: Event[] = []): EventRepository {
   return {
     findById: vi.fn(async (id) => events.find((event) => event.id === id) ?? null),
+    findByIdForUpdate: vi.fn(async () => null),
     save: vi.fn(async (event) => {
       events.push(event);
     }),

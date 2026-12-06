@@ -33,8 +33,11 @@ export class UpdateEventUseCase {
     }
 
     return this.unitOfWork.run(async () => {
-      const event = await this.eventRepository.findById(input.eventId);
-      if (!event || event.ownerId !== principal.id) {
+      const event = await this.eventRepository.findByIdForUpdate(
+        input.eventId,
+        principal.id,
+      );
+      if (!event) {
         throw new EventNotFoundError();
       }
 

@@ -5,6 +5,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../../../generated/client/client.js';
 import { config } from '../../../config/env.js';
 import { Event } from '../../../domain/event/event.entity.js';
+import { PrismaUnitOfWork } from '../../persistence/prisma-unit-of-work.js';
 import { EventPrismaQueries } from '../../queries/event/event.prisma-queries.js';
 import { EventPrismaRepository } from './event.prisma.repository.js';
 
@@ -122,7 +123,10 @@ describe('EventPrismaRepository', () => {
 
   test('lists only events owned by the requested principal', async () => {
     const first = createEvent();
-    const later = createEvent('owned-later');
+    const later = createEvent(
+      'owned-later',
+      new Date('2026-12-22T21:00:00.000Z'),
+    );
     const foreign = Event.create({
       ownerId: otherOwnerId,
       name: 'Evento de B',
@@ -192,6 +196,56 @@ describe('EventPrismaRepository', () => {
     await expect(repository.findById(stale.id)).resolves.toMatchObject({
       capacity: 80,
       occupiedSeats: 3,
+    });
+  });
+
+  test('serializes partial updates without restoring omitted fields', async () => {
+    const event = createEvent();
+    await repository.save(event);
+    const unitOfWork = new PrismaUnitOfWork(prisma);
+    const firstLocked = deferred();
+    const releaseFirst = deferred();
+    let secondCompleted = false;
+
+    const first = unitOfWork.run(async () => {
+      const firstEvent = await repository.findByIdForUpdate(
+        event.id,
+        ownerId,
+      );
+      expect(firstEvent).not.toBeNull();
+      firstEvent?.update({
+        priceCents: 12000,
+        now: new Date('2026-12-06T13:00:00.000Z'),
+      });
+      firstLocked.resolve();
+      await releaseFirst.promise;
+      if (firstEvent) await repository.update(firstEvent);
+    });
+    await firstLocked.promise;
+
+    const second = unitOfWork.run(async () => {
+      const secondEvent = await repository.findByIdForUpdate(
+        event.id,
+        ownerId,
+      );
+      expect(secondEvent).not.toBeNull();
+      secondEvent?.update({
+        name: 'Nome posterior',
+        now: new Date('2026-12-06T13:01:00.000Z'),
+      });
+      if (secondEvent) await repository.update(secondEvent);
+    }).finally(() => {
+      secondCompleted = true;
+    });
+    await Promise.resolve();
+    expect(secondCompleted).toBe(false);
+
+    releaseFirst.resolve();
+    await Promise.all([first, second]);
+
+    await expect(repository.findById(event.id)).resolves.toMatchObject({
+      name: 'Nome posterior',
+      priceCents: 12000,
     });
   });
 
@@ -267,11 +321,14 @@ describe('EventPrismaRepository', () => {
   });
 });
 
-function createEvent(name = 'Evento persistido'): Event {
+function createEvent(
+  name = 'Evento persistido',
+  startsAt = new Date('2026-12-20T21:00:00.000Z'),
+): Event {
   return Event.create({
     ownerId,
     name,
-    startsAt: new Date('2026-12-20T21:00:00.000Z'),
+    startsAt,
     location: 'Rua das Artes, 100',
     capacity: 80,
     priceCents: 10000,
@@ -283,4 +340,15 @@ function withDatabase(connectionString: string, database: string): string {
   const url = new URL(connectionString);
   url.pathname = `/${database}`;
   return url.toString();
+}
+
+function deferred(): {
+  promise: Promise<void>;
+  resolve: () => void;
+} {
+  let resolve: () => void = () => undefined;
+  const promise = new Promise<void>((complete) => {
+    resolve = complete;
+  });
+  return { promise, resolve };
 }
