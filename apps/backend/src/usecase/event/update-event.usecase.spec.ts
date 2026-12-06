@@ -60,6 +60,39 @@ describe('UpdateEventUseCase', () => {
     expect(repository.save).not.toHaveBeenCalled();
   });
 
+  test('returns occupancy reloaded after the conditional update', async () => {
+    const stale = createEvent();
+    const current = Event.restore({
+      id: stale.id,
+      ownerId: organizer.id,
+      name: stale.name,
+      startsAt: stale.startsAt,
+      location: stale.location,
+      capacity: 12,
+      occupiedSeats: 3,
+      priceCents: stale.priceCents,
+      status: stale.status,
+      createdAt: stale.createdAt,
+      updatedAt: new Date('2026-12-06T12:30:00.000Z'),
+    });
+    const repository = createRepository();
+    vi.mocked(repository.findById)
+      .mockResolvedValueOnce(stale)
+      .mockResolvedValueOnce(current);
+
+    await expect(
+      createUseCase(repository).execute({
+        principal: organizer,
+        eventId: stale.id,
+        capacity: 12,
+      }),
+    ).resolves.toMatchObject({
+      capacity: 12,
+      occupiedSeats: 3,
+      availableSeats: 9,
+    });
+  });
+
   test('masks foreign and nonexistent events with the same not_found error', async () => {
     const foreign = createEvent();
     const repository = createRepository([foreign]);

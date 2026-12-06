@@ -56,8 +56,10 @@ export class UpdateEventUseCase {
         now: this.clock(),
       });
       await this.eventRepository.update(event);
+      const persisted = await this.eventRepository.findById(event.id);
+      if (!persisted) throw new EventNotFoundError();
 
-      return toOutput(event);
+      return toOutput(persisted);
     });
   }
 }
