@@ -3,9 +3,9 @@
 ## Estado atual
 
 - Status: implementando
-- Branch: `feature/F03-gestao-e-publicacao-de-eventos`
+- Branch: `feature/F03-gestao-e-publicacao-de-eventos-fase-02`
 - Início: 2026-12-06T10:16:21Z
-- Escopo: fase 2 — gestão e autorização concluída para PR
+- Escopo: fase 2 — implementação concluída para revisão; runtime bloqueado
 - Baseline: `e4a978c` (`master`, PR #10 mergeado)
 - Dependências: F01 e F02 concluídas na baseline
 
@@ -24,8 +24,10 @@
 
 ## Verificação da fase 2
 
-- Status: fase 2 concluída para PR; F03 permanece `implementing` porque os
-  boundaries de publicação, HTTP, BFF, UI e avaliação pertencem às fases 3–5.
+- Status: implementação da fase 2 pronta para revisão no PR; a validação
+  runtime permanece bloqueada por Docker. F03 permanece `implementing` porque
+  os boundaries de publicação, HTTP, BFF, UI e avaliação pertencem às fases
+  3–5.
 - Branch: `feature/F03-gestao-e-publicacao-de-eventos-fase-02`.
 - Steps entregues: 5 listagem, 6 detalhe, 7 edição e 8 proteção transacional
   de capacidade. Os quatro commits receberam revisão isolada Standards 0 /
@@ -47,8 +49,9 @@
 - Readiness parcial: SVC-OWNERSHIP-01/02, SVC-UPDATE-01 e
   SVC-CAPACITY-01/02 têm seams públicos implementados; HTTP, BFF, browser e
   fixtures/seed do contrato continuam deliberadamente nas fases posteriores.
-- Regressões: nenhuma nas suítes executadas; os três testes Prisma adicionados são
-  bloqueio de ambiente, não regressão observada.
+- Regressões: nenhuma observada nas suítes executadas; os três testes Prisma
+  adicionados e o smoke integrado ainda não permitem concluir ausência de
+  regressão no PostgreSQL/runtime, devido ao bloqueio de ambiente.
 - Rollback: enquanto a fase 2 não for aplicada fora do processo atual, reverter
   os quatro commits retorna aos boundaries da fase 1. Não há migration, seed,
   schema ou estado persistente novo nesta fase.
