@@ -10,6 +10,7 @@ import { AuthorizeEventOwnerUseCase } from '../../../usecase/authorization/autho
 import { PublishEventUseCase } from '../../../usecase/event/publish-event.usecase.js';
 import { AuthorizeEventMutationUseCase } from '../../../usecase/event/authorize-event-mutation.usecase.js';
 import type { ResolveSessionPrincipal } from '../../../usecase/session/resolve-session.dto.js';
+import { createEventFactory } from '../../../../tests/factories/event.factory.js';
 import { PrismaUnitOfWork } from '../../persistence/prisma-unit-of-work.js';
 import { PurchaseEventTermsPrismaQueries } from '../../queries/event/purchase-event-terms.prisma-queries.js';
 import { EventPrismaQueries } from '../../queries/event/event.prisma-queries.js';
@@ -229,6 +230,49 @@ describe('EventPrismaRepository', () => {
       occupiedSeats: 0,
       priceCents: 10000,
     });
+
+  });
+
+  test('projects only published events for the public catalog', async () => {
+    const factory = createEventFactory(prisma);
+    const published = await factory({
+      ownerId,
+      name: 'Evento publicado',
+      startsAt: new Date('2026-12-20T21:00:00.000Z'),
+      location: 'Local público',
+      capacity: 10,
+      occupiedSeats: 3,
+      priceCents: 10000,
+      status: 'published',
+    });
+    await factory({
+      ownerId,
+      name: 'Evento rascunho',
+      startsAt: new Date('2026-12-21T21:00:00.000Z'),
+      location: 'Local privado',
+      capacity: 10,
+      occupiedSeats: 0,
+      priceCents: 12000,
+    });
+    await factory({
+      ownerId,
+      name: 'Evento cancelado',
+      startsAt: new Date('2026-12-22T21:00:00.000Z'),
+      location: 'Local cancelado',
+      capacity: 10,
+      occupiedSeats: 0,
+      priceCents: 13000,
+      status: 'cancelled',
+    });
+
+    await expect(queries.listPublished()).resolves.toEqual([
+      expect.objectContaining({
+        id: published.id,
+        name: 'Evento publicado',
+        capacity: 10,
+        occupiedSeats: 3,
+      }),
+    ]);
   });
 
   test('conditionally rejects a stale capacity update below current occupancy', async () => {

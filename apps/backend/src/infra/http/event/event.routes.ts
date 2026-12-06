@@ -6,10 +6,16 @@ export type EventHttpDeps = {
   getOwnerEventHandler: Handler;
   updateEventHandler: Handler;
   publishEventHandler: Handler;
+  listPublicEventsHandler: Handler;
 };
 
 export function eventRoutes(dependencies: EventHttpDeps): HttpRoute[] {
   return [
+    {
+      method: 'GET',
+      path: '/api/events',
+      handler: dependencies.listPublicEventsHandler,
+    },
     {
       method: 'POST',
       path: '/api/organizer/events',

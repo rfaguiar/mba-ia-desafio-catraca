@@ -1,4 +1,6 @@
 import { afterAll, describe, expect, test } from 'vitest';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 
@@ -13,6 +15,7 @@ const prisma = new PrismaClient({
 });
 const issuedCookies = new Set<string>();
 const createdEventIds = new Set<string>();
+const exec = promisify(execFile);
 
 describe('event creation and owner list API', () => {
   afterAll(async () => {
@@ -62,6 +65,7 @@ describe('event creation and owner list API', () => {
       name: 'Evento integrado A',
       startsAt,
     });
+
     const foreign = await createEvent(organizerB, {
       name: 'Evento integrado B',
       startsAt,
@@ -84,6 +88,132 @@ describe('event creation and owner list API', () => {
       status: 'draft',
       occupiedSeats: 0,
     });
+  });
+
+  test('exposes the contract event states from the seed', async () => {
+    const organizerA = await login('organizer-a@catraca.local');
+
+    const response = await fetch(`${backendBaseUrl}/api/organizer/events`, {
+      headers: { cookie: organizerA },
+    });
+
+    expect(response.status).toBe(200);
+    const events = await response.json() as Array<{
+      id: string;
+      name: string;
+      status: string;
+      occupiedSeats: number;
+    }>;
+    expect(events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'Rascunho A',
+          status: 'draft',
+          occupiedSeats: 0,
+        }),
+        expect.objectContaining({
+          name: 'Publicado A',
+          status: 'published',
+          occupiedSeats: 3,
+        }),
+        expect.objectContaining({
+          name: 'Cancelado A',
+          status: 'cancelled',
+        }),
+      ]),
+    );
+    expect(events).not.toContainEqual(
+      expect.objectContaining({ name: 'Publicado B' }),
+    );
+  });
+
+  test('preserves fixture mutations across seed reruns', async () => {
+    const fixtureIds = [
+      '00000000-0000-4000-8000-000000000101',
+      '00000000-0000-4000-8000-000000000102',
+      '00000000-0000-4000-8000-000000000103',
+      '00000000-0000-4000-8000-000000000104',
+    ];
+    const originals = await prisma.event.findMany({
+      where: { id: { in: fixtureIds } },
+    });
+    const expiredId = fixtureIds[0]!;
+    const futureId = fixtureIds[1]!;
+    const customFuture = new Date(Date.now() + 20 * 86_400_000);
+    let runFailed = false;
+    let runError: unknown;
+    try {
+      await prisma.event.update({
+        where: { id: expiredId },
+        data: {
+          priceCents: 12000,
+          occupiedSeats: 2,
+          status: 'published',
+          startsAt: new Date(Date.now() - 86_400_000),
+        },
+      });
+      await prisma.event.update({
+        where: { id: futureId },
+        data: {
+          priceCents: 13000,
+          occupiedSeats: 4,
+          status: 'draft',
+          startsAt: customFuture,
+        },
+      });
+      await runSeed();
+      const refreshed = await prisma.event.findUniqueOrThrow({
+        where: { id: expiredId },
+      });
+      expect(refreshed).toMatchObject({
+        priceCents: 12000,
+        occupiedSeats: 2,
+        status: 'published',
+      });
+      expect(refreshed.startsAt.getTime()).toBeGreaterThan(Date.now());
+      await expect(prisma.event.findUnique({
+        where: { id: futureId },
+      })).resolves.toMatchObject({
+        priceCents: 13000,
+        occupiedSeats: 4,
+        status: 'draft',
+        startsAt: customFuture,
+      });
+    } catch (error) {
+      runFailed = true;
+      runError = error;
+    }
+
+    const cleanupErrors: unknown[] = [];
+    for (const original of originals) {
+      try {
+        await prisma.event.update({
+          where: { id: original.id },
+          data: {
+            ownerId: original.ownerId,
+            name: original.name,
+            startsAt: original.startsAt,
+            location: original.location,
+            capacity: original.capacity,
+            occupiedSeats: original.occupiedSeats,
+            priceCents: original.priceCents,
+            status: original.status,
+          },
+        });
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
+    }
+    if (cleanupErrors.length > 0) {
+      const failures = runFailed
+        ? [runError, ...cleanupErrors]
+        : cleanupErrors;
+      throw new AggregateError(
+        failures,
+        'Seed fixture cleanup failed',
+      );
+    }
+    if (runFailed) throw runError;
   });
 
   test('rejects every invalid creation invariant without persistence', async () => {
@@ -303,6 +433,55 @@ describe('event creation and owner list API', () => {
       where: { location: blockedLocation },
     })).resolves.toBe(0);
   });
+
+  test('lists only persisted published events in the public projection', async () => {
+    const organizer = await login('organizer-a@catraca.local');
+    const startsAt = new Date(Date.now() + 172_800_000).toISOString();
+    const published = await createEvent(organizer, {
+      name: 'Evento público integrado',
+      startsAt,
+    });
+    const draft = await createEvent(organizer, {
+      name: 'Evento rascunho integrado',
+      startsAt: new Date(Date.now() + 259_200_000).toISOString(),
+    });
+    const cancelled = await createEvent(organizer, {
+      name: 'Evento cancelado integrado',
+      startsAt: new Date(Date.now() + 345_600_000).toISOString(),
+    });
+    await publishEvent(organizer, published.id);
+    await prisma.event.update({
+      where: { id: published.id },
+      data: { occupiedSeats: 3 },
+    });
+    await prisma.event.update({
+      where: { id: cancelled.id },
+      data: { status: 'cancelled' },
+    });
+
+    const response = await fetch(`${backendBaseUrl}/api/events`);
+    expect(response.status).toBe(200);
+    const events = await response.json() as Array<Record<string, unknown>>;
+    expect(events).toContainEqual({
+      id: published.id,
+      name: 'Evento público integrado',
+      startsAt,
+      location: 'Local integrado',
+      priceCents: 10000,
+      availableSeats: 7,
+    });
+    expect(events).not.toContainEqual(
+      expect.objectContaining({ id: draft.id }),
+    );
+    expect(events).not.toContainEqual(
+      expect.objectContaining({ id: cancelled.id }),
+    );
+    for (const event of events) {
+      expect(event).not.toHaveProperty('ownerId');
+      expect(event).not.toHaveProperty('occupiedSeats');
+      expect(event).not.toHaveProperty('status');
+    }
+  });
 });
 
 async function login(email: string): Promise<string> {
@@ -398,4 +577,26 @@ function validPayload(): {
     capacity: 10,
     priceCents: 10000,
   };
+}
+
+async function runSeed(): Promise<void> {
+  if (process.platform === 'win32') {
+    const command =
+      'npm.cmd run prisma:seed --workspace @catraca/backend';
+    await exec(process.env['ComSpec'] ?? 'cmd.exe', [
+      '/d',
+      '/s',
+      '/c',
+      command,
+    ], {
+      cwd: process.cwd(),
+      env: process.env,
+    });
+    return;
+  }
+  await exec(
+    'npm',
+    ['run', 'prisma:seed', '--workspace', '@catraca/backend'],
+    { cwd: process.cwd(), env: process.env },
+  );
 }

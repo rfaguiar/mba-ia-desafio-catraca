@@ -2,6 +2,7 @@ import type { PrismaClient } from '../../../../generated/client/client.js';
 import type {
   EventQueries,
   OwnedEventReadModel,
+  PublicEventReadModel,
 } from '../../../domain/event/event.queries.js';
 import { EventStatus } from '../../../domain/event/event-status.vo.js';
 import { activePrismaClient } from '../../persistence/prisma-transaction-context.js';
@@ -28,6 +29,26 @@ export class EventPrismaQueries implements EventQueries {
     return row ? toReadModel(row) : null;
   }
 
+  async listPublished(): Promise<PublicEventReadModel[]> {
+    const rows = await activePrismaClient(this.prisma).event.findMany({
+      where: { status: 'published' },
+      select: {
+        id: true,
+        name: true,
+        startsAt: true,
+        location: true,
+        capacity: true,
+        occupiedSeats: true,
+        priceCents: true,
+      },
+      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+    });
+
+    return rows.map((row) => ({
+      ...row,
+      startsAt: new Date(row.startsAt),
+    }));
+  }
 }
 
 type EventRow = Awaited<

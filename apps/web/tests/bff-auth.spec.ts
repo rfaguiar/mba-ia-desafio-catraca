@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { GET, POST } from '../app/api/[...path]/route.js';
+import { GET, PATCH, POST } from '../app/api/[...path]/route.js';
 
 const context = (path: string[]) => ({
   params: Promise.resolve({ path }),
@@ -98,6 +98,47 @@ describe('authentication BFF', () => {
     const headers = new Headers(init.headers);
     expect(headers.get('origin')).toBe('http://127.0.0.1:3000');
     expect(headers.get('content-type')).toBe('application/json');
+  });
+
+  test('forwards event edits and strips unrelated cookies', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json({ id: 'event-1', capacity: 12 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await PATCH(
+      new Request(
+        'http://127.0.0.1:3000/api/organizer/events/event-1',
+        {
+          method: 'PATCH',
+          headers: {
+            host: '127.0.0.1:3000',
+            origin: 'http://127.0.0.1:3000',
+            cookie:
+              'tracking=public; catraca_session=opaque-token; preference=dark',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({ capacity: 12 }),
+        },
+      ),
+      context(['organizer', 'events', 'event-1']),
+    );
+
+    expect(response.status).toBe(200);
+    const [target, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    expect(target.href).toBe(
+      'http://127.0.0.1:4000/api/organizer/events/event-1',
+    );
+    expect(new Headers(init.headers).get('cookie')).toBe(
+      'catraca_session=opaque-token',
+    );
+    expect(new Headers(init.headers).get('origin')).toBe(
+      'http://127.0.0.1:3000',
+    );
+    expect(init.method).toBe('PATCH');
+    expect(await new Response(init.body).text()).toBe(
+      JSON.stringify({ capacity: 12 }),
+    );
   });
 
   test('never returns the internal backend URL in a redirect', async () => {

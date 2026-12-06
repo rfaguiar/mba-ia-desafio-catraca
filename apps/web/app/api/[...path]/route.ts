@@ -8,7 +8,6 @@ const forwardedRequestHeaders = [
   'accept',
   'content-language',
   'content-type',
-  'cookie',
   'if-match',
   'if-none-match',
   'origin',
@@ -146,7 +145,23 @@ function copyRequestHeaders(source: Headers): Headers {
     if (value) headers.set(name, value);
   }
 
+  const sessionCookie = readSessionCookie(source.get('cookie'));
+  if (sessionCookie) headers.set('cookie', sessionCookie);
+
   return headers;
+}
+
+function readSessionCookie(cookie: string | null): string | null {
+  if (!cookie) return null;
+
+  for (const part of cookie.split(';')) {
+    const trimmed = part.trim();
+    if (!trimmed.startsWith('catraca_session=')) continue;
+    const value = trimmed.slice('catraca_session='.length);
+    return value ? `catraca_session=${value}` : null;
+  }
+
+  return null;
 }
 
 function proxyResponse(source: Response, backendRequestUrl: URL): Response {

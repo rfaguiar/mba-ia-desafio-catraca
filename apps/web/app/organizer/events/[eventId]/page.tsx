@@ -1,23 +1,27 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getAuthorizationResource } from '../../../../lib/authorization';
+import { getOrganizerEvent } from '../../../../lib/event-api.server';
 import {
   OrganizerLayout,
   requireOrganizer,
 } from '../../organizer-layout';
+import { EditEventForm } from './edit-event-form';
+import { PublishEventButton } from './publish-event-button';
 
 type OrganizerEventPageProps = {
   params: Promise<{ eventId: string }>;
+  searchParams: Promise<{ edit?: string }>;
 };
 
 export default async function OrganizerEventPage({
   params,
+  searchParams,
 }: OrganizerEventPageProps) {
   const { eventId } = await params;
   const nextPath = `/organizer/events/${encodeURIComponent(eventId)}`;
   const session = await requireOrganizer(nextPath);
   if (!session) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
-  const resource = await getAuthorizationResource(eventId);
+  const resource = await getOrganizerEvent(eventId);
 
   if (!resource) {
     return (
@@ -31,15 +35,66 @@ export default async function OrganizerEventPage({
     );
   }
 
+  const editing =
+    resource.status !== 'cancelled' &&
+    (await searchParams).edit === '1';
+
   return (
     <main>
       <OrganizerLayout name={session.name}>
         <article>
           <h2>{resource.name}</h2>
-          <p>Recurso F02 protegido por propriedade.</p>
+          <p className="status">{eventStatusLabel(resource.status)}</p>
+          {editing ? (
+            <EditEventForm event={resource} />
+          ) : (
+            <>
+              <dl className="event-management-summary">
+                <div>
+                  <dt>Início</dt>
+                  <dd>{formatEventDate(resource.startsAt)}</dd>
+                </div>
+                <div>
+                  <dt>Local</dt>
+                  <dd>{resource.location}</dd>
+                </div>
+                <div>
+                  <dt>Lotação</dt>
+                  <dd>{resource.capacity}</dd>
+                </div>
+                <div>
+                  <dt>Vagas ocupadas</dt>
+                  <dd>{resource.occupiedSeats}</dd>
+                </div>
+              </dl>
+              {resource.status !== 'cancelled' ? (
+                <Link href={`${resource.managementUrl}?edit=1`}>Editar</Link>
+              ) : null}
+              {resource.status === 'draft' ? (
+                <PublishEventButton eventId={resource.id} />
+              ) : null}
+            </>
+          )}
           <Link href="/organizer">Voltar à lista</Link>
         </article>
       </OrganizerLayout>
     </main>
   );
+}
+
+function formatEventDate(value: string): string {
+  const formatted = new Intl.DateTimeFormat('pt-BR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(value));
+  return `${formatted} UTC`;
+}
+
+function eventStatusLabel(
+  status: 'draft' | 'published' | 'cancelled',
+): string {
+  if (status === 'published') return 'Publicado';
+  if (status === 'cancelled') return 'Cancelado';
+  return 'Rascunho';
 }

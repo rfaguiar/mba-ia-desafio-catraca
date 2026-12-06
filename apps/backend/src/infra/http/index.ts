@@ -46,13 +46,15 @@ export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
     dependencies.listOwnerEventsHandler &&
     dependencies.getOwnerEventHandler &&
     dependencies.updateEventHandler &&
-    dependencies.publishEventHandler
+    dependencies.publishEventHandler &&
+    dependencies.listPublicEventsHandler
       ? eventRoutes({
           createEventHandler: dependencies.createEventHandler,
           listOwnerEventsHandler: dependencies.listOwnerEventsHandler,
           getOwnerEventHandler: dependencies.getOwnerEventHandler,
           updateEventHandler: dependencies.updateEventHandler,
           publishEventHandler: dependencies.publishEventHandler,
+          listPublicEventsHandler: dependencies.listPublicEventsHandler,
         })
       : [];
   return [

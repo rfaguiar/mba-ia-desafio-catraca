@@ -6,22 +6,26 @@ test.describe('F02 organizer authorization', () => {
 
     await page.goto('/organizer');
 
-    await expect(page.getByText('Recurso de preparação A')).toBeVisible();
+    await expect(page.getByText('Rascunho A')).toBeVisible();
+    await expect(page.getByText('Publicado A')).toBeVisible();
+    await expect(page.getByText('Cancelado A')).toBeVisible();
     const html = await page.content();
-    expect(html).not.toContain('Recurso de preparação B');
-    expect(html).not.toContain('f02-resource-b');
+    expect(html).not.toContain('Publicado B');
+    expect(html).not.toContain('00000000-0000-4000-8000-000000000103');
     expect(html).not.toContain('organizer-b@catraca.local');
   });
 
   test('foreign resource URL is neutral', async ({ page }) => {
     await login(page, 'organizer-a@catraca.local');
 
-    await page.goto('/organizer/events/f02-resource-b');
+    await page.goto(
+      '/organizer/events/00000000-0000-4000-8000-000000000103',
+    );
 
     await expect(
       page.getByRole('heading', { name: 'Recurso indisponível' }),
     ).toBeVisible();
-    await expect(page.getByText('Recurso de preparação B')).not.toBeVisible();
+    await expect(page.getByText('Publicado B')).not.toBeVisible();
     await expect(page.getByText('organizer-b@catraca.local')).not.toBeVisible();
   });
 
@@ -33,17 +37,19 @@ test.describe('F02 organizer authorization', () => {
     await page.goto('/organizer');
 
     await expect(page.getByText('Acesso negado')).toBeVisible();
-    await expect(page.getByText('Recurso de preparação A')).not.toBeVisible();
-    await expect(page.getByText('Recurso de preparação B')).not.toBeVisible();
+    await expect(page.getByText('Rascunho A')).not.toBeVisible();
+    await expect(page.getByText('Publicado B')).not.toBeVisible();
   });
 
   test('participant detail URL redirects to login', async ({ page }) => {
     await login(page, 'participant@catraca.local');
 
-    await page.goto('/organizer/events/f02-resource-a');
+    await page.goto(
+      '/organizer/events/00000000-0000-4000-8000-000000000101',
+    );
 
     await expect(page).toHaveURL(
-      /\/login\?next=%2Forganizer%2Fevents%2Ff02-resource-a$/u,
+      /\/login\?next=%2Forganizer%2Fevents%2F00000000-0000-4000-8000-000000000101$/u,
     );
   });
 

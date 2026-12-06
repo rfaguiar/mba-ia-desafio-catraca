@@ -239,7 +239,10 @@ p {
 }
 
 .resource-list a {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   padding: 1rem;
   border: 1px solid rgb(255 255 255 / 16%);
   border-radius: 0.9rem;
@@ -249,6 +252,92 @@ p {
   text-decoration: none;
 }
 
+.resource-list small {
+  color: #c9c1b6;
+}
+
+.organizer-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.organizer-list-heading h2 {
+  margin: 0;
+}
+
+.organizer-list-heading a {
+  font-weight: 800;
+}
+
 .organizer-card a {
   color: #f2be34;
+}
+
+.event-form-card {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+}
+
+.event-form-card h2 {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+}
+
+.event-publish-action button {
+  min-height: 2.75rem;
+  margin: 0 0 1rem;
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 0.75rem;
+  color: #17120a;
+  background: #f2be34;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.event-publish-action button:disabled {
+  cursor: wait;
+  opacity: 0.68;
+}
+
+.event-management-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.8rem;
+  margin: 1.5rem 0;
+}
+
+.event-management-summary div {
+  padding: 0.9rem;
+  border-radius: 0.8rem;
+  background: rgb(5 5 5 / 24%);
+}
+
+.event-management-summary dt {
+  color: #9e968c;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.event-management-summary dd {
+  margin: 0.3rem 0 0;
+  font-weight: 700;
+}
+
+.event-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.event-form-actions button {
+  margin-top: 0;
 }

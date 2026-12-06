@@ -3,10 +3,10 @@
 ## Estado atual
 
 - Status: implementando
-- Branch: `feature/F03-gestao-e-publicacao-de-eventos-fase-03`
+- Branch: `feature/F03-gestao-e-publicacao-de-eventos-fase-04`
 - Início: 2026-12-06T10:16:21Z
-- Escopo: fase 3 — publicação explícita, termos de compra e boundaries HTTP
-- Baseline: `a02d716` (`master`, PR #12 mergeado)
+- Escopo: fase 4 — catálogo público, BFF e experiência web de gestão
+- Baseline: `47c92e6` (`master`, PR #13 mergeado)
 - Dependências: F01 e F02 concluídas na baseline
 
 ## Slices auditáveis
@@ -25,9 +25,42 @@
 | 10 | Termos de compra | concluído | `b2c4a28` — `feat(F03): expor termos atuais de compra`; corretivo `dd622f6` | red pelo caso de uso/porta ausentes; 12/12 focados verdes; lint, typecheck, arquitetura, build, scan de segredos e `git diff --check` verdes; teste Prisma real da filtragem foi materializado, mas permanece bloqueado por PostgreSQL indisponível | R03; SVC-TERMS-01/02/03 | commit inicial Standards 1 / Spec 1; corretivo Standards 0 / Spec 0 | snapshot retorna valores congelados e `observedAt`; a query própria seleciona somente id/capacidade/ocupação/preço e filtra `published`; draft/cancelled/inexistente convergem em `not_found` |
 | 11 | Criação e listagem HTTP | concluído | `713f952`; `d635df2`; `b2eed1b`; corretivo `20abed1` | red por handlers/rotas ausentes; 9/9 `inject()` verdes; lint, typecheck, arquitetura, build, scan de segredos e `git diff --check` verdes; integração real cobre login, sessão, `Origin`, persistência, isolamento, DTO completo e todas as invariantes de criação sem mutação; os casos receberam `ECONNREFUSED 127.0.0.1:4000` porque o runtime/PostgreSQL não está disponível | R01/R02/R04; API-CREATE-01/02/03/04/05 e API-LIST-01/02/03 | revisão final Standards 0 / Spec 0 após três corretivos | POST valida shape estrito, aplica `Origin` e retorna 201; GET usa principal autenticado e `EventQueries`; cleanup agrega falhas e registra qualquer 201 inesperado antes da asserção |
 | 12 | Detalhe, edição e publicação HTTP | concluído | `65ed750`; `2cb6afa`; `9f1323b`; corretivo pós-PR `173dbe7` | red por handlers/rotas ausentes; 40/40 focados de autorização/HTTP verdes após a correção; lint, typecheck, arquitetura, build, scan de segredos e `git diff --check` verdes; integração real cobre 404 neutro, edição atômica, ocupação/minCapacity, publicação repetida, cancelado e alheio, mas os casos recebem `ECONNREFUSED 127.0.0.1:4000` porque o runtime/PostgreSQL não está disponível | R01/R02/R03/R04; API-DETAIL-01/02/03, API-UPDATE-01/02/03/04/05 e API-PUBLISH-01/02/03/04 | corretivo pós-PR Standards 0 / Spec 0 | PATCH aceita somente campos controlados e exige ao menos um; mutações autenticam antes de `Origin`; GET/PATCH/POST de participante com ID inválido retorna 403; organizador com ID inválido recebe 404 sem consultar persistência |
+| 13 | Catálogo público persistido | concluído | `0476a4b` — `feat(F03): expor catalogo publico de eventos` | red por caso de uso/rota ausentes; 12/12 focados e 224 testes backend executáveis verdes; lint, typecheck, dependências, estrutura, ciclos, exports, build e `git diff --check` verdes; integração PostgreSQL/Fastify materializada, bloqueada pelo banco local indisponível; 104 linhas produtivas adicionadas | R02; API-CATALOG-01 | Standards 0 / Spec 0 | query filtra `published` no banco, ordena por início e projeta somente ID, nome, início, local, preço e disponibilidade |
+| 14 | BFF de eventos | concluído | `d551d48` — `feat(F03): tipar cliente BFF de eventos`; corretivo `c012d84` — `fix(F03): preservar boundary de mutacao do BFF` | red por clientes/rota PATCH ausentes e cookie não filtrado; 17/17 focados e 27/27 web verdes; lint, typecheck, build e `git diff --check` verdes; `npm run up` bloqueado objetivamente por Docker indisponível no host | E2E-MANAGE-01/02/03; transporte de API-CREATE/UPDATE/PUBLISH | corretivo Standards 0 / Spec 0 | cliente browser nunca lê cookie; adapter server-side envia somente `catraca_session`; publicação não declara JSON sem body; erros preservam `fields` e `minCapacity` em um parser único |
+| 15 | Formulário de criação | concluído | `cf0d98a` — `feat(F03): criar evento pelo formulario web`; `b32c66a` — `fix(F03): abrir evento criado na gestao real` (pai `cf0d98a`); `c2fe7e3` — `fix(F03): conter estado e resposta da publicacao` (pai `b32c66a`); `5f2c453` — `test(F03): cobrir publicacao da gestao no browser` (pai `c2fe7e3`); `4df81be` — `test(F03): endurecer jornada de gestao E2E` (pai `5f2c453`); `a27bffb` — `fix(F03): verificar sigilo da jornada de gestao` (pai `4df81be`); `f2c8546` — `test(F03): limpar sessao da jornada E2E` (pai `a27bffb`); `e02559a` — `test(F03): limpar sessao mesmo em falha de login` (pai `f2c8546`) | red pelo boundary de formulário ausente; 34/34 web, 246/246 backend, integração 10/10 e E2E geral 17/17 verdes; a única jornada F03 passou em runtime integrado; lint, typecheck, build e `git diff --check` verdes | R01/R02/R04; cobertura comportamentalmente equivalente de UI-CREATE-01, UI-PUBLISH-01 e E2E-MANAGE-01 (não os givens/nome fixos canônicos) | Standards 0 / Spec 0 para `e02559a`; rastreio completo em `review-log-phase-4.md` | preços reais são convertidos por inteiros; recargas observam draft/publicado; HTML/storage não contêm token, hash ou URL interna; teardown deriva sessões do contexto mesmo em falhas de login |
+| 16 | Listagem e detalhe do organizador | concluído | `0ad276f` — `feat(F03): listar eventos reais do organizador`; `fbee3de` — `fix(F03): preservar mutacoes da seed`; `2f42194` — `fix(F03): renovar fixture vencido sem sobrescrever`; `f8b4394` — `fix(F03): isolar restauracao dos fixtures`; `f954a0e` — `test(F03): restaurar fixtures mesmo no setup`; `2e317aa` — `fix(F03): agregar falhas de limpeza` | red pelo page ainda ligado ao probe F02 e seed sem estados; 12/12 integração, 6/6 E2E F03/autorização, 11/11 Prisma do agregado, 246/246 backend, 34/34 web; lint, typecheck, build, arquitetura/exports e `git diff --check` verdes | R02/R04; UI-LIST-01/02; UI-DETAIL-01; E2E-ACCESS-01/02; prerequisites dos quatro eventos | Standards 0 / Spec 0 no corretivo final `2e317aa` | seed cria os quatro estados, preserva preço/status/ocupação/data futura e só renova `startsAt` vencido; cleanup agrega erro primário e falhas de restauração; `/organizer` usa EventQueries e detalhe alheio é neutro |
+| 17 | Edição e publicação na gestão | concluído | `c1a02cf` — `feat(F03): editar e publicar evento pela gestao`; `92439c1` — `fix(F03): preservar instante na edicao local`; `c8f81cc` — `fix(F03): manter instante original da edicao`; `018c980` — `docs(F03): fechar auditoria da edicao`; `6fb6469` — `test(F03): provar atomicidade completa da edicao`; `c7eca5c` — `test(F03): comparar evento integral apos conflito` | red por helpers/formulário ausentes; 8/8 focados e jornada F03 real verde; integração 12/12, lint, typecheck, build e `git diff --check` verdes; `TZ=UTC` materializado no `.env.test` | R03; cobertura comportamentalmente equivalente de UI-EDIT-01/02, UI-PUBLISH-01 e E2E-MANAGE-03 (sem substituir os fixtures/givens canônicos) | Standards 0 / Spec 0 no corretivo final `c7eca5c` | formulário `?edit=1` reutiliza o ISO original; conflito mostra **A capacidade mínima é 3** e o registro Prisma completo permanece idêntico; capacidade/publicação sobrevivem à recarga |
 
+| PR14-1 | Correções da revisão do PR #14 | concluído | `9105d15` — `fix(F03): corrigir feedback de UX e teardown`; `107bbe1` — `fix(F03): desativar fallback nominal apos obter ID`; `3393f26` — `docs(F03): registrar correcoes da revisao do PR 14`; `49fc629` — `docs(F03): aguardar publicacao das correcoes do PR 14` | red no E2E ao reter a navegação; jornada focada 1/1 verde, lint/typecheck e `git diff --check` verdes; `npm run gates` verde em 12/12 integração e 17/17 E2E | cobertura comportamentalmente equivalente de UI-CREATE-01, UI-EDIT-01/02 e E2E-MANAGE-01/03, sem substituir fixtures/givens canônicos; comentários `discussion_r4818869749`, `discussion_r4818869767` e `discussion_r4818869786` | cadeia funcional Standards 0 / Spec 0; branch publicada no HEAD `49fc629`; os três threads remotos foram resolvidos | detalhe informa `UTC` explicitamente; POST/PATCH mantêm `pending` após sucesso até navegar; teardown remove pelo UUID e desativa o fallback nominal assim que o ID existe |
 | R12-1 | Correção de revisão concorrente | concluído | `87efc08` — `fix(F03): serializar edicoes parciais`; corretivo `328515b` — `fix(F03): exigir transacao para lock` | red por ausência de `findByIdForUpdate` e por fallback fora de transação; 28/28 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; teste concorrente Prisma materializado | SVC-UPDATE-01; SVC-CAPACITY-01/02; atomicidade de edição parcial | `87efc08`: Standards 1 judgment / Spec 0; `328515b`: Standards 0 / Spec 0 | carga de edição usa `FOR UPDATE` filtrado por evento e proprietário, falha explicitamente fora da Unit of Work; o teste de listagem usa datas distintas em vez de depender da ordem UUID |
 | R13-1 | Correções da revisão do PR 13 | concluído | `9bbc4bf` e corretivo `805d4df` | 70/70 focados verdes; lint, typecheck, arquitetura, build, scan de segredos e `git diff --check` verdes | threads `PRRT_kwDOWDNCes7AWLUN`, `PRRT_kwDOWDNCes7AWLUi`, `PRRT_kwDOWDNCes7AWLU0`; SVC-TERMS-03 e API-CREATE/UPDATE/PUBLISH | correção cumulativa Standards 0 / Spec 0 | UUID aceito em maiúsculas é normalizado antes dos locks e queries; termos rejeitam ID inválido antes do Prisma; o mesmo caso de uso de preflight garante 401/403/404 antes do parse de body e é reutilizado pelos casos de uso reais |
+
+## Verificação da fase 4
+
+- Status: steps 13–17 concluídos e revisados; a fase está pronta para PR.
+- Branch: `feature/F03-gestao-e-publicacao-de-eventos-fase-04`, baseada em
+  `47c92e6` (`master`, PR #13 mergeado).
+- Entregas: catálogo público, BFF same-origin, formulário de criação, lista
+  real do organizador, detalhe neutro, edição atômica, publicação explícita e
+  seed reproduzível com os quatro estados de contrato.
+- Gates oficiais: `npm run gates` verde, com Prisma, lint, typecheck,
+  arquitetura/dependências/ciclos/exports, build, audit, scan de segredos,
+  preparation, delivery, artifacts, smoke/runtime, 12/12 integrações e 17/17
+  E2E. As suítes de workspace com PostgreSQL em execução passaram com
+  247/247 backend, 37/37 web e 16/16 testes raiz.
+- Runtime: o catálogo, criação, URL própria, publicação, listagem, URL alheia,
+  mínimo de capacidade, atomicidade integral e recarga persistida foram
+  exercitados contra Next.js/Fastify/PostgreSQL reais; o teardown encerrou
+  web, API, PostgreSQL, rede e portas.
+- Prerequisites: `organizer-a`, `organizer-b`, `participant` e os handles
+  `draft-owned-by-a`, `published-owned-by-a`, `published-owned-by-b` e
+  `cancelled-owned-by-a` são materializados por seed idempotente; a seed só
+  renova `startsAt` vencido e preserva mutações.
+- Revisões: todas as correções Standards/Spec estão encerradas no
+  `review-log-phase-4.md`; o último diff funcional/corretivo recebeu 0/0. O
+  registro não substitui o evaluator final da feature completa.
+- Rollback: reverter os commits desta branch remove catálogo/BFF/UI/seed
+  fixtures e restaura o probe visual de F02; não há migration nova na fase 4.
 
 ## Verificação da fase 3
 

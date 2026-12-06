@@ -21,6 +21,7 @@ import { ListOwnerEventsHandler } from './infra/http/event/list-owner-events.han
 import { GetOwnerEventHandler } from './infra/http/event/get-owner-event.handler.js';
 import { UpdateEventHandler } from './infra/http/event/update-event.handler.js';
 import { PublishEventHandler } from './infra/http/event/publish-event.handler.js';
+import { ListPublicEventsHandler } from './infra/http/event/list-public-events.handler.js';
 import {
   F02AuthorizationProbeHandler,
 } from './infra/http/authorization/f02-authorization-probe.handler.js';
@@ -51,6 +52,7 @@ import { ListOwnerEventsUseCase } from './usecase/event/list-owner-events.usecas
 import { GetOwnerEventUseCase } from './usecase/event/get-owner-event.usecase.js';
 import { UpdateEventUseCase } from './usecase/event/update-event.usecase.js';
 import { PublishEventUseCase } from './usecase/event/publish-event.usecase.js';
+import { ListPublicEventsUseCase } from './usecase/event/list-public-events.usecase.js';
 import { AuthorizeEventMutationUseCase } from './usecase/event/authorize-event-mutation.usecase.js';
 import { EventPrismaRepository } from './infra/repository/event/event.prisma.repository.js';
 import { EventPrismaQueries } from './infra/queries/event/event.prisma-queries.js';
@@ -117,6 +119,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     getOwnerEventHandler: GetOwnerEventHandler;
     updateEventHandler: UpdateEventHandler;
     publishEventHandler: PublishEventHandler;
+    listPublicEventsHandler: ListPublicEventsHandler;
   };
   sessionAuthentication?: SessionAuthenticationMiddleware;
   sameOrigin?: SameOriginMiddleware;
@@ -221,6 +224,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     unitOfWork,
     authorizeEventMutation,
   );
+  const listPublicEvents = new ListPublicEventsUseCase(eventQueries);
   return {
     databaseHealth: new PrismaDatabaseHealthGateway(prisma),
     worker,
@@ -257,6 +261,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
         authorizeEventMutation,
       ),
       publishEventHandler: new PublishEventHandler(publishEvent),
+      listPublicEventsHandler: new ListPublicEventsHandler(listPublicEvents),
     },
     close: async () => {
       await worker.stop();
