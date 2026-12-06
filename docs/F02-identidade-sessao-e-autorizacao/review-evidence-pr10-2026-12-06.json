@@ -153,9 +153,12 @@
     "head_sha": "763419e7a28f251d2111162bd960f8f020da1933",
     "status": "completed",
     "conclusion": "success",
-    "duration": "2m36s",
+    "run_duration": "2m36s",
     "created_at": "2026-12-06T10:00:34Z",
-    "completed_at": "2026-12-06T10:03:10Z",
-    "url": "https://github.com/rfaguiar/mba-ia-desafio-catraca/actions/runs/47636100305"
+    "updated_at": "2026-12-06T10:03:10Z",
+    "job_started_at": "2026-12-06T10:00:36Z",
+    "job_completed_at": "2026-12-06T10:03:09Z",
+    "run_url": "https://github.com/rfaguiar/mba-ia-desafio-catraca/actions/runs/47636100305",
+    "job_url": "https://github.com/rfaguiar/mba-ia-desafio-catraca/actions/runs/47636100305/job/146039530363"
   }
 }
