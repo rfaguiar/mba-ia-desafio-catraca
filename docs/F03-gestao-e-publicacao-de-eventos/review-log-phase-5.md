@@ -12,6 +12,7 @@ Cada linha fixa o diff `pai...commit` e registra os dois eixos independentes.
 | `2ca934b` | `5f67ce8` | filtros após reload | 1 documental | 0 | comportamento fechado; falta diário da cadeia |
 | `313e6d6` | `2ca934b` | diário da cadeia | 2 | 1 | aberto: gate reproduzível, log por commit e E2E-MANAGE-02 |
 | `d8a0ac2` | `313e6d6` | data passada no browser | 0 | 0 | E2E-MANAGE-02 fechado |
+| `8e83872` | `d8a0ac2` | auditoria dos achados finais | 2 | 0 | aberto: faltava registrar o próprio commit na trilha e o `updated_at` era futuro; corrigido na auditoria posterior |
 
 ## Fechamento
 
