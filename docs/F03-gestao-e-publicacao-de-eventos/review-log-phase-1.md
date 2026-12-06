@@ -17,7 +17,7 @@ adicionais e nova leitura.
 
 | Escopo | Resultado inicial | Disposição |
 |---|---|---|
-| `master...HEAD` | Standards 1 / Spec 2 | Valores acima de `INTEGER` agora são rejeitados; alteração prematura do mapper HTTP central foi revertida. Releitura pendente do commit corretivo. |
+| `master...HEAD` | Standards 1 / Spec 2 | Valores acima de `INTEGER` agora são rejeitados; alteração prematura do mapper HTTP central foi revertida por `41682bf`. A releitura fechou Standards 0 / Spec 0. |
 
 ## Encerramento
 
