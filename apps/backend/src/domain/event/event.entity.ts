@@ -56,7 +56,7 @@ export class Event {
     private _capacity: EventCapacity,
     private readonly _occupiedSeats: number,
     private _price: EventPrice,
-    private readonly _status: EventStatus,
+    private _status: EventStatus,
     private readonly _createdAt: Date,
     private _updatedAt: Date,
   ) {}
@@ -130,6 +130,11 @@ export class Event {
     this._capacity = capacity;
     this._price = price;
     this._updatedAt = new Date(input.now);
+  }
+
+  publish(now: Date): void {
+    this._status = this._status.publish();
+    this._updatedAt = new Date(now);
   }
 
   get id(): string {

@@ -3,9 +3,9 @@
 ## Estado atual
 
 - Status: implementando
-- Branch: `feature/F03-gestao-e-publicacao-de-eventos-fase-02`
+- Branch: `feature/F03-gestao-e-publicacao-de-eventos-fase-03`
 - Início: 2026-12-06T10:16:21Z
-- Escopo: fase 2 — implementação concluída para revisão; runtime bloqueado
+- Escopo: fase 3 — publicação explícita, termos de compra e boundaries HTTP
 - Baseline: `e4a978c` (`master`, PR #10 mergeado)
 - Dependências: F01 e F02 concluídas na baseline
 
@@ -21,6 +21,7 @@
 | 6 | Detalhe por URL própria | concluído | `c606bfe` — `feat(F03): ocultar detalhe de evento alheio` | red pelo caso de uso ausente; 7/7 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; integração Prisma criada, mas bloqueada pelo mesmo runtime indisponível | SVC-OWNERSHIP-01/02 e base de API-DETAIL-01/02/03 | Standards 0 / Spec 0 | ausência e evento alheio convergem na query `getOwned` e no único erro `not_found`, sem carregar antes o evento alheio |
 | 7 | Edição válida | concluído | `9ef6c9e` — `feat(F03): editar evento próprio atomicamente` | red por `Event.update` e caso de uso ausentes; 12/12 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes | SVC-UPDATE-01; API-UPDATE-03/04/05 (seams de serviço) | Standards 0 hard; Spec 0 acionável (capacidade vai ao step 8; snapshot de preço ao step 10) | a entidade reconstrói e valida todos os valores antes de mutar; visitante/participante são barrados antes da carga e alheio/inexistente convergem em `not_found` |
 | 8 | Limite de capacidade ocupada | concluído | `7ea6fdb` — `feat(F03): proteger capacidade ocupada em transação`; corretivo `96fb95b` — `fix(F03): releer capacidade após atualização` | red pelo uso ainda de `save` e por ocupação obsoleta na saída concorrente; 20/20 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; teste Prisma de snapshot obsoleto criado, mas sua execução depende de PostgreSQL/Docker | SVC-CAPACITY-01/02; API-UPDATE-01/02 (seams de serviço) | commit inicial e corretivo: Standards 0 / Spec 0 | `occupied_seats` é preservado pelo update condicional; redução concorrente falha com `minCapacity` atual; o DTO é serializado somente após releitura do estado persistido na mesma transação. A execução da corrida em PostgreSQL real permanece bloqueada pelo host |
+| 9 | Publicação explícita | concluído | `feat(F03): publicar evento próprio` (este commit) | red por método/caso de uso ausentes; 18/18 focados verdes; lint, typecheck, dependências, estrutura, ciclos, exports, build, scan de segredos e `git diff --check` verdes; suíte backend: 173 testes verdes e 20 integ. skipped, mas 4 suites Prisma bloqueadas por PostgreSQL indisponível em `127.0.0.1:5433` | R02; API-PUBLISH-01/02/03/04 no seam de serviço; transição `draft` → `published` | revisão pós-commit pendente | publicação exige organizador e usa `findByIdForUpdate` na Unit of Work; alheio/inexistente convergem em `not_found`; repetição/cancelado permanecem `event_not_operable` |
 
 | R12-1 | Correção de revisão concorrente | concluído | `87efc08` — `fix(F03): serializar edicoes parciais`; corretivo `328515b` — `fix(F03): exigir transacao para lock` | red por ausência de `findByIdForUpdate` e por fallback fora de transação; 28/28 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; teste concorrente Prisma materializado | SVC-UPDATE-01; SVC-CAPACITY-01/02; atomicidade de edição parcial | `87efc08`: Standards 1 judgment / Spec 0; `328515b`: Standards 0 / Spec 0 | carga de edição usa `FOR UPDATE` filtrado por evento e proprietário, falha explicitamente fora da Unit of Work; o teste de listagem usa datas distintas em vez de depender da ordem UUID |
 
