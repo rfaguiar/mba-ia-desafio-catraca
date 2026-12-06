@@ -19,7 +19,7 @@ revisão.
 | `65ed750` | `20abed1` | `20abed1...65ed750` | 0 | 2 medium | ID inválido chegava ao Prisma; visitante podia receber `invalid_origin` antes de 401 |
 | `2cb6afa` | `65ed750` | `65ed750...2cb6afa` | 1 medium | 0 | faltava regressão de ID malformado em PATCH/POST |
 | `9f1323b` | `2cb6afa` | `2cb6afa...9f1323b` | 0 | 0 | GET/PATCH/POST rejeitam ID inválido sem chamar casos de uso |
-| `173dbe7` | `9f1323b` | `9f1323b...173dbe7` | 0 | 0 | papel é validado antes do UUID; ID criado é registrado antes das asserções |
+| `173dbe7` | `f703302` | `f703302...173dbe7` | 0 | 0 | papel é validado antes do UUID; ID criado é registrado antes das asserções |
 
 ## Revisão cumulativa
 
