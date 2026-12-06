@@ -814,3 +814,6 @@
   `outdated` pelo novo diff e todos preservam a correção aplicada.
 - Evidência de revisão pós-commit fixada em `review-log-phase-5.md`
   com parent, HEAD, comando do diff e contextos Standards/Spec.
+- Saídas efetivas das revisões, URLs/IDs dos threads, resolvedor e
+  check remoto persistidos em
+  `review-evidence-pr10-2026-12-06.json`.

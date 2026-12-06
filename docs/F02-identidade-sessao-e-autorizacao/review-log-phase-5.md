@@ -108,3 +108,9 @@ Estado remoto confirmado em `2026-12-06T09:57:52Z`:
   substituir a disposição auditável `addressed`;
 - gate remoto da branch iniciado no Actions run
   `47635828714/job/146038655890`.
+
+O commit auditável `763419e7a28f251d2111162bd960f8f020da1933` foi
+publicado e passou o Actions run `47636100305` em 2m36s. As saídas dos
+quatro contextos funcionais, dos contextos de auditoria documental,
+as quatro threads e o metadado remoto foram preservados em
+`review-evidence-pr10-2026-12-06.json`.
