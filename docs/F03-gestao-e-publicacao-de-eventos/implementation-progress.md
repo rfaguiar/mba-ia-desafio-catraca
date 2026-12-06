@@ -36,7 +36,9 @@
 - Documentação de fechamento revisada separadamente: `7dd944e` teve Standards
   0 / Spec 0; sua correção `6ba6e99` também fechou Standards 0 / Spec 0 após
   alinhar o branch e distinguir implementação pronta para revisão de runtime
-  ainda bloqueado.
+  ainda bloqueado. O rastreamento completo por hash, pai e diff está em
+  `review-log-phase-2.md`, incluindo os boundaries documentais `9e49c31` e o
+  corretivo `96fb95b`.
 - Gates estáticos: lint raiz, typecheck dos workspaces, arquitetura completa
   (dependências, estrutura, ciclos e exports), build backend/web, scan de
   segredos e `git diff --check` verdes. O build web foi repetido isoladamente
