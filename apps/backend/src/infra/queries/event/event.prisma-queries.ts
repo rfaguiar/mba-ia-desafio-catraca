@@ -15,12 +15,30 @@ export class EventPrismaQueries implements EventQueries {
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
     });
 
-    return rows.map((row) => ({
-      ...row,
-      startsAt: new Date(row.startsAt),
-      createdAt: new Date(row.createdAt),
-      updatedAt: new Date(row.updatedAt),
-      status: EventStatus.create(row.status).value,
-    }));
+    return rows.map(toReadModel);
   }
+
+  async getOwned(
+    eventId: string,
+    ownerId: string,
+  ): Promise<OwnedEventReadModel | null> {
+    const row = await activePrismaClient(this.prisma).event.findUnique({
+      where: { id: eventId, ownerId },
+    });
+    return row ? toReadModel(row) : null;
+  }
+}
+
+type EventRow = Awaited<
+  ReturnType<PrismaClient['event']['findFirstOrThrow']>
+>;
+
+function toReadModel(row: EventRow): OwnedEventReadModel {
+  return {
+    ...row,
+    startsAt: new Date(row.startsAt),
+    createdAt: new Date(row.createdAt),
+    updatedAt: new Date(row.updatedAt),
+    status: EventStatus.create(row.status).value,
+  };
 }

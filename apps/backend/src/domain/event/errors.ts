@@ -1,6 +1,7 @@
 import {
   ConflictError,
   DomainError,
+  NotFoundError,
 } from '../_shared/errors.js';
 
 export class InvalidEventNameError extends DomainError {
@@ -72,5 +73,14 @@ export class EventNotOperableError extends ConflictError {
 
   constructor() {
     super('Event is not in an operable state');
+  }
+}
+
+export class EventNotFoundError extends NotFoundError {
+  readonly code = 'not_found';
+  readonly status = 404;
+
+  constructor() {
+    super('Event not found');
   }
 }

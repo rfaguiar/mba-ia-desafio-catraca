@@ -16,4 +16,8 @@ export type OwnedEventReadModel = {
 
 export interface EventQueries {
   listOwned(ownerId: string): Promise<OwnedEventReadModel[]>;
+  getOwned(
+    eventId: string,
+    ownerId: string,
+  ): Promise<OwnedEventReadModel | null>;
 }

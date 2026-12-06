@@ -144,6 +144,32 @@ describe('EventPrismaRepository', () => {
     ))).toBe(true);
   });
 
+  test('gets an event only when both id and owner match', async () => {
+    const owned = createEvent();
+    const foreign = Event.create({
+      ownerId: otherOwnerId,
+      name: 'Evento de B',
+      startsAt: new Date('2026-12-21T21:00:00.000Z'),
+      location: 'Local de B',
+      capacity: 20,
+      priceCents: 20000,
+      now: new Date('2026-12-06T12:00:00.000Z'),
+    });
+    await repository.save(owned);
+    await repository.save(foreign);
+
+    await expect(queries.getOwned(owned.id, ownerId)).resolves.toMatchObject({
+      id: owned.id,
+      ownerId,
+    });
+    await expect(
+      queries.getOwned(foreign.id, ownerId),
+    ).resolves.toBeNull();
+    await expect(
+      queries.getOwned('00000000-0000-4000-8000-000000000099', ownerId),
+    ).resolves.toBeNull();
+  });
+
   test('enforces event values and ownership at the database boundary', async () => {
     await expect(
       prisma.$executeRawUnsafe(`

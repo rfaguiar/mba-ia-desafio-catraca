@@ -77,5 +77,6 @@ function createQueries(
 ): EventQueries {
   return {
     listOwned: vi.fn(async () => events),
+    getOwned: vi.fn(async () => null),
   };
 }
