@@ -69,3 +69,15 @@ hashes persistidos, replay de cada token revogado, logs e proteção web.
   `a3102b7b26c370bce9105b4f6003d1f65f97c723`, tool
   `GitHub Copilot evaluator` e modelo `GitHub Copilot`; 40 PASS e
   8/8 ACs. Todos os relatórios anteriores foram preservados.
+
+## Correções da revisão do PR #10
+
+| Thread | Correção |
+|---|---|
+| `r4814060222` | ausência de recurso B verificada no HTML, inclusive href/serialização |
+| `r4814060243` | todas as origens coletadas validadas novamente ao fim da jornada |
+| `r4814060250` | sessão BFF exige 200 e perfil público exato |
+| `r4814060268` | teardown percorre todos os cookies, desconecta Prisma no finally e agrega erros |
+
+Evidência: focused Playwright 6/6, integração 5/5 e `npm run gates`
+exit 0, com Playwright 16/16.

@@ -39,17 +39,40 @@ const seedAccounts = [
 
 describe('F01 foundation to F02 identity integration', () => {
   afterAll(async () => {
-    for (const cookie of issuedCookies) {
-      const response = await fetch(`${backendBaseUrl}/api/auth/logout`, {
-        method: 'POST',
-        headers: {
-          cookie,
-          origin: webBaseUrl,
-        },
-      });
-      expect(response.status).toBe(204);
+    const cleanupErrors: unknown[] = [];
+
+    try {
+      for (const cookie of issuedCookies) {
+        try {
+          const response = await fetch(`${backendBaseUrl}/api/auth/logout`, {
+            method: 'POST',
+            headers: {
+              cookie,
+              origin: webBaseUrl,
+            },
+          });
+          if (response.status !== 204) {
+            cleanupErrors.push(
+              new Error(
+                `Logout cleanup returned ${response.status} for ${cookie.split('=', 1)[0]}`,
+              ),
+            );
+          }
+        } catch (error) {
+          cleanupErrors.push(error);
+        }
+      }
+    } finally {
+      try {
+        await prisma.$disconnect();
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
     }
-    await prisma.$disconnect();
+
+    if (cleanupErrors.length > 0) {
+      throw new AggregateError(cleanupErrors, 'F02 integration cleanup failed');
+    }
   });
 
   test('migrates, seeds and authenticates every documented account', async () => {

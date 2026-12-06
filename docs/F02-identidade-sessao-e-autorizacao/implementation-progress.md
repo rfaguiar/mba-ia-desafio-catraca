@@ -783,3 +783,20 @@
 - Correção final de step 23: Standards 1 / Spec 1 na reexecução com
   proveniência incompleta. Uma terceira execução isolada adotou a
   convenção auditável usada em F01, registrando `GitHub Copilot`.
+
+## Correções da revisão do PR #10
+
+- Threads: `r4814060222`, `r4814060243`, `r4814060250` e
+  `r4814060268`.
+- `r4814060222`: a listagem usa o HTML completo, cobrindo IDs de links
+  e payloads serializados, além de nome e proprietário alheios.
+- `r4814060243`: a jornada revalida o conjunto completo de origens
+  depois dos logins e logouts, rejeitando qualquer chamada cross-origin.
+- `r4814060250`: a consulta da sessão exige `200` e o perfil exato
+  antes de aceitar o corpo como evidência ativa.
+- `r4814060268`: o teardown tenta todos os logouts, sempre desconecta o
+  Prisma e só então propaga um `AggregateError` com as falhas.
+- Gates: focused E2E 6/6, integração 5/5 e `npm run gates` verdes;
+  lint, typecheck, arquitetura, builds, audit, secrets, artefatos e
+  Playwright 16/16 verdes.
+- Revisão pós-correção: aguardando contexto isolado Standards/Spec.

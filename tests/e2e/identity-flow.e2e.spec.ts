@@ -102,16 +102,18 @@ test.describe('F02 identity and foundation flow', () => {
         value: sessionStorage.getItem(sessionStorage.key(index) ?? ''),
       })),
     }));
-    const registrationSessionBody = await readSessionResponse(page);
+    const registrationSessionBody = await readSessionResponse(page, {
+      name,
+      email,
+      role: 'participant',
+    });
     const publicState = JSON.stringify({
       html: await page.content(),
       responses: [registrationSessionBody, ...applicationResponses],
       storage,
     });
     expect(publicState).not.toContain(process.env['BACKEND_BASE_URL'] ?? '');
-    expect(new Set(applicationRequests)).toEqual(
-      new Set([new URL(webBaseUrl).origin]),
-    );
+    expectOnlyWebOrigin(applicationRequests);
 
     const persistedUser = await prisma.user.findUnique({
       where: { email },
@@ -188,7 +190,11 @@ test.describe('F02 identity and foundation flow', () => {
         path: '/',
       }),
     );
-    const loginSessionBody = await readSessionResponse(page);
+    const loginSessionBody = await readSessionResponse(page, {
+      name,
+      email,
+      role: 'participant',
+    });
     const loginPublicState = JSON.stringify({
       html: await page.content(),
       responses: [loginSessionBody, ...applicationResponses],
@@ -234,6 +240,7 @@ test.describe('F02 identity and foundation flow', () => {
     await page.goto('/organizer');
     await expect(page).toHaveURL(/\/login\?next=%2Forganizer$/u);
     await expectSeedAccountsToRemainImmutable();
+    expectOnlyWebOrigin(applicationRequests);
 
     const { stdout, stderr } = await exec(
       'docker',
@@ -253,13 +260,38 @@ test.describe('F02 identity and foundation flow', () => {
   });
 });
 
-function readSessionResponse(page: Page): Promise<string> {
-  return page.evaluate(async () => {
+async function readSessionResponse(
+  page: Page,
+  expectedUser: {
+    name: string;
+    email: string;
+    role: 'organizer' | 'participant';
+  },
+): Promise<string> {
+  const result = await page.evaluate(async () => {
     const response = await fetch('/api/auth/session', {
       credentials: 'include',
     });
-    return response.text();
+    return {
+      status: response.status,
+      body: await response.text(),
+    };
   });
+
+  expect(result.status).toBe(200);
+  expect(JSON.parse(result.body)).toEqual({
+    user: {
+      id: expect.any(String),
+      ...expectedUser,
+    },
+  });
+  return result.body;
+}
+
+function expectOnlyWebOrigin(applicationRequests: string[]): void {
+  expect(new Set(applicationRequests)).toEqual(
+    new Set([new URL(webBaseUrl).origin]),
+  );
 }
 
 async function expectSessionRevoked(
