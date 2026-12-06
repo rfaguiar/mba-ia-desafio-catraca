@@ -16,20 +16,41 @@ const createdEventIds = new Set<string>();
 
 describe('event creation and owner list API', () => {
   afterAll(async () => {
+    const cleanupErrors: unknown[] = [];
     try {
       if (createdEventIds.size > 0) {
-        await prisma.event.deleteMany({
-          where: { id: { in: [...createdEventIds] } },
-        });
+        try {
+          await prisma.event.deleteMany({
+            where: { id: { in: [...createdEventIds] } },
+          });
+        } catch (error) {
+          cleanupErrors.push(error);
+        }
       }
       for (const cookie of issuedCookies) {
-        await fetch(`${backendBaseUrl}/api/auth/logout`, {
-          method: 'POST',
-          headers: { cookie, origin: webBaseUrl },
-        });
+        try {
+          const response = await fetch(`${backendBaseUrl}/api/auth/logout`, {
+            method: 'POST',
+            headers: { cookie, origin: webBaseUrl },
+          });
+          if (response.status !== 204) {
+            cleanupErrors.push(
+              new Error(`Logout cleanup returned ${response.status}`),
+            );
+          }
+        } catch (error) {
+          cleanupErrors.push(error);
+        }
       }
     } finally {
-      await prisma.$disconnect();
+      try {
+        await prisma.$disconnect();
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
+    }
+    if (cleanupErrors.length > 0) {
+      throw new AggregateError(cleanupErrors, 'Event API cleanup failed');
     }
   });
 
@@ -65,6 +86,75 @@ describe('event creation and owner list API', () => {
     });
   });
 
+  test('rejects every invalid creation invariant without persistence', async () => {
+    const organizer = await login('organizer-a@catraca.local');
+    const future = new Date(Date.now() + 86_400_000).toISOString();
+    const invalidCases = [
+      {
+        location: 'Invalido sem nome',
+        payload: {
+          startsAt: future,
+          location: 'Invalido sem nome',
+          capacity: 10,
+          priceCents: 10000,
+        },
+        error: 'invalid_request',
+      },
+      {
+        location: 'Invalido no passado',
+        payload: {
+          ...validPayload(),
+          name: 'Evento no passado',
+          startsAt: new Date(Date.now() - 86_400_000).toISOString(),
+          location: 'Invalido no passado',
+        },
+        error: 'event_start_not_in_future',
+      },
+      {
+        location: 'Invalido capacidade',
+        payload: {
+          ...validPayload(),
+          name: 'Evento capacidade',
+          startsAt: future,
+          location: 'Invalido capacidade',
+          capacity: 0,
+        },
+        error: 'invalid_request',
+      },
+      {
+        location: 'Invalido preco',
+        payload: {
+          ...validPayload(),
+          name: 'Evento preco',
+          startsAt: future,
+          location: 'Invalido preco',
+          priceCents: 0,
+        },
+        error: 'invalid_request',
+      },
+    ];
+
+    for (const invalid of invalidCases) {
+      const response = await fetch(`${backendBaseUrl}/api/organizer/events`, {
+        method: 'POST',
+        headers: {
+          cookie: organizer,
+          'content-type': 'application/json',
+          origin: webBaseUrl,
+        },
+        body: JSON.stringify(invalid.payload),
+      });
+
+      expect(response.status).toBe(422);
+      expect(await response.json()).toMatchObject({ error: invalid.error });
+    }
+    await expect(prisma.event.count({
+      where: {
+        location: { in: invalidCases.map(({ location }) => location) },
+      },
+    })).resolves.toBe(0);
+  });
+
   test('enforces visitor, participant and origin boundaries', async () => {
     const participant = await login('participant@catraca.local');
     const visitor = await fetch(`${backendBaseUrl}/api/organizer/events`);
@@ -72,6 +162,7 @@ describe('event creation and owner list API', () => {
       headers: { cookie: participant },
     });
     const organizer = await login('organizer-a@catraca.local');
+    const blockedLocation = 'Bloqueado por origem';
     const invalidOrigin = await fetch(`${backendBaseUrl}/api/organizer/events`, {
       method: 'POST',
       headers: {
@@ -79,8 +170,15 @@ describe('event creation and owner list API', () => {
         'content-type': 'application/json',
         origin: 'https://evil.example',
       },
-      body: JSON.stringify(validPayload()),
+      body: JSON.stringify({
+        ...validPayload(),
+        location: blockedLocation,
+      }),
     });
+    if (invalidOrigin.status === 201) {
+      const leaked = await invalidOrigin.clone().json() as { id: string };
+      createdEventIds.add(leaked.id);
+    }
 
     expect(visitor.status).toBe(401);
     expect(await visitor.json()).toEqual({ error: 'unauthenticated' });
@@ -88,6 +186,9 @@ describe('event creation and owner list API', () => {
     expect(await forbidden.json()).toEqual({ error: 'forbidden' });
     expect(invalidOrigin.status).toBe(403);
     expect(await invalidOrigin.json()).toEqual({ error: 'invalid_origin' });
+    await expect(prisma.event.count({
+      where: { location: blockedLocation },
+    })).resolves.toBe(0);
   });
 });
 
@@ -125,6 +226,18 @@ async function createEvent(
   });
   expect(response.status).toBe(201);
   const output = await response.json() as { id: string };
+  expect(output).toMatchObject({
+    id: expect.any(String),
+    name: input.name,
+    startsAt: input.startsAt,
+    location: 'Local integrado',
+    capacity: 10,
+    occupiedSeats: 0,
+    availableSeats: 10,
+    priceCents: 10000,
+    status: 'draft',
+    managementUrl: `/organizer/events/${output.id}`,
+  });
   createdEventIds.add(output.id);
   return output;
 }
