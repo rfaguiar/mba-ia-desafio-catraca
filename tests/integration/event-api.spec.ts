@@ -128,38 +128,72 @@ describe('event creation and owner list API', () => {
   });
 
   test('preserves fixture mutations across seed reruns', async () => {
-    const fixtureId = '00000000-0000-4000-8000-000000000101';
-    const original = await prisma.event.findUniqueOrThrow({
-      where: { id: fixtureId },
+    const fixtureIds = [
+      '00000000-0000-4000-8000-000000000101',
+      '00000000-0000-4000-8000-000000000102',
+      '00000000-0000-4000-8000-000000000103',
+      '00000000-0000-4000-8000-000000000104',
+    ];
+    const originals = await prisma.event.findMany({
+      where: { id: { in: fixtureIds } },
     });
+    const expiredId = fixtureIds[0]!;
+    const futureId = fixtureIds[1]!;
+    const customFuture = new Date(Date.now() + 20 * 86_400_000);
     await prisma.event.update({
-      where: { id: fixtureId },
+      where: { id: expiredId },
       data: {
         priceCents: 12000,
+        occupiedSeats: 2,
+        status: 'published',
         startsAt: new Date(Date.now() - 86_400_000),
+      },
+    });
+    await prisma.event.update({
+      where: { id: futureId },
+      data: {
+        priceCents: 13000,
+        occupiedSeats: 4,
+        status: 'draft',
+        startsAt: customFuture,
       },
     });
 
     try {
       await runSeed();
-      await expect(prisma.event.findUnique({
-        where: { id: fixtureId },
-      })).resolves.toMatchObject({
-        priceCents: 12000,
-        startsAt: expect.any(Date),
-      });
       const refreshed = await prisma.event.findUniqueOrThrow({
-        where: { id: fixtureId },
+        where: { id: expiredId },
+      });
+      expect(refreshed).toMatchObject({
+        priceCents: 12000,
+        occupiedSeats: 2,
+        status: 'published',
       });
       expect(refreshed.startsAt.getTime()).toBeGreaterThan(Date.now());
-    } finally {
-      await prisma.event.update({
-        where: { id: fixtureId },
-        data: {
-          priceCents: original.priceCents,
-          startsAt: original.startsAt,
-        },
+      await expect(prisma.event.findUnique({
+        where: { id: futureId },
+      })).resolves.toMatchObject({
+        priceCents: 13000,
+        occupiedSeats: 4,
+        status: 'draft',
+        startsAt: customFuture,
       });
+    } finally {
+      for (const original of originals) {
+        await prisma.event.update({
+          where: { id: original.id },
+          data: {
+            ownerId: original.ownerId,
+            name: original.name,
+            startsAt: original.startsAt,
+            location: original.location,
+            capacity: original.capacity,
+            occupiedSeats: original.occupiedSeats,
+            priceCents: original.priceCents,
+            status: original.status,
+          },
+        });
+      }
     }
   });
 
