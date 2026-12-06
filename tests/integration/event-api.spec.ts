@@ -140,6 +140,7 @@ describe('event creation and owner list API', () => {
     const expiredId = fixtureIds[0]!;
     const futureId = fixtureIds[1]!;
     const customFuture = new Date(Date.now() + 20 * 86_400_000);
+    let runFailed = false;
     let runError: unknown;
     try {
       await prisma.event.update({
@@ -179,6 +180,7 @@ describe('event creation and owner list API', () => {
         startsAt: customFuture,
       });
     } catch (error) {
+      runFailed = true;
       runError = error;
     }
 
@@ -203,12 +205,15 @@ describe('event creation and owner list API', () => {
       }
     }
     if (cleanupErrors.length > 0) {
+      const failures = runFailed
+        ? [runError, ...cleanupErrors]
+        : cleanupErrors;
       throw new AggregateError(
-        cleanupErrors,
+        failures,
         'Seed fixture cleanup failed',
       );
     }
-    if (runError) throw runError;
+    if (runFailed) throw runError;
   });
 
   test('rejects every invalid creation invariant without persistence', async () => {
