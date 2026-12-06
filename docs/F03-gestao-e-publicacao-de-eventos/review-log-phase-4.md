@@ -34,6 +34,8 @@ correção e nova revisão.
 | `018c980` | `c8f81cc` | auditoria do step 17 | 1 | 1 | scope parou em step 15 e cobertura canônica foi superestimada |
 | `6fb6469` | `018c980` | evidência de atomicidade | 1 | 0 | comparação cobria campos de negócio, mas não a linha completa |
 | `c7eca5c` | `6fb6469` | correção final do step 17 | 0 | 0 | registro Prisma completo comparado antes/depois do conflito |
+| `9105d15` | `0297be7` | correções da revisão do PR #14 | 0 | 1 | UTC/pending corrigidos; fallback por nome ainda executava após capturar UUID |
+| `107bbe1` | `9105d15` | fallback somente sem ID | 1 documental | 0 | cleanup corrigido; hash ainda precisava ser registrado no diário |
 
 ## Evidência da correção final
 
