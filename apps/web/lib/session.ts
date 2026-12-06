@@ -27,10 +27,8 @@ export async function getSession(): Promise<SessionPrincipal | null> {
 
 export async function getSessionCookieHeader(): Promise<string> {
   const cookieStore = await cookies();
-  return cookieStore
-    .getAll()
-    .map(({ name, value }) => `${name}=${value}`)
-    .join('; ');
+  const session = cookieStore.get('catraca_session');
+  return session ? `${session.name}=${session.value}` : '';
 }
 
 function readPrincipal(body: unknown): SessionPrincipal | null {
