@@ -58,6 +58,7 @@ test.describe('F03 public event catalog', () => {
     const eventName = `Vitrine E2E ${Date.now()}`;
     let eventId: string | undefined;
     let sessionToken: string | undefined;
+    let testError: unknown;
 
     try {
       await login(page, 'organizer-a@catraca.local');
@@ -80,6 +81,7 @@ test.describe('F03 public event catalog', () => {
 
       await page.getByRole('button', { name: 'Publicar' }).click();
       await expect(page.getByText('Publicado')).toBeVisible();
+      await context.clearCookies();
       await page.goto('/');
 
       const catalog = page.getByRole('region', { name: 'Catálogo público' });
@@ -94,17 +96,40 @@ test.describe('F03 public event catalog', () => {
       await expect(
         page.getByRole('heading', { name: eventName }),
       ).toBeVisible();
-    } finally {
-      await prisma.event.deleteMany({
-        where: eventId ? { id: eventId } : { name: eventName },
-      });
-      if (sessionToken) {
-        const tokenHash = createHash('sha256')
-          .update(sessionToken, 'utf8')
-          .digest('hex');
-        await prisma.session.deleteMany({ where: { tokenHash } });
-      }
+    } catch (error) {
+      testError = error;
     }
+
+    const currentToken = (await context.cookies()).find(
+      (cookie) => cookie.name === 'catraca_session',
+    )?.value;
+    const tokens = [sessionToken, currentToken].filter(
+      (token): token is string => Boolean(token),
+    );
+    const cleanupResults = await Promise.allSettled([
+      prisma.event.deleteMany({
+        where: eventId ? { id: eventId } : { name: eventName },
+      }),
+      tokens.length > 0
+        ? prisma.session.deleteMany({
+            where: {
+              tokenHash: {
+                in: [...new Set(tokens)].map(hashSessionToken),
+              },
+            },
+          })
+        : Promise.resolve(),
+    ]);
+    const cleanupErrors = cleanupResults.flatMap((result) =>
+      result.status === 'rejected' ? [result.reason] : [],
+    );
+    if (cleanupErrors.length > 0) {
+      throw new AggregateError(
+        testError ? [testError, ...cleanupErrors] : cleanupErrors,
+        'F03 catalog journey cleanup failed',
+      );
+    }
+    if (testError) throw testError;
   });
 });
 
@@ -120,4 +145,8 @@ async function login(page: Page, email: string): Promise<void> {
 
 function futureLocalDate(): string {
   return new Date(Date.now() + 86_400_000).toISOString().slice(0, 16);
+}
+
+function hashSessionToken(token: string): string {
+  return createHash('sha256').update(token, 'utf8').digest('hex');
 }
