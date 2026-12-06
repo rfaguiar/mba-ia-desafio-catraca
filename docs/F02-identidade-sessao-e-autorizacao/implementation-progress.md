@@ -793,7 +793,8 @@
 - `r4814060243`: a jornada revalida o conjunto completo de origens
   depois dos logins e logouts, rejeitando qualquer chamada cross-origin.
 - `r4814060250`: a consulta da sessão exige `200` e o perfil exato
-  antes de aceitar o corpo como evidência ativa.
+  antes de aceitar o corpo como evidência ativa; o `id` também deve
+  coincidir com o UUID da conta persistida.
 - `r4814060268`: o teardown tenta todos os logouts, sempre desconecta o
   Prisma e só então propaga um `AggregateError` com as falhas.
 - Gates: focused E2E 6/6, integração 5/5 e `npm run gates` verdes;

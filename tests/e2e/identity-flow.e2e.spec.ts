@@ -102,23 +102,13 @@ test.describe('F02 identity and foundation flow', () => {
         value: sessionStorage.getItem(sessionStorage.key(index) ?? ''),
       })),
     }));
-    const registrationSessionBody = await readSessionResponse(page, {
-      name,
-      email,
-      role: 'participant',
-    });
-    const publicState = JSON.stringify({
-      html: await page.content(),
-      responses: [registrationSessionBody, ...applicationResponses],
-      storage,
-    });
-    expect(publicState).not.toContain(process.env['BACKEND_BASE_URL'] ?? '');
-    expectOnlyWebOrigin(applicationRequests);
-
     const persistedUser = await prisma.user.findUnique({
       where: { email },
       include: { sessions: true },
     });
+    if (!persistedUser) {
+      throw new Error('Registered participant was not persisted');
+    }
     expect(persistedUser).toEqual(
       expect.objectContaining({
         name,
@@ -134,6 +124,20 @@ test.describe('F02 identity and foundation flow', () => {
     expect(persistedUser?.sessions[0]?.revokedAt).toBeNull();
     expect(persistedUser?.sessions[0]?.tokenHash).toMatch(/^[a-f0-9]{64}$/u);
     expect(persistedUser?.sessions[0]?.tokenHash).not.toBe(sessionCookie?.value);
+
+    const registrationSessionBody = await readSessionResponse(page, {
+      id: persistedUser.id,
+      name,
+      email,
+      role: 'participant',
+    });
+    const publicState = JSON.stringify({
+      html: await page.content(),
+      responses: [registrationSessionBody, ...applicationResponses],
+      storage,
+    });
+    expect(publicState).not.toContain(process.env['BACKEND_BASE_URL'] ?? '');
+    expectOnlyWebOrigin(applicationRequests);
 
     sensitiveValues.push(
       sessionCookie?.value ?? '',
@@ -190,7 +194,19 @@ test.describe('F02 identity and foundation flow', () => {
         path: '/',
       }),
     );
+    const loggedInUser = await prisma.user.findUnique({
+      where: { email },
+      include: { sessions: { orderBy: { createdAt: 'desc' } } },
+    });
+    if (!loggedInUser) {
+      throw new Error('Authenticated participant was not persisted');
+    }
+    expect(loggedInUser?.sessions).toHaveLength(2);
+    expect(loggedInUser?.sessions[0]?.revokedAt).toBeNull();
+    expect(loggedInUser?.sessions[0]?.tokenHash).toMatch(/^[a-f0-9]{64}$/u);
+    expect(loggedInUser?.sessions[1]?.revokedAt).not.toBeNull();
     const loginSessionBody = await readSessionResponse(page, {
+      id: loggedInUser.id,
       name,
       email,
       role: 'participant',
@@ -203,14 +219,6 @@ test.describe('F02 identity and foundation flow', () => {
         session: JSON.stringify(sessionStorage),
       })),
     });
-    const loggedInUser = await prisma.user.findUnique({
-      where: { email },
-      include: { sessions: { orderBy: { createdAt: 'desc' } } },
-    });
-    expect(loggedInUser?.sessions).toHaveLength(2);
-    expect(loggedInUser?.sessions[0]?.revokedAt).toBeNull();
-    expect(loggedInUser?.sessions[0]?.tokenHash).toMatch(/^[a-f0-9]{64}$/u);
-    expect(loggedInUser?.sessions[1]?.revokedAt).not.toBeNull();
     sensitiveValues.push(
       loginCookie?.value ?? '',
       loggedInUser?.sessions[0]?.tokenHash ?? '',
@@ -263,6 +271,7 @@ test.describe('F02 identity and foundation flow', () => {
 async function readSessionResponse(
   page: Page,
   expectedUser: {
+    id: string;
     name: string;
     email: string;
     role: 'organizer' | 'participant';
@@ -280,10 +289,7 @@ async function readSessionResponse(
 
   expect(result.status).toBe(200);
   expect(JSON.parse(result.body)).toEqual({
-    user: {
-      id: expect.any(String),
-      ...expectedUser,
-    },
+    user: expectedUser,
   });
   return result.body;
 }

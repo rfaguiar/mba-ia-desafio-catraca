@@ -76,7 +76,7 @@ hashes persistidos, replay de cada token revogado, logs e proteção web.
 |---|---|
 | `r4814060222` | ausência de recurso B verificada no HTML, inclusive href/serialização |
 | `r4814060243` | todas as origens coletadas validadas novamente ao fim da jornada |
-| `r4814060250` | sessão BFF exige 200 e perfil público exato |
+| `r4814060250` | sessão BFF exige 200 e perfil público com ID persistido exato |
 | `r4814060268` | teardown percorre todos os cookies, desconecta Prisma no finally e agrega erros |
 
 Evidência: focused Playwright 6/6, integração 5/5 e `npm run gates`
