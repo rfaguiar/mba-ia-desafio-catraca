@@ -1,0 +1,199 @@
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../../../../generated/client/client.js';
+import { config } from '../../../config/env.js';
+import { Event } from '../../../domain/event/event.entity.js';
+import { EventPrismaRepository } from './event.prisma.repository.js';
+
+const databaseName = `f03_events_${randomUUID().replaceAll('-', '')}`;
+const ownerId = '123e4567-e89b-42d3-a456-426614174000';
+const databaseUrl = withDatabase(config.databaseUrl, databaseName);
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: databaseUrl }),
+});
+const adminPrisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: config.databaseUrl }),
+});
+const repository = new EventPrismaRepository(prisma);
+let databaseCreated = false;
+
+describe('EventPrismaRepository', () => {
+  beforeAll(async () => {
+    if (config.nodeEnv !== 'test') {
+      throw new Error('Repository integration tests require NODE_ENV=test');
+    }
+
+    await adminPrisma.$connect();
+    await adminPrisma.$executeRawUnsafe(
+      `CREATE DATABASE "${databaseName}"`,
+    );
+    databaseCreated = true;
+    await prisma.$connect();
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE "users" (
+        "id" UUID NOT NULL,
+        "email" VARCHAR(320) NOT NULL,
+        "name" VARCHAR(120) NOT NULL,
+        "password_hash" TEXT NOT NULL,
+        "role" VARCHAR(20) NOT NULL,
+        "created_at" TIMESTAMPTZ NOT NULL,
+        "updated_at" TIMESTAMPTZ NOT NULL,
+        CONSTRAINT "pk_users" PRIMARY KEY ("id"),
+        CONSTRAINT "uq_users_email" UNIQUE ("email")
+      )
+    `);
+    const migration = await readFile(
+      new URL(
+        '../../../../prisma/migrations/20261206120000_events/migration.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    await prisma.$executeRawUnsafe(migration);
+    await prisma.user.create({
+      data: {
+        id: ownerId,
+        email: 'organizer-a@catraca.local',
+        name: 'Organizador A',
+        passwordHash: '$argon2id$persisted',
+        role: 'organizer',
+      },
+    });
+  });
+
+  afterEach(async () => {
+    await prisma.event.deleteMany();
+  });
+
+  afterAll(async () => {
+    try {
+      await prisma.$disconnect();
+    } finally {
+      if (databaseCreated) {
+        await adminPrisma.$executeRawUnsafe(
+          `DROP DATABASE "${databaseName}" WITH (FORCE)`,
+        );
+      }
+      await adminPrisma.$disconnect();
+    }
+  });
+
+  test('round-trips a draft event through Prisma and PostgreSQL', async () => {
+    const event = createEvent();
+
+    await repository.save(event);
+
+    await expect(repository.findById(event.id)).resolves.toMatchObject({
+      id: event.id,
+      ownerId,
+      name: 'Evento persistido',
+      startsAt: new Date('2026-12-20T21:00:00.000Z'),
+      location: 'Rua das Artes, 100',
+      capacity: 80,
+      occupiedSeats: 0,
+      availableSeats: 80,
+      priceCents: 10000,
+      status: 'draft',
+    });
+  });
+
+  test('deletes a persisted event', async () => {
+    const event = createEvent();
+    await repository.save(event);
+
+    await repository.delete(event.id);
+
+    await expect(repository.findById(event.id)).resolves.toBeNull();
+  });
+
+  test('enforces event values and ownership at the database boundary', async () => {
+    await expect(
+      prisma.$executeRawUnsafe(`
+        INSERT INTO "events" (
+          "id", "owner_id", "name", "starts_at", "location",
+          "capacity", "occupied_seats", "price_cents", "status",
+          "created_at", "updated_at"
+        ) VALUES (
+          gen_random_uuid(), '${ownerId}', 'Evento',
+          '2026-12-20T21:00:00.000Z', 'Local', 2, 3, 100, 'draft',
+          CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )
+      `),
+    ).rejects.toThrow(/ck_events_occupied_range/u);
+
+    await expect(
+      prisma.$executeRawUnsafe(`
+        INSERT INTO "events" (
+          "id", "owner_id", "name", "starts_at", "location",
+          "capacity", "occupied_seats", "price_cents", "status",
+          "created_at", "updated_at"
+        ) VALUES (
+          gen_random_uuid(), '${ownerId}', 'Evento',
+          '2026-12-20T21:00:00.000Z', 'Local', 10, 0, 100, 'archived',
+          CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )
+      `),
+    ).rejects.toThrow(/ck_events_status/u);
+  });
+
+  test('creates the specified event constraints and indexes', async () => {
+    const constraints = await prisma.$queryRawUnsafe<{ conname: string }[]>(`
+      SELECT conname
+      FROM pg_constraint
+      WHERE conrelid = 'events'::regclass
+    `);
+    const indexes = await prisma.$queryRawUnsafe<{
+      indexname: string;
+      indexdef: string;
+    }[]>(`
+      SELECT indexname, indexdef
+      FROM pg_indexes
+      WHERE tablename = 'events'
+    `);
+
+    expect(constraints.map(({ conname }) => conname)).toEqual(
+      expect.arrayContaining([
+        'pk_events',
+        'fk_events_owner',
+        'ck_events_name_not_blank',
+        'ck_events_location_not_blank',
+        'ck_events_capacity_positive',
+        'ck_events_occupied_range',
+        'ck_events_price_positive',
+        'ck_events_status',
+      ]),
+    );
+    expect(indexes.map(({ indexname }) => indexname)).toEqual(
+      expect.arrayContaining([
+        'ix_events_owner_starts_at',
+        'ix_events_published_starts_at',
+        'ix_events_owner_id',
+      ]),
+    );
+    expect(
+      indexes.find(
+        ({ indexname }) => indexname === 'ix_events_published_starts_at',
+      )?.indexdef,
+    ).toContain("WHERE ((status)::text = 'published'::text)");
+  });
+});
+
+function createEvent(): Event {
+  return Event.create({
+    ownerId,
+    name: 'Evento persistido',
+    startsAt: new Date('2026-12-20T21:00:00.000Z'),
+    location: 'Rua das Artes, 100',
+    capacity: 80,
+    priceCents: 10000,
+    now: new Date('2026-12-06T12:00:00.000Z'),
+  });
+}
+
+function withDatabase(connectionString: string, database: string): string {
+  const url = new URL(connectionString);
+  url.pathname = `/${database}`;
+  return url.toString();
+}
