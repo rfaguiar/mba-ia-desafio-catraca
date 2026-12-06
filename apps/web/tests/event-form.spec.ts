@@ -69,4 +69,25 @@ describe('event creation form boundary', () => {
       priceCents: 10001,
     });
   });
+
+  test('preserves the stored instant in a non-UTC browser timezone', () => {
+    const previousTimezone = process.env['TZ'];
+    process.env['TZ'] = 'America/Sao_Paulo';
+    try {
+      const values = eventToFormValues({
+        name: 'Jazz no Porão',
+        startsAt: '2027-01-20T21:00:00.000Z',
+        location: 'Rua das Artes, 100',
+        capacity: 10,
+        priceCents: 10000,
+      });
+
+      expect(values.startsAt).toBe('2027-01-20T18:00');
+      expect(buildEditEventInput(values).startsAt).toBe(
+        '2027-01-20T21:00:00.000Z',
+      );
+    } finally {
+      process.env['TZ'] = previousTimezone;
+    }
+  });
 });
