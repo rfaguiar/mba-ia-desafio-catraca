@@ -1,0 +1,22 @@
+# F03 — Revisões da fase 1
+
+## Escopo
+
+Revisões isoladas Standards/Spec sobre cada boundary executável da fase 1.
+O implementador não alterou achados dos revisores; correções receberam commits
+adicionais e nova leitura.
+
+| Step | Boundary final revisado | Pai | Resultado final | Evidência |
+|---|---|---|---|---|
+| 1 | `5e49363` | `e71ac00` | Standards 0 / Spec 0 | branches, commit/gates/review e Markdown conferidos |
+| 2 | `a55379f` | `f1a7538` | Standards 0 / Spec 0 | linguagem, erros públicos, progresso e limite produtivo conferidos |
+| 3 | `5a803e6` | `cbdc51a` | Standards 0 / Spec 0 | agregado, criação, `401`/`403` e trilha auditável conferidos |
+| 4 | `f8d559d` | `90bdafb` | Standards 0 / Spec 0 | persistência, migração e auditoria do boundary conferidas |
+
+## Encerramento
+
+Os commits funcionais dos steps permaneceram verdes. O repositório não possui
+hook ativo; esse bloqueio de processo está registrado no diário e os gates
+foram executados diretamente, sem contornar falha.
+O veredito deste log cobre somente a revisão pós-commit da fase 1, não a
+avaliação canônica do contrato completo F03.
