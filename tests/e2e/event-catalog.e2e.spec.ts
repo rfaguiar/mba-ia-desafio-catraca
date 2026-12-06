@@ -1,4 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { createHash } from 'node:crypto';
+import { PrismaClient } from '../../apps/backend/generated/client/client.js';
+
+const databaseUrl = process.env['DATABASE_URL'];
+if (!databaseUrl) throw new Error('DATABASE_URL is required for event E2E');
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: databaseUrl }),
+});
+
+test.afterAll(async () => {
+  await prisma.$disconnect();
+});
 
 test.describe('F03 public event catalog', () => {
   test('shows only published events without owner data', async ({ page }) => {
@@ -37,6 +50,62 @@ test.describe('F03 public event catalog', () => {
     await expect(page.getByText('Autenticado', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Publicado A' })).toBeVisible();
   });
+
+  test('requeries the catalog after an organizer publishes an event', async ({
+    context,
+    page,
+  }) => {
+    const eventName = `Vitrine E2E ${Date.now()}`;
+    let eventId: string | undefined;
+    let sessionToken: string | undefined;
+
+    try {
+      await login(page, 'organizer-a@catraca.local');
+      sessionToken = (await context.cookies()).find(
+        (cookie) => cookie.name === 'catraca_session',
+      )?.value;
+
+      await page.goto('/organizer/events/new');
+      await page.getByLabel('Nome').fill(eventName);
+      await page.getByLabel('Início').fill(futureLocalDate());
+      await page.getByLabel('Local').fill('Sala da Vitrine');
+      await page.getByLabel('Lotação').fill('20');
+      await page.getByLabel('Preço em reais').fill('125,00');
+      await page.getByRole('button', { name: 'Criar evento' }).click();
+      await expect(page).toHaveURL(
+        /\/organizer\/events\/[0-9a-f-]{36}$/u,
+      );
+      eventId = new URL(page.url()).pathname.split('/').at(-1);
+      await expect(page.getByText('Rascunho')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Publicar' }).click();
+      await expect(page.getByText('Publicado')).toBeVisible();
+      await page.goto('/');
+
+      const catalog = page.getByRole('region', { name: 'Catálogo público' });
+      await expect(catalog.getByRole('heading', { name: eventName })).toBeVisible();
+      await expect(catalog).toContainText('Sala da Vitrine');
+      await expect(catalog).toContainText('R$ 125,00');
+      await expect(catalog).toContainText('20 vagas disponíveis');
+      await expect(catalog).not.toContainText('Rascunho A');
+      await expect(catalog).not.toContainText('Cancelado A');
+
+      await page.reload();
+      await expect(
+        page.getByRole('heading', { name: eventName }),
+      ).toBeVisible();
+    } finally {
+      await prisma.event.deleteMany({
+        where: eventId ? { id: eventId } : { name: eventName },
+      });
+      if (sessionToken) {
+        const tokenHash = createHash('sha256')
+          .update(sessionToken, 'utf8')
+          .digest('hex');
+        await prisma.session.deleteMany({ where: { tokenHash } });
+      }
+    }
+  });
 });
 
 async function login(page: Page, email: string): Promise<void> {
@@ -47,4 +116,8 @@ async function login(page: Page, email: string): Promise<void> {
   await expect
     .poll(() => new URL(page.url()).pathname)
     .toBe('/');
+}
+
+function futureLocalDate(): string {
+  return new Date(Date.now() + 86_400_000).toISOString().slice(0, 16);
 }
