@@ -74,8 +74,7 @@ test.describe('F02 identity and foundation flow', () => {
     await page.getByRole('button', { name: 'Criar conta' }).click();
 
     await expect(page).toHaveURL(/\/$/u);
-    await expect(page.getByText(name)).toBeVisible();
-    await expect(page.getByText(email)).toBeVisible();
+    await expect(page.getByText('Autenticado', { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByText('Autenticado', { exact: true })).toBeVisible();
 
@@ -106,6 +105,7 @@ test.describe('F02 identity and foundation flow', () => {
       where: { email },
       include: { sessions: true },
     });
+
     if (!persistedUser) {
       throw new Error('Registered participant was not persisted');
     }

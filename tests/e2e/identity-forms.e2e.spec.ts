@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.describe('F02 identity forms', () => {
   test('registration keeps an authenticated identity after reload', async ({
@@ -15,10 +15,15 @@ test.describe('F02 identity forms', () => {
     await page.getByRole('button', { name: 'Criar conta' }).click();
 
     await expect(page).toHaveURL(/\/$/u);
-    await expect(page.getByText('Pessoa da Fase 4')).toBeVisible();
-    await expect(page.getByText(email)).toBeVisible();
+    await expect(page.getByText('Autenticado', { exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByText('Pessoa da Fase 4')).toBeVisible();
+    await expect
+      .poll(() => authenticatedPrincipal(page))
+      .toEqual({
+        name: 'Pessoa da Fase 4',
+        email,
+        role: 'participant',
+      });
 
     const sessionCookie = (await context.cookies()).find(
       (cookie) => cookie.name === 'catraca_session',
@@ -105,10 +110,14 @@ test.describe('F02 identity forms', () => {
     await page.getByRole('button', { name: 'Entrar' }).click();
 
     await expect(page).toHaveURL(/\/$/u);
-    await expect(page.getByText('Organizador A')).toBeVisible();
-    await expect(
-      page.getByText('organizer-a@catraca.local'),
-    ).toBeVisible();
+    await expect(page.getByText('Autenticado', { exact: true })).toBeVisible();
+    await expect
+      .poll(() => authenticatedPrincipal(page))
+      .toEqual({
+        name: 'Organizador A',
+        email: 'organizer-a@catraca.local',
+        role: 'organizer',
+      });
   });
 
   test('malformed return destination falls back without crashing', async ({
@@ -127,13 +136,28 @@ test.describe('F02 identity forms', () => {
     await page.getByLabel('E-mail').fill('participant@catraca.local');
     await page.getByLabel('Senha').fill('Catraca123!');
     await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page.getByText('Participante')).toBeVisible();
+    await expect(page.getByText('Autenticado', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Sair' }).click();
 
     await expect(page).toHaveURL(/\/login$/u);
     await page.goto('/organizer');
     await expect(page).toHaveURL(/\/login\?next=%2Forganizer$/u);
-    await expect(page.getByText('Participante')).not.toBeVisible();
+    await expect(page.getByText('Autenticado', { exact: true })).not.toBeVisible();
   });
 });
+
+async function authenticatedPrincipal(page: Page) {
+  return page.evaluate(async () => {
+    const response = await fetch('/api/auth/session');
+    if (!response.ok) return null;
+    const body = await response.json();
+    return body.user
+      ? {
+          name: body.user.name,
+          email: body.user.email,
+          role: body.user.role,
+        }
+      : null;
+  });
+}

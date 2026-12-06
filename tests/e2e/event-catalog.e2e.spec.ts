@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.describe('F03 public event catalog', () => {
   test('shows only published events without owner data', async ({ page }) => {
@@ -24,4 +24,27 @@ test.describe('F03 public event catalog', () => {
     expect(html).not.toContain('ownerId');
     expect(html).not.toContain('occupiedSeats');
   });
+
+  test('does not expose the authenticated event owner on the catalog', async ({
+    page,
+  }) => {
+    await login(page, 'organizer-a@catraca.local');
+    await page.goto('/');
+
+    const html = await page.content();
+    expect(html).not.toContain('Organizador A');
+    expect(html).not.toContain('organizer-a@catraca.local');
+    await expect(page.getByText('Autenticado', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Publicado A' })).toBeVisible();
+  });
 });
+
+async function login(page: Page, email: string): Promise<void> {
+  await page.goto('/login?next=/');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill('Catraca123!');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect
+    .poll(() => new URL(page.url()).pathname)
+    .toBe('/');
+}

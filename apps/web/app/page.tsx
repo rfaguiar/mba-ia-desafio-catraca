@@ -24,8 +24,6 @@ export default async function HomePage() {
           {session ? (
             <>
               <span className="status" role="status">Autenticado</span>
-              <span className="session-name">{session.name}</span>
-              <span className="session-email">{session.email}</span>
               {session.role === 'organizer' && (
                 <Link href="/organizer">Gerir eventos</Link>
               )}

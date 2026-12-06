@@ -52,16 +52,6 @@ main {
     justify-content: flex-end;
 }
 
-.session-name,
-.session-email {
-    max-width: 18rem;
-    overflow-wrap: anywhere;
-}
-
-.session-email {
-    color: #c9c1b6;
-}
-
 .event-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
