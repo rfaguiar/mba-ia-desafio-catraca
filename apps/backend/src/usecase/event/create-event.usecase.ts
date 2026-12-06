@@ -1,4 +1,7 @@
-import { ForbiddenError } from '../../domain/_shared/errors.js';
+import {
+  ForbiddenError,
+  UnauthenticatedError,
+} from '../../domain/_shared/errors.js';
 import { Event } from '../../domain/event/event.entity.js';
 import type { EventRepository } from '../../domain/event/event.repository.js';
 import {
@@ -14,7 +17,8 @@ export class CreateEventUseCase {
   ) {}
 
   async execute(input: CreateEventInput): Promise<CreateEventOutput> {
-    if (input.principal?.role !== 'organizer') {
+    if (!input.principal) throw new UnauthenticatedError();
+    if (input.principal.role !== 'organizer') {
       throw new ForbiddenError();
     }
 

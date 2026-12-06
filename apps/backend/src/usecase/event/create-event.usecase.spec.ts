@@ -43,16 +43,33 @@ describe('CreateEventUseCase', () => {
     expect(events[0]?.ownerId).toBe(organizer.id);
   });
 
-  test.each([
-    null,
-    { ...organizer, role: 'participant' as const },
-  ])('rejects a non-organizer principal', async (principal) => {
+  test('rejects a visitor as unauthenticated', async () => {
     const repository = createRepository();
     const useCase = createUseCase(repository);
 
     await expect(
       useCase.execute({
-        principal,
+        principal: null,
+        name: 'Evento',
+        startsAt: '2026-12-20T21:00:00.000Z',
+        location: 'Local válido',
+        capacity: 10,
+        priceCents: 10000,
+      }),
+    ).rejects.toMatchObject({
+      code: 'unauthenticated',
+      status: 401,
+    });
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  test('rejects a participant as forbidden', async () => {
+    const repository = createRepository();
+    const useCase = createUseCase(repository);
+
+    await expect(
+      useCase.execute({
+        principal: { ...organizer, role: 'participant' },
         name: 'Evento',
         startsAt: '2026-12-20T21:00:00.000Z',
         location: 'Local válido',
