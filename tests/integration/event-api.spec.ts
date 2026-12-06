@@ -303,6 +303,55 @@ describe('event creation and owner list API', () => {
       where: { location: blockedLocation },
     })).resolves.toBe(0);
   });
+
+  test('lists only persisted published events in the public projection', async () => {
+    const organizer = await login('organizer-a@catraca.local');
+    const startsAt = new Date(Date.now() + 172_800_000).toISOString();
+    const published = await createEvent(organizer, {
+      name: 'Evento público integrado',
+      startsAt,
+    });
+    const draft = await createEvent(organizer, {
+      name: 'Evento rascunho integrado',
+      startsAt: new Date(Date.now() + 259_200_000).toISOString(),
+    });
+    const cancelled = await createEvent(organizer, {
+      name: 'Evento cancelado integrado',
+      startsAt: new Date(Date.now() + 345_600_000).toISOString(),
+    });
+    await publishEvent(organizer, published.id);
+    await prisma.event.update({
+      where: { id: published.id },
+      data: { occupiedSeats: 3 },
+    });
+    await prisma.event.update({
+      where: { id: cancelled.id },
+      data: { status: 'cancelled' },
+    });
+
+    const response = await fetch(`${backendBaseUrl}/api/events`);
+    expect(response.status).toBe(200);
+    const events = await response.json() as Array<Record<string, unknown>>;
+    expect(events).toContainEqual({
+      id: published.id,
+      name: 'Evento público integrado',
+      startsAt,
+      location: 'Local integrado',
+      priceCents: 10000,
+      availableSeats: 7,
+    });
+    expect(events).not.toContainEqual(
+      expect.objectContaining({ id: draft.id }),
+    );
+    expect(events).not.toContainEqual(
+      expect.objectContaining({ id: cancelled.id }),
+    );
+    for (const event of events) {
+      expect(event).not.toHaveProperty('ownerId');
+      expect(event).not.toHaveProperty('occupiedSeats');
+      expect(event).not.toHaveProperty('status');
+    }
+  });
 });
 
 async function login(email: string): Promise<string> {

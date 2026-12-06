@@ -508,6 +508,9 @@ function buildApp(overrides: {
         new AuthorizeEventMutationUseCase(),
       ),
       publishEventHandler: new PublishEventHandler(publishEvent),
+      listPublicEventsHandler: {
+        handle: async () => ({ status: 200, body: [] }),
+      },
     }),
     sessionAuthentication: {
       authenticate: async (request: HttpRequest) => {

@@ -43,6 +43,24 @@ const eventOutput = {
 };
 
 describe('event creation and owner-list HTTP routes', () => {
+  test('exposes the published catalog without authentication', async () => {
+    const app = buildApp();
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/events',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual([
+      expect.objectContaining({
+        id: eventOutput.id,
+        availableSeats: eventOutput.availableSeats,
+      }),
+    ]);
+    await app.close();
+  });
+
   test('creates a draft for the authenticated organizer', async () => {
     const createEvent = {
       execute: vi
@@ -238,6 +256,21 @@ function buildApp(overrides: {
       getOwnerEventHandler: { handle: async () => ({ status: 200 }) },
       updateEventHandler: { handle: async () => ({ status: 200 }) },
       publishEventHandler: { handle: async () => ({ status: 200 }) },
+      listPublicEventsHandler: {
+        handle: async () => ({
+          status: 200,
+          body: [
+            {
+              id: eventOutput.id,
+              name: eventOutput.name,
+              startsAt: eventOutput.startsAt,
+              location: eventOutput.location,
+              priceCents: eventOutput.priceCents,
+              availableSeats: eventOutput.availableSeats,
+            },
+          ],
+        }),
+      },
     }),
     sessionAuthentication: {
       authenticate: async (request: HttpRequest) => {
