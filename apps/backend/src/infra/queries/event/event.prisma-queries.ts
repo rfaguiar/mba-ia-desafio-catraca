@@ -27,6 +27,13 @@ export class EventPrismaQueries implements EventQueries {
     });
     return row ? toReadModel(row) : null;
   }
+
+  async getPublished(eventId: string): Promise<OwnedEventReadModel | null> {
+    const row = await activePrismaClient(this.prisma).event.findFirst({
+      where: { id: eventId, status: 'published' },
+    });
+    return row ? toReadModel(row) : null;
+  }
 }
 
 type EventRow = Awaited<

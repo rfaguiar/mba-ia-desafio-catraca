@@ -203,6 +203,26 @@ describe('EventPrismaRepository', () => {
     ).resolves.toBeNull();
   });
 
+  test('returns terms only for persisted published events', async () => {
+    const draft = createEvent();
+    const published = createEvent(
+      'Evento publicado',
+      new Date('2026-12-21T21:00:00.000Z'),
+    );
+    published.publish(new Date('2026-12-06T13:00:00.000Z'));
+    await repository.save(draft);
+    await repository.save(published);
+
+    await expect(queries.getPublished(draft.id)).resolves.toBeNull();
+    await expect(queries.getPublished(published.id)).resolves.toMatchObject({
+      id: published.id,
+      status: 'published',
+      capacity: 80,
+      occupiedSeats: 0,
+      priceCents: 10000,
+    });
+  });
+
   test('conditionally rejects a stale capacity update below current occupancy', async () => {
     const stale = createEvent();
     await repository.save(stale);

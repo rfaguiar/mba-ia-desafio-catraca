@@ -103,5 +103,6 @@ function createQueries(
   return {
     listOwned: vi.fn(async () => []),
     getOwned: vi.fn(async () => event),
+    getPublished: vi.fn(async () => null),
   };
 }
