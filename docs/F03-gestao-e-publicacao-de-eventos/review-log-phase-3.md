@@ -22,6 +22,7 @@ revisão.
 | `173dbe7` | `f703302` | `f703302...173dbe7` | 0 | 0 | papel é validado antes do UUID; ID criado é registrado antes das asserções |
 | `9bbc4bf` | `c6264be` | `c6264be...9bbc4bf` | 3 medium | 0 | política duplicada, faltava teste próprio e detalhe próprio não normalizava |
 | `805d4df` | `9bbc4bf` | `9bbc4bf...805d4df` | 0 | 0 | preflight centralizado/testado e canonicalização completa dos UUIDs |
+| cumulativo PR #13 | `c6264be` | `c6264be...805d4df` | 0 | 0 | revisão final conjunta dos três comentários do PR |
 
 ## Revisão cumulativa
 
