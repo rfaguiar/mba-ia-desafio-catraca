@@ -117,6 +117,9 @@ test.describe('F03 event management', () => {
       where: { id: eventId },
       data: { occupiedSeats: 3 },
     });
+    const persistedBeforeConflict = await prisma.event.findUniqueOrThrow({
+      where: { id: eventId },
+    });
     await page.reload();
     await page.getByRole('link', { name: 'Editar' }).click();
     await page.getByLabel('Nome').fill('Nome nao persistir');
@@ -130,9 +133,12 @@ test.describe('F03 event management', () => {
     await expect(prisma.event.findUnique({
       where: { id: eventId },
     })).resolves.toMatchObject({
-      name: eventName,
+      name: persistedBeforeConflict.name,
+      startsAt: persistedBeforeConflict.startsAt,
+      location: persistedBeforeConflict.location,
       capacity: 10,
       occupiedSeats: 3,
+      priceCents: persistedBeforeConflict.priceCents,
     });
 
     await page.getByLabel('Nome').fill(eventName);

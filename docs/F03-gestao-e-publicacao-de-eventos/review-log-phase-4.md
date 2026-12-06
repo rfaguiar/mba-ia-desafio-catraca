@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Revisões Standards/Spec isoladas dos steps 13–15 executados nesta fase. Cada
+Revisões Standards/Spec isoladas dos steps 13–17 executados nesta fase. Cada
 diff usa o pai imediato; achados acionáveis bloquearam o próximo slice até
 correção e nova revisão.
 
