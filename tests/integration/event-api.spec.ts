@@ -62,6 +62,7 @@ describe('event creation and owner list API', () => {
       name: 'Evento integrado A',
       startsAt,
     });
+
     const foreign = await createEvent(organizerB, {
       name: 'Evento integrado B',
       startsAt,
@@ -84,6 +85,43 @@ describe('event creation and owner list API', () => {
       status: 'draft',
       occupiedSeats: 0,
     });
+  });
+
+  test('exposes the contract event states from the seed', async () => {
+    const organizerA = await login('organizer-a@catraca.local');
+
+    const response = await fetch(`${backendBaseUrl}/api/organizer/events`, {
+      headers: { cookie: organizerA },
+    });
+
+    expect(response.status).toBe(200);
+    const events = await response.json() as Array<{
+      id: string;
+      name: string;
+      status: string;
+      occupiedSeats: number;
+    }>;
+    expect(events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'Rascunho A',
+          status: 'draft',
+          occupiedSeats: 0,
+        }),
+        expect.objectContaining({
+          name: 'Publicado A',
+          status: 'published',
+          occupiedSeats: 3,
+        }),
+        expect.objectContaining({
+          name: 'Cancelado A',
+          status: 'cancelled',
+        }),
+      ]),
+    );
+    expect(events).not.toContainEqual(
+      expect.objectContaining({ name: 'Publicado B' }),
+    );
   });
 
   test('rejects every invalid creation invariant without persistence', async () => {

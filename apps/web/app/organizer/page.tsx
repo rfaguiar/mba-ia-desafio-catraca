@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getAuthorizationResources } from '../../lib/authorization';
+import { listOrganizerEvents } from '../../lib/event-api.server';
 import {
   OrganizerAccessDenied,
   OrganizerLayout,
@@ -15,21 +15,24 @@ export default async function OrganizerPage() {
       </main>
     );
   }
-  const resources = await getAuthorizationResources();
+  const events = await listOrganizerEvents();
 
   return (
     <main>
       <OrganizerLayout name={session.name}>
-        {resources === null ? (
-          <p role="status">Área do organizador temporariamente indisponível.</p>
+        <div className="organizer-list-heading">
+          <h2>Meus eventos</h2>
+          <Link href="/organizer/events/new">Criar evento</Link>
+        </div>
+        {events.length === 0 ? (
+          <p role="status">Você ainda não criou eventos.</p>
         ) : (
           <ul className="resource-list">
-            {resources.map((resource) => (
-              <li key={resource.id}>
-                <Link
-                  href={`/organizer/events/${encodeURIComponent(resource.id)}`}
-                >
-                  {resource.name}
+            {events.map((event) => (
+              <li key={event.id}>
+                <Link href={event.managementUrl}>
+                  <span>{event.name}</span>
+                  <small>{eventStatusLabel(event.status)}</small>
                 </Link>
               </li>
             ))}
@@ -38,4 +41,12 @@ export default async function OrganizerPage() {
       </OrganizerLayout>
     </main>
   );
+}
+
+function eventStatusLabel(
+  status: 'draft' | 'published' | 'cancelled',
+): string {
+  if (status === 'published') return 'Publicado';
+  if (status === 'cancelled') return 'Cancelado';
+  return 'Rascunho';
 }

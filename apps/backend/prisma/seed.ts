@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { hash } from 'argon2';
 import { PrismaClient } from '../generated/client/client.js';
+import { eventFixtures } from './event-fixtures.js';
 
 const DEFAULT_SEED_PASSWORD = 'Catraca123!';
 
@@ -75,7 +76,45 @@ async function seed(): Promise<void> {
       },
       update: {},
     });
+
+    for (const fixture of eventFixtures) {
+      const owner = await transaction.user.findUnique({
+        where: { email: fixture.ownerEmail },
+      });
+      if (!owner) {
+        throw new Error(`Event fixture owner is missing: ${fixture.ownerEmail}`);
+      }
+
+      await transaction.event.upsert({
+        where: { id: fixture.id },
+        create: {
+          id: fixture.id,
+          ownerId: owner.id,
+          name: fixture.name,
+          startsAt: futureStart(fixture.startsInDays),
+          location: fixture.location,
+          capacity: fixture.capacity,
+          occupiedSeats: fixture.occupiedSeats,
+          priceCents: fixture.priceCents,
+          status: fixture.status,
+        },
+        update: {
+          ownerId: owner.id,
+          name: fixture.name,
+          startsAt: futureStart(fixture.startsInDays),
+          location: fixture.location,
+          capacity: fixture.capacity,
+          occupiedSeats: fixture.occupiedSeats,
+          priceCents: fixture.priceCents,
+          status: fixture.status,
+        },
+      });
+    }
   });
+}
+
+function futureStart(days: number): Date {
+  return new Date(Date.now() + days * 86_400_000);
 }
 
 try {
