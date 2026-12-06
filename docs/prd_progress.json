@@ -41,13 +41,13 @@
         "F01",
         "F02"
       ],
-      "status": "implementing",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
+      "report_path": "docs/F03-gestao-e-publicacao-de-eventos/eval-report-2026-12-06T23-04-46Z.md",
       "started_at": "2026-12-06T10:16:21Z",
-      "updated_at": "2026-12-06T22:54:00Z",
-      "completed_at": null
+      "updated_at": "2026-12-06T23:26:31.643Z",
+      "completed_at": "2026-12-06T23:26:31.643Z"
     },
     "F04": {
       "name": "Compra, vagas e processamento do gateway",
