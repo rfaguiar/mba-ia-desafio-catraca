@@ -1,6 +1,9 @@
 # F03 — Log de revisão da fase 5
 
 Cada linha fixa o diff `pai...commit` e registra os dois eixos independentes.
+Commits exclusivamente documentais que corrigem esta própria tabela são
+validados em contexto separado; não recebem uma autoreferência criptograficamente
+impossível ao hash que depende do próprio conteúdo.
 
 | Commit | Pai | Diff revisado | Standards | Spec | Disposição |
 |---|---|---|---:|---:|---|
@@ -13,6 +16,7 @@ Cada linha fixa o diff `pai...commit` e registra os dois eixos independentes.
 | `313e6d6` | `2ca934b` | diário da cadeia | 2 | 1 | aberto: gate reproduzível, log por commit e E2E-MANAGE-02 |
 | `d8a0ac2` | `313e6d6` | data passada no browser | 0 | 0 | E2E-MANAGE-02 fechado |
 | `8e83872` | `d8a0ac2` | auditoria dos achados finais | 2 | 0 | aberto: faltava registrar o próprio commit na trilha e o `updated_at` era futuro; corrigido na auditoria posterior |
+| `4c86f39` | `8e83872` | correção do rastreio | 0 | 1 | autorreferência do commit documental apontada; resolvida ao explicitar a revisão externa sem tentar gravar um hash circular |
 
 ## Fechamento
 
