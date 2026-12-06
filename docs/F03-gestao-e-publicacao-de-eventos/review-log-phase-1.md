@@ -27,6 +27,11 @@ adicionais e nova leitura.
 | `r4816655957` | Mensagem de preço informa o máximo de `2147483647` centavos. |
 | `r4816655982` | Evidência dos testes de linguagem corrigida para 33/33. |
 
+Correções: `0c4c6c5` e `0d87dba`. A leitura inicial de `0c4c6c5` encontrou
+Standards 1 / Spec 1 porque os dois testes adicionais elevavam a suíte para
+35 casos; `0d87dba` reuniu as asserções no caso existente e a releitura final
+fechou Standards 0 / Spec 0 com 33/33.
+
 ## Encerramento
 
 Os commits funcionais dos steps permaneceram verdes. O repositório não possui

@@ -52,8 +52,9 @@
   Standards 0 / Spec 0.
 - Revisão do PR #11: os comentários pediram o máximo `2147483647` nas
   mensagens públicas de capacidade/preço e corrigiram a contagem dos testes
-  de linguagem. Os três threads receberam testes/comentário de correção e
-  serão resolvidos após o push.
+  de linguagem. Os commits `0c4c6c5` e `0d87dba` atendem os três threads;
+  a revisão isolada final ficou Standards 0 / Spec 0 e a suite de linguagem
+  permanece em 33/33.
 - Rollback: se a fase 1 ainda não foi aplicada em ambiente, reverter os commits
   do PR preserva o schema anterior. Depois de aplicar a migration, interromper
   a aplicação, respaldar o banco e reverter código/schema antes de executar
