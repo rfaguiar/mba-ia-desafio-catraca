@@ -2,10 +2,10 @@
 
 ## Estado atual
 
-- Status: implementando
-- Branch: `feature/F02-fase-04-autorizacao-interfaces`
+- Status: concluída
+- Branch: `feature/F02-fase-05-verificacao-integracao`
 - Início: 2026-12-03T20:51:04Z
-- Escopo: fase 4 — autorização e interfaces
+- Escopo: fase 5 — verificação e integração
 
 ## Slices auditáveis
 
@@ -695,3 +695,125 @@
   `npm run lint`, `npm run typecheck`, `npm run architecture`,
   `npm run build`, `npm audit --audit-level=high` e
   `git diff --check origin/master...HEAD` passaram com exit 0.
+
+### Step 21 — E2E crítico
+
+- Status: concluído; aguardando revisão Standards/Spec isolada do
+  boundary desta fase.
+- Commit: `test(F02): comprovar fluxo integrado de identidade`.
+- Gates: fluxo integrado 1/1 e autorização 5/5 em Playwright real;
+  suite completa 16/16;
+  raiz 16/16, backend 115/115, web 19/19 e integração 4/4;
+  `npm run gates`, lint, typecheck, arquitetura, builds, auditoria,
+  scan de segredos e `git diff --check` verdes.
+- Contrato: E2E-SIGNUP-01, E2E-FOUNDATION-01/02/03,
+  E2E-SESSION-01/02 e E2E-SECURITY-01, com os fluxos de acesso já
+  cobertos por `authorization-flow.e2e.spec.ts`.
+- Seams: browser + BFF same-origin, cookie `HttpOnly`, reload,
+  PostgreSQL/Prisma, sessão persistida e revogação, identidade no
+  HTML, ausência em storage, logs runtime e as três contas da seed.
+- Runtime: o harness aplicou duas migrações, repetiu a seed, serviu
+  backend/web, executou o browser e encerrou containers, rede e portas
+  sem remover o volume.
+- Desvios: a resposta do cadastro navega imediatamente, por isso a
+  inspeção no browser usa `/api/auth/session`; o corpo e o cookie do
+  login são observados pelo request BFF associado ao browser. Os
+  demais contratos HTTP continuam cobertos pelos testes de integração
+  e API existentes.
+- Revisão inicial: Standards 2 / Spec 3. A correção consolidou o
+  fluxo numa única prova independente, revogou e reproduziu cada token
+  exato, incluiu respostas/cookies/hashes de cadastro e login na
+  inspeção e verificou nome, ID e proprietário de B ausentes.
+- Segunda revisão: Standards 0 / Spec 3. A correção final voltou o
+  login válido e os dois erros genéricos à interface real, capturou
+  respostas de cadastro/login/sessão antes da navegação, e reabriu a
+  área protegida após cada logout para provar o redirecionamento.
+- Revisão final: Standards 0 / Spec 1. A captura agora precisa
+  comprovar as rotas de cadastro, login e sessão, e o scan do estado
+  público compara todos os textos, tokens e hashes aprendidos do banco.
+
+### Step 22 — Integração F01 → F02
+
+- Status: concluído; aguardando revisão Standards/Spec isolada do
+  boundary desta fase.
+- Commit: `test(F02): provar integração da fundação com identidade`.
+- Gates: integração raiz 5/5; `npm run gates` exit 0 com 16/16
+  Playwright, restart `down/up` da fundação, migração/seed idempotente,
+  lint, typecheck, arquitetura, builds, auditoria e scan de segredos.
+- Contrato: E2E-FOUNDATION-01/02/03, API-LOGIN-01, API-SESSION-01 e
+  API-LOGOUT-01.
+- Seams: `_prisma_migrations`, três contas da seed, hash Argon2id,
+  login Fastify, sessão ativa, logout e replay 401.
+- Runtime: o teste usa somente `.env.test` e as URLs do harness, sem
+  fixture ou configuração adicional; todas as sessões de prova são
+  revogadas pelas próprias rotas ao final.
+- Evidência da revisão anterior: `review-log-phase-5.md` fixa o
+  resultado final Standards 0 / Spec 0 do step 21.
+- Revisão inicial do step 22: Standards 3 / Spec 0. O gate oficial
+  agora executa `test:integration` com o runtime ativo; o teardown
+  revoga cookies mesmo em falha e a migração valida inclusão das duas
+  entradas F01/F02 sem bloquear migrations futuras.
+
+### Step 23 — Avaliação final e PR
+
+- Revisão final do step 22: Standards 0 / Spec 0 no commit
+  `9dc69a3`.
+- Gates finais: `npm run gates` exit 0 com lint, typecheck,
+  arquitetura, build, auditoria, secrets, artefatos, integração 5/5,
+  ciclo integrado e Playwright 16/16.
+- Avaliação canônica isolada:
+  `eval-report-2026-12-05T23-25-00Z.md`, status `clean`, 40/40 itens
+  PASS, 8/8 ACs verified, sem FAIL/BLOCKED/MANUAL/SKIPPED. O relatório
+  fixa o commit `a3102b7b26c370bce9105b4f6003d1f65f97c723`, a
+  ferramenta `GitHub Copilot evaluator` e o modelo `GitHub Copilot`.
+- Evidência visual: 19 screenshots UI/E2E em
+  `eval-screenshots-2026-12-05T23-25-00Z/`.
+- Estado: `docs/prd_progress.json` move F02 para `done`, com
+  `completed_at` e `report_path` preenchidos pelo evaluator.
+- Risco conhecido: esta fase não adiciona entidades ou comportamentos
+  de F03; o probe F02 permanece limitado a teste/desenvolvimento.
+- Rollback: integrar o PR por merge commit; em reversão anterior a
+  deploy, reverter os commits de verificação. O código de schema e
+  runtime da feature veio das fases anteriores; não recriar nem remover
+  migrações a partir desta fase.
+- Revisão inicial de step 23: Standards 1 / Spec 1 porque a primeira
+  avaliação não trazia commit/ferramenta/modelo. O relatório anterior
+  permaneceu imutável; a segunda execução fixou commit/ferramenta, mas
+  ainda não nomeava o modelo.
+- Correção final de step 23: Standards 1 / Spec 1 na reexecução com
+  proveniência incompleta. Uma terceira execução isolada adotou a
+  convenção auditável usada em F01, registrando `GitHub Copilot`.
+
+## Correções da revisão do PR #10
+
+- Threads: `r4814060222`, `r4814060243`, `r4814060250` e
+  `r4814060268`.
+- `r4814060222`: a listagem usa o HTML completo, cobrindo IDs de links
+  e payloads serializados, além de nome e proprietário alheios.
+- `r4814060243`: a jornada revalida o conjunto completo de origens
+  depois dos logins e logouts, rejeitando qualquer chamada cross-origin.
+- `r4814060250`: a consulta da sessão exige `200` e o perfil exato
+  antes de aceitar o corpo como evidência ativa; o `id` também deve
+  coincidir com o UUID da conta persistida.
+- `r4814060268`: o teardown tenta todos os logouts, sempre desconecta o
+  Prisma e só então propaga um `AggregateError` com as falhas.
+- Gates: focused E2E 6/6, integração 5/5 e `npm run gates` verdes;
+  lint, typecheck, arquitetura, builds, audit, secrets, artefatos e
+  Playwright 16/16 verdes.
+- Commit principal:
+  `990f60c96d50fff8724fe06bc16f7210edca1886`.
+- Revisão inicial pós-correção: Standards 0 / Spec 1; o ID ainda
+  precisava coincidir com o usuário persistido.
+- Correção da revisão:
+  `fe7eadaa7ceb1577e3b23e84c05ea7e0b2728fc7`.
+- Revisão final pós-correção: Standards 0 / Spec 0.
+- Threads `r4814060222`, `r4814060243`, `r4814060250` e
+  `r4814060268` resolvidos como `addressed` no PR #10 após o push do
+  commit `1b3eb44b84add573657a190bdbd8b513d98d4f88`.
+- Revalidação remota: 4/4 review threads resolvidos; três estavam
+  `outdated` pelo novo diff e todos preservam a correção aplicada.
+- Evidência de revisão pós-commit fixada em `review-log-phase-5.md`
+  com parent, HEAD, comando do diff e contextos Standards/Spec.
+- Saídas efetivas das revisões, URLs/IDs dos threads, resolvedor e
+  check remoto persistidos em
+  `review-evidence-pr10-2026-12-06.json`.
