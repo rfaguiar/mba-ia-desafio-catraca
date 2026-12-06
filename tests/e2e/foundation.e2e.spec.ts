@@ -35,7 +35,7 @@ test.describe.serial('F01 foundation', () => {
     await page.goto('/');
     await expect(
       page.getByRole('heading', {
-        name: 'Catraca está pronta para receber as features.',
+        name: 'Eventos disponíveis',
       }),
     ).toBeVisible();
 

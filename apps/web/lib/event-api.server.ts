@@ -1,6 +1,7 @@
 import { backendUrl } from './backend';
 import {
   type OrganizerEvent,
+  type PublicEvent,
   toEventApiError,
 } from './event-api';
 import { getSessionCookieHeader } from './session';
@@ -24,6 +25,16 @@ export async function getOrganizerEvent(
     throw toEventApiError(response.status, await response.json());
   }
   return await response.json() as OrganizerEvent;
+}
+
+export async function listPublicEvents(): Promise<PublicEvent[]> {
+  const response = await fetch(backendUrl('api/events', ''), {
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw toEventApiError(response.status, await response.json());
+  }
+  return await response.json() as PublicEvent[];
 }
 
 async function serverEventRequest(path: string): Promise<Response> {

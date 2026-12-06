@@ -13,6 +13,15 @@ export type OrganizerEvent = {
   managementUrl: string;
 };
 
+export type PublicEvent = {
+  id: string;
+  name: string;
+  startsAt: string;
+  location: string;
+  priceCents: number;
+  availableSeats: number;
+};
+
 export type CreateEventInput = {
   name: string;
   startsAt: string;

@@ -1,0 +1,60 @@
+import type { PublicEvent } from '../lib/event-api';
+
+const startFormatter = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'UTC',
+});
+
+const priceFormatter = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+});
+
+type EventCardProps = {
+  event: PublicEvent;
+};
+
+export function EventCard({ event }: EventCardProps) {
+  const startsAt = new Date(event.startsAt);
+
+  return (
+    <article className="event-card">
+      <span className="eyebrow">Próximo evento</span>
+      <h2>{event.name}</h2>
+      <dl>
+        <div>
+          <dt>Início</dt>
+          <dd>
+            <time dateTime={event.startsAt}>{formatStart(startsAt)}</time>
+          </dd>
+        </div>
+        <div>
+          <dt>Local</dt>
+          <dd>{event.location}</dd>
+        </div>
+        <div>
+          <dt>Preço</dt>
+          <dd>{formatPrice(event.priceCents)}</dd>
+        </div>
+        <div>
+          <dt>Disponibilidade</dt>
+          <dd>{availableSeatsLabel(event.availableSeats)}</dd>
+        </div>
+      </dl>
+    </article>
+  );
+}
+
+function formatStart(startsAt: Date): string {
+  return `${startFormatter.format(startsAt)} UTC`;
+}
+
+function formatPrice(priceCents: number): string {
+  return priceFormatter.format(priceCents / 100);
+}
+
+function availableSeatsLabel(availableSeats: number): string {
+  if (availableSeats === 1) return '1 vaga disponível';
+  return `${availableSeats} vagas disponíveis`;
+}

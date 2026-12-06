@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   getOrganizerEvent,
   listOrganizerEvents,
+  listPublicEvents,
 } from '../lib/event-api.server.js';
 
 const cookie = 'catraca_session=opaque';
@@ -41,5 +42,36 @@ describe('event API server adapter', () => {
     );
 
     await expect(getOrganizerEvent('event-1')).resolves.toBeNull();
+  });
+
+  test('loads the public catalog without forwarding a session cookie', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json([
+        {
+          id: 'event-1',
+          name: 'Jazz no Porão',
+          startsAt: '2027-01-20T00:00:00.000Z',
+          location: 'Rua das Artes, 100',
+          priceCents: 10000,
+          availableSeats: 8,
+        },
+      ]),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(listPublicEvents()).resolves.toEqual([
+      {
+        id: 'event-1',
+        name: 'Jazz no Porão',
+        startsAt: '2027-01-20T00:00:00.000Z',
+        location: 'Rua das Artes, 100',
+        priceCents: 10000,
+        availableSeats: 8,
+      },
+    ]);
+
+    const [target, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    expect(target.href).toBe('http://127.0.0.1:4000/api/events');
+    expect(init.headers).toBeUndefined();
   });
 });

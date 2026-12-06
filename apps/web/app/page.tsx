@@ -1,50 +1,52 @@
 import Link from 'next/link';
+import { EventCard } from '../components/event-card';
 import { getSession } from '../lib/session';
 import { LogoutButton } from '../components/logout-button';
+import { listPublicEvents } from '../lib/event-api.server';
+
+export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const session = await getSession();
+  const [session, events] = await Promise.all([
+    getSession(),
+    listPublicEvents(),
+  ]);
 
   return (
-    <main>
-      <section className="readiness-card" aria-labelledby="readiness-title">
-        <span className="eyebrow">Fundação operacional</span>
-        {session ? (
-          <>
-            <h1 id="readiness-title">Sessão confirmada</h1>
-            <dl className="session-summary">
-              <div>
-                <dt>Nome</dt>
-                <dd>{session.name}</dd>
-              </div>
-              <div>
-                <dt>E-mail</dt>
-                <dd>{session.email}</dd>
-              </div>
-              <div>
-                <dt>Papel</dt>
-                <dd>{session.role}</dd>
-              </div>
-            </dl>
-            <span className="status" role="status">
-              Autenticado
-            </span>
-            <LogoutButton />
-          </>
-        ) : (
-          <>
-            <h1 id="readiness-title">
-              Catraca está pronta para receber as features.
-            </h1>
-            <p>
-              A origem web está ativa. O catálogo e a compra serão adicionados
-              pelas próximas features.
-            </p>
-            <div className="home-actions">
+    <main className="catalog-page">
+      <header className="catalog-header">
+        <div>
+          <span className="eyebrow">Catraca</span>
+          <h1>Eventos disponíveis</h1>
+          <p>Escolha o próximo encontro público e acompanhe a disponibilidade.</p>
+        </div>
+        <div className="home-actions">
+          {session ? (
+            <>
+              <span className="status" role="status">Autenticado</span>
+              <span className="session-name">{session.name}</span>
+              <span className="session-email">{session.email}</span>
+              {session.role === 'organizer' && (
+                <Link href="/organizer">Gerir eventos</Link>
+              )}
+              <LogoutButton />
+            </>
+          ) : (
+            <>
               <Link href="/register">Criar conta</Link>
               <Link href="/login">Entrar</Link>
-            </div>
-          </>
+            </>
+          )}
+        </div>
+      </header>
+      <section
+        className="event-grid"
+        aria-label="Catálogo público"
+      >
+        {events.length === 0 ? (
+          <p role="status">Não há eventos publicados no momento.</p>
+        ) : (
+          events.map((event) => <EventCard key={event.id} event={event} />)
         )}
       </section>
     </main>
