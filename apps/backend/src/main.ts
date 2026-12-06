@@ -16,6 +16,8 @@ import { AuthenticateHandler } from './infra/http/identity/authenticate.handler.
 import { GetSessionHandler } from './infra/http/identity/get-session.handler.js';
 import { RegisterParticipantHandler } from './infra/http/identity/register-participant.handler.js';
 import { RevokeSessionHandler } from './infra/http/identity/revoke-session.handler.js';
+import { CreateEventHandler } from './infra/http/event/create-event.handler.js';
+import { ListOwnerEventsHandler } from './infra/http/event/list-owner-events.handler.js';
 import {
   F02AuthorizationProbeHandler,
 } from './infra/http/authorization/f02-authorization-probe.handler.js';
@@ -41,6 +43,10 @@ import { EventOwnershipAuthorizer } from './domain/authorization/event-ownership
 import { AuthorizeEventOwnerUseCase } from './usecase/authorization/authorize-event-owner.usecase.js';
 import type { AuthorizationProbeResource } from './usecase/authorization/read-f02-authorization-resources.dto.js';
 import { ReadF02AuthorizationResourcesUseCase } from './usecase/authorization/read-f02-authorization-resources.usecase.js';
+import { CreateEventUseCase } from './usecase/event/create-event.usecase.js';
+import { ListOwnerEventsUseCase } from './usecase/event/list-owner-events.usecase.js';
+import { EventPrismaRepository } from './infra/repository/event/event.prisma.repository.js';
+import { EventPrismaQueries } from './infra/queries/event/event.prisma-queries.js';
 
 export type BootstrapDependencies = {
   databaseHealth?: DatabaseHealthGateway;
@@ -71,6 +77,7 @@ export async function bootstrap(
     ...(runtime.authorizationProbeHandler
       ? { authorizationProbeHandler: runtime.authorizationProbeHandler }
       : {}),
+    ...(runtime.eventHandlers ?? {}),
   });
   const app = buildFastifyServer({
     routes,
@@ -97,6 +104,10 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     revokeSessionHandler: RevokeSessionHandler;
   };
   authorizationProbeHandler?: F02AuthorizationProbeHandler;
+  eventHandlers?: {
+    createEventHandler: CreateEventHandler;
+    listOwnerEventsHandler: ListOwnerEventsHandler;
+  };
   sessionAuthentication?: SessionAuthenticationMiddleware;
   sameOrigin?: SameOriginMiddleware;
   close: () => Promise<void>;
@@ -135,6 +146,8 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   });
   const sessionTokens = new CryptoSessionTokenGateway();
   const unitOfWork = new PrismaUnitOfWork(prisma);
+  const eventRepository = new EventPrismaRepository(prisma);
+  const eventQueries = new EventPrismaQueries(prisma);
   const registerParticipant = new RegisterParticipantUseCase(
     userRepository,
     sessionRepository,
@@ -176,6 +189,11 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     maxAgeSeconds: config.sessionTtlSeconds,
     secure: new URL(config.webBaseUrl).protocol === 'https:',
   };
+  const createEvent = new CreateEventUseCase(
+    eventRepository,
+    () => new Date(),
+  );
+  const listOwnerEvents = new ListOwnerEventsUseCase(eventQueries);
 
   return {
     databaseHealth: new PrismaDatabaseHealthGateway(prisma),
@@ -201,6 +219,10 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
       sessionCookie.name,
     ),
     sameOrigin: new SameOriginMiddleware(config.webBaseUrl),
+    eventHandlers: {
+      createEventHandler: new CreateEventHandler(createEvent),
+      listOwnerEventsHandler: new ListOwnerEventsHandler(listOwnerEvents),
+    },
     close: async () => {
       await worker.stop();
       await prisma.$disconnect();
