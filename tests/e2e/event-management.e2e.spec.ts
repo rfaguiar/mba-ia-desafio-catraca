@@ -46,6 +46,34 @@ test.afterAll(async () => {
 });
 
 test.describe('F03 event management', () => {
+  test('keeps a past-start event in the creation form without persistence', async ({
+    page,
+  }) => {
+    await login(page, 'organizer-a@catraca.local');
+    const eventName = `Evento passado E2E ${Date.now()}`;
+    createdEventNames.add(eventName);
+
+    await page.goto('/organizer/events/new');
+    await page.getByLabel('Nome').fill(eventName);
+    await page.getByLabel('Início').fill(pastLocalDate());
+    await page.getByLabel('Local').fill('Sala sem persistência');
+    await page.getByLabel('Lotação').fill('10');
+    await page.getByLabel('Preço em reais').fill('100,00');
+    await page.getByRole('button', { name: 'Criar evento' }).click();
+
+    await expect(page).toHaveURL(/\/organizer\/events\/new$/u);
+    await expect(
+      page.getByText('Use uma data futura para o início do evento.'),
+    ).toBeVisible();
+    await expect(page.getByLabel('Nome')).toHaveValue(eventName);
+    await expect(page.getByLabel('Local')).toHaveValue(
+      'Sala sem persistência',
+    );
+    await expect(
+      prisma.event.count({ where: { name: eventName } }),
+    ).resolves.toBe(0);
+  });
+
   test('creates, publishes and reloads a stable event URL', async ({
     context,
     page,
@@ -216,6 +244,10 @@ async function expectNoSensitiveLeak(
 
 function futureLocalDate(): string {
   return new Date(Date.now() + 86_400_000).toISOString().slice(0, 16);
+}
+
+function pastLocalDate(): string {
+  return new Date(Date.now() - 86_400_000).toISOString().slice(0, 16);
 }
 
 async function expectEventCounter(
