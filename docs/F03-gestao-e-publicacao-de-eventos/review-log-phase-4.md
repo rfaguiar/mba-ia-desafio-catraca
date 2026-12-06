@@ -37,6 +37,7 @@ correção e nova revisão.
 | `9105d15` | `0297be7` | correções da revisão do PR #14 | 0 | 1 | UTC/pending corrigidos; fallback por nome ainda executava após capturar UUID |
 | `107bbe1` | `9105d15` | fallback somente sem ID | 1 documental | 0 | cleanup corrigido; hash ainda precisava ser registrado no diário |
 | `3393f26` | `107bbe1` | auditoria das correções do PR #14 | 1 documental | 0 | hashes registrados; a linha ainda marcava o registro final como pendente |
+| `e43ea8d` | `3393f26` | encerramento remoto prematuro | 2 | 2 | threads ainda não publicadas/resolvidas, timestamp futuro e cobertura sem qualificação |
 
 ## Evidência da correção final
 
