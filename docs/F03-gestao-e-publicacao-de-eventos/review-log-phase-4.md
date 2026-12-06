@@ -20,6 +20,15 @@ correção e nova revisão.
 | `f2c8546` | `a27bffb` | teardown de sessão | 1 | 0 | login que falhasse antes do registro ainda vazava sessão |
 | `e02559a` | `f2c8546` | teardown derivado do contexto | 0 comportamental | 0 | correção funcional revisada; restante era atribuição documental |
 | `a140558` | `e02559a` | registro do step 15 | 2 | 1 | tabela perdeu coluna/critério e o review ainda não estava referenciado |
+| `0ad276f` | `93710d3` | step 16 — gestão real | 1 | 0 | seed sobrescrevia estado persistido em reruns |
+| `fbee3de` | `0ad276f` | seed insert-only | 1 | 1 | fixtures expiravam e cleanup original era destrutivo |
+| `2f42194` | `fbee3de` | refresh condicional | 2 | 1 | setup/future branch e todos os campos não estavam cobertos |
+| `f8b4394` | `2f42194` | isolamento de fixtures | 1 | 0 | janela de falha de setup ainda vazava estado |
+| `f954a0e` | `f8b4394` | cleanup no setup | 1 | 0 | cleanup mascarava erro primário |
+| `2e317aa` | `f954a0e` | agregação de falhas | 0 | 0 | erro original e cleanup ficaram auditáveis |
+| `c1a02cf` | `2e317aa` | step 17 — edição | 1 | 1 | round-trip fora de UTC alterava o instante |
+| `92439c1` | `c1a02cf` | timezone local | 2 | 1 | DST/segundos e restauração de TZ ainda falhavam |
+| `c8f81cc` | `92439c1` | instante original | 1 documental | 0 | progresso global F03 não foi atualizado |
 
 ## Evidência da correção final
 
