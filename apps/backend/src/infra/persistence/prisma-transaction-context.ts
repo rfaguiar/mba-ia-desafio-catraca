@@ -9,6 +9,14 @@ export function activePrismaClient(
   return transactionContext.getStore() ?? fallback;
 }
 
+export function requirePrismaTransaction(): Prisma.TransactionClient {
+  const transaction = transactionContext.getStore();
+  if (!transaction) {
+    throw new Error('A Prisma transaction is required for this operation');
+  }
+  return transaction;
+}
+
 export function runWithPrismaTransaction<T>(
   transaction: Prisma.TransactionClient,
   work: () => Promise<T>,

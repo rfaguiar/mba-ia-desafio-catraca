@@ -5,7 +5,10 @@ import {
   CapacityBelowOccupiedError,
   EventNotFoundError,
 } from '../../../domain/event/errors.js';
-import { activePrismaClient } from '../../persistence/prisma-transaction-context.js';
+import {
+  activePrismaClient,
+  requirePrismaTransaction,
+} from '../../persistence/prisma-transaction-context.js';
 import { toDomain, toPersistence } from './event.mapper.js';
 
 export class EventPrismaRepository implements EventRepository {
@@ -22,7 +25,7 @@ export class EventPrismaRepository implements EventRepository {
     id: string,
     ownerId: string,
   ): Promise<Event | null> {
-    const client = activePrismaClient(this.prisma);
+    const client = requirePrismaTransaction();
     await client.$queryRaw`
       SELECT "id"
       FROM "events"
