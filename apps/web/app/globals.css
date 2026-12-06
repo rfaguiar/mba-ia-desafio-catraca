@@ -252,3 +252,14 @@ p {
 .organizer-card a {
   color: #f2be34;
 }
+
+.event-form-card {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+}
+
+.event-form-card h2 {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+}
