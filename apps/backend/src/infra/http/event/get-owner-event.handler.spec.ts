@@ -92,7 +92,10 @@ describe('event management HTTP routes', () => {
       expect(response.statusCode).toBe(404);
       expect(response.json()).toEqual({ error: 'not_found' });
       expect(response.body).not.toMatch(/Jazz|Rua|10000|3/u);
-      expect(getOwnerEvent.execute).toHaveBeenCalledTimes(0);
+      expect(getOwnerEvent.execute).toHaveBeenCalledWith({
+        principal: organizer,
+        eventId: hiddenId,
+      });
       await app.close();
     },
   );
@@ -333,11 +336,18 @@ describe('event management HTTP routes', () => {
     ['PATCH', { name: 'Novo' }],
     ['POST', undefined],
   ])(
-    'maps malformed IDs to not_found without calling %s use case',
+    'delegates malformed IDs to the %s use case for organizer handling',
     async (method, payload) => {
-      const getOwnerEvent = { execute: vi.fn<ExecuteGetOwnerEvent>() };
-      const updateEvent = { execute: vi.fn<ExecuteUpdateEvent>() };
-      const publishEvent = { execute: vi.fn<ExecutePublishEvent>() };
+      const notFound = new EventNotFoundError();
+      const getOwnerEvent = {
+        execute: vi.fn<ExecuteGetOwnerEvent>().mockRejectedValue(notFound),
+      };
+      const updateEvent = {
+        execute: vi.fn<ExecuteUpdateEvent>().mockRejectedValue(notFound),
+      };
+      const publishEvent = {
+        execute: vi.fn<ExecutePublishEvent>().mockRejectedValue(notFound),
+      };
       const app = buildApp({
         getOwnerEvent,
         updateEvent,
@@ -356,9 +366,76 @@ describe('event management HTTP routes', () => {
 
       expect(response.statusCode).toBe(404);
       expect(response.json()).toEqual({ error: 'not_found' });
-      expect(getOwnerEvent.execute).not.toHaveBeenCalled();
-      expect(updateEvent.execute).not.toHaveBeenCalled();
-      expect(publishEvent.execute).not.toHaveBeenCalled();
+      const expected = {
+        principal: organizer,
+        eventId: 'event-inexistente',
+      };
+      if (method === 'GET') {
+        expect(getOwnerEvent.execute).toHaveBeenCalledWith(expected);
+      } else if (method === 'PATCH') {
+        expect(updateEvent.execute).toHaveBeenCalledWith({
+          ...expected,
+          name: 'Novo',
+        });
+      } else {
+        expect(publishEvent.execute).toHaveBeenCalledWith(expected);
+      }
+      await app.close();
+    },
+  );
+
+  test.each([
+    ['GET', undefined],
+    ['PATCH', { name: 'Novo' }],
+    ['POST', undefined],
+  ])(
+    'preserves participant %s authorization for malformed IDs',
+    async (method, payload) => {
+      const forbidden = new ForbiddenError();
+      const getOwnerEvent = {
+        execute: vi.fn<ExecuteGetOwnerEvent>().mockRejectedValue(forbidden),
+      };
+      const updateEvent = {
+        execute: vi.fn<ExecuteUpdateEvent>().mockRejectedValue(forbidden),
+      };
+      const publishEvent = {
+        execute: vi.fn<ExecutePublishEvent>().mockRejectedValue(forbidden),
+      };
+      const app = buildApp({
+        getOwnerEvent,
+        updateEvent,
+        publishEvent,
+      });
+      const path = method === 'POST'
+        ? '/api/organizer/events/event-inexistente/publish'
+        : '/api/organizer/events/event-inexistente';
+
+      const response = await app.inject({
+        method: method as 'GET' | 'PATCH' | 'POST',
+        url: path,
+        headers: {
+          cookie: 'catraca_session=participant',
+          origin: 'http://127.0.0.1:3000',
+        },
+        ...(payload ? { payload } : {}),
+      });
+
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toEqual({ error: 'forbidden' });
+      const expectedPrincipal = {
+        principal: participant,
+        eventId: 'event-inexistente',
+      };
+      if (method === 'GET') {
+        expect(getOwnerEvent.execute).toHaveBeenCalledWith(expectedPrincipal);
+      } else if (method === 'PATCH') {
+        expect(updateEvent.execute).toHaveBeenCalledWith({
+          ...expectedPrincipal,
+          name: 'Novo',
+        });
+      } else {
+        expect(publishEvent.execute).toHaveBeenCalledWith(expectedPrincipal);
+      }
       await app.close();
     },
   );

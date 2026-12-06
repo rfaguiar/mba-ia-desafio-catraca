@@ -4,6 +4,7 @@ import {
 } from '../../domain/_shared/errors.js';
 import type { UnitOfWork } from '../../domain/_shared/unit-of-work.js';
 import type { EventRepository } from '../../domain/event/event.repository.js';
+import { EventId } from '../../domain/event/event-id.vo.js';
 import { EventNotFoundError } from '../../domain/event/errors.js';
 import type { AuthorizeEventOwnerUseCase } from '../authorization/authorize-event-owner.usecase.js';
 import { toOutput } from './create-event.dto.js';
@@ -29,6 +30,7 @@ export class PublishEventUseCase {
     const principal = input.principal;
     if (!principal) throw new UnauthenticatedError();
     if (principal.role !== 'organizer') throw new ForbiddenError();
+    if (!EventId.isValid(input.eventId)) throw new EventNotFoundError();
 
     return this.unitOfWork.run(async () => {
       const event = await this.eventRepository.findByIdForUpdate(

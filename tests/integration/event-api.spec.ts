@@ -337,6 +337,10 @@ async function createEvent(
       ...input,
     }),
   });
+  if (response.status === 201) {
+    const accepted = await response.clone().json() as { id: string };
+    createdEventIds.add(accepted.id);
+  }
   expect(response.status).toBe(201);
   const output = await response.json() as { id: string };
   expect(output).toMatchObject({
@@ -351,7 +355,6 @@ async function createEvent(
     status: 'draft',
     managementUrl: `/organizer/events/${output.id}`,
   });
-  createdEventIds.add(output.id);
   return output;
 }
 

@@ -144,6 +144,23 @@ describe('UpdateEventUseCase', () => {
     ).rejects.toMatchObject({ code, status });
     expect(repository.findByIdForUpdate).not.toHaveBeenCalled();
   });
+
+  test('maps a malformed organizer id before loading the event', async () => {
+    const repository = createRepository();
+
+    await expect(
+      createUseCase(repository).execute({
+        principal: organizer,
+        eventId: 'event-inexistente',
+        name: 'Novo nome',
+      }),
+    ).rejects.toMatchObject({
+      code: 'not_found',
+      status: 404,
+      details: undefined,
+    });
+    expect(repository.findByIdForUpdate).not.toHaveBeenCalled();
+  });
 });
 
 function createUseCase(

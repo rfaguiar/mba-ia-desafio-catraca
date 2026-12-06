@@ -3,6 +3,7 @@ import {
   UnauthenticatedError,
 } from '../../domain/_shared/errors.js';
 import type { EventQueries } from '../../domain/event/event.queries.js';
+import { EventId } from '../../domain/event/event-id.vo.js';
 import { EventNotFoundError } from '../../domain/event/errors.js';
 import type {
   GetOwnerEventInput,
@@ -18,6 +19,7 @@ export class GetOwnerEventUseCase {
     if (input.principal.role !== 'organizer') {
       throw new ForbiddenError();
     }
+    if (!EventId.isValid(input.eventId)) throw new EventNotFoundError();
 
     const event = await this.eventQueries.getOwned(
       input.eventId,

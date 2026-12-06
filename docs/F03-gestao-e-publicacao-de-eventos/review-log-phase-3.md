@@ -19,6 +19,7 @@ revisão.
 | `65ed750` | `20abed1` | `20abed1...65ed750` | 0 | 2 medium | ID inválido chegava ao Prisma; visitante podia receber `invalid_origin` antes de 401 |
 | `2cb6afa` | `65ed750` | `65ed750...2cb6afa` | 1 medium | 0 | faltava regressão de ID malformado em PATCH/POST |
 | `9f1323b` | `2cb6afa` | `2cb6afa...9f1323b` | 0 | 0 | GET/PATCH/POST rejeitam ID inválido sem chamar casos de uso |
+| corretivo pós-PR | `9f1323b` | a registrar | pendente | pendente | UUID é validado no caso de uso somente depois de 401/403 |
 
 ## Revisão cumulativa
 
