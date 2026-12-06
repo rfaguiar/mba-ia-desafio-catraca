@@ -9,9 +9,12 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
 const createdEventNames = new Set<string>();
-const createdSessionHashes = new Set<string>();
 
-test.afterEach(async () => {
+test.afterEach(async ({ context }) => {
+  const sessionHashes = (await context.cookies())
+    .filter((cookie) => cookie.name === 'catraca_session')
+    .map((cookie) => hashSessionToken(cookie.value));
+
   try {
     if (createdEventNames.size > 0) {
       await prisma.event.deleteMany({
@@ -20,12 +23,11 @@ test.afterEach(async () => {
     }
   } finally {
     createdEventNames.clear();
-    if (createdSessionHashes.size > 0) {
+    if (sessionHashes.length > 0) {
       await prisma.session.deleteMany({
-        where: { tokenHash: { in: [...createdSessionHashes] } },
+        where: { tokenHash: { in: sessionHashes } },
       });
     }
-    createdSessionHashes.clear();
   }
 });
 
@@ -46,7 +48,6 @@ test.describe('F03 event management', () => {
     const sessionHash = createHash('sha256')
       .update(sessionCookie.value, 'utf8')
       .digest('hex');
-    createdSessionHashes.add(sessionHash);
     await expect(
       prisma.session.findUnique({ where: { tokenHash: sessionHash } }),
     ).resolves.not.toBeNull();
@@ -147,4 +148,8 @@ async function expectNoSensitiveLeak(
 
 function futureLocalDate(): string {
   return new Date(Date.now() + 86_400_000).toISOString().slice(0, 16);
+}
+
+function hashSessionToken(token: string): string {
+  return createHash('sha256').update(token, 'utf8').digest('hex');
 }
