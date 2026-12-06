@@ -62,11 +62,7 @@ export class CapacityBelowOccupiedError extends ConflictError {
   readonly status = 409;
 
   constructor(minCapacity: number) {
-    super(
-      'Event capacity cannot be below occupied seats',
-      { minCapacity },
-      { minCapacity },
-    );
+    super('Event capacity cannot be below occupied seats', { minCapacity });
   }
 }
 

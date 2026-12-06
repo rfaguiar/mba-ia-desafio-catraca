@@ -13,6 +13,12 @@ adicionais e nova leitura.
 | 3 | `5a803e6` | `cbdc51a` | Standards 0 / Spec 0 | agregado, criação, `401`/`403` e trilha auditável conferidos |
 | 4 | `f8d559d` | `90bdafb` | Standards 0 / Spec 0 | persistência, migração e auditoria do boundary conferidas |
 
+## Revisão cumulativa pré-PR
+
+| Escopo | Resultado inicial | Disposição |
+|---|---|---|
+| `master...HEAD` | Standards 1 / Spec 2 | Valores acima de `INTEGER` agora são rejeitados; alteração prematura do mapper HTTP central foi revertida. Releitura pendente do commit corretivo. |
+
 ## Encerramento
 
 Os commits funcionais dos steps permaneceram verdes. O repositório não possui

@@ -10,7 +10,10 @@ describe('EventPrice', () => {
     },
   );
 
-  test.each([0, -1, 1.5, Number.NaN])('rejects invalid price %s', (value) => {
-    expect(() => EventPrice.create(value)).toThrow(InvalidEventPriceError);
-  });
+  test.each([0, -1, 1.5, Number.NaN, 2_147_483_648])(
+    'rejects invalid price %s',
+    (value) => {
+      expect(() => EventPrice.create(value)).toThrow(InvalidEventPriceError);
+    },
+  );
 });

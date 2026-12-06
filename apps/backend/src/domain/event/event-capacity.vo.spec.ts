@@ -10,7 +10,7 @@ describe('EventCapacity', () => {
     expect(EventCapacity.create(value).value).toBe(value);
   });
 
-  test.each([0, -1, 1.5, Number.NaN])(
+  test.each([0, -1, 1.5, Number.NaN, 2_147_483_648])(
     'rejects invalid capacity %s',
     (value) => {
       expect(() => EventCapacity.create(value)).toThrow(

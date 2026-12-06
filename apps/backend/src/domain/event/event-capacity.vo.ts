@@ -7,7 +7,11 @@ export class EventCapacity {
   private constructor(readonly value: number) {}
 
   static create(value: number, occupiedSeats = 0): EventCapacity {
-    if (!Number.isSafeInteger(value) || value < 1) {
+    if (
+      !Number.isSafeInteger(value) ||
+      value < 1 ||
+      value > 2_147_483_647
+    ) {
       throw new InvalidEventCapacityError();
     }
     if (!Number.isSafeInteger(occupiedSeats) || occupiedSeats < 0) {

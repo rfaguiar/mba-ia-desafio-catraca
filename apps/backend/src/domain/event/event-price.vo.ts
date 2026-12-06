@@ -4,7 +4,11 @@ export class EventPrice {
   private constructor(readonly value: number) {}
 
   static create(value: number): EventPrice {
-    if (!Number.isSafeInteger(value) || value <= 0) {
+    if (
+      !Number.isSafeInteger(value) ||
+      value <= 0 ||
+      value > 2_147_483_647
+    ) {
       throw new InvalidEventPriceError();
     }
     return new EventPrice(value);
