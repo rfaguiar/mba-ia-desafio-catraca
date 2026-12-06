@@ -20,6 +20,8 @@ correção e nova revisão.
 | `f2c8546` | `a27bffb` | teardown de sessão | 1 | 0 | login que falhasse antes do registro ainda vazava sessão |
 | `e02559a` | `f2c8546` | teardown derivado do contexto | 0 comportamental | 0 | correção funcional revisada; restante era atribuição documental |
 | `a140558` | `e02559a` | registro do step 15 | 2 | 1 | tabela perdeu coluna/critério e o review ainda não estava referenciado |
+| `31b7619` | `a140558` | revisão auditável do step 15 | 0 | 1 | colunas restauradas; cobertura literal ainda estava superestimada |
+| `93710d3` | `31b7619` | qualificação da evidência | 0 | 0 | cenários passaram a declarar cobertura comportamental equivalente |
 | `0ad276f` | `93710d3` | step 16 — gestão real | 1 | 0 | seed sobrescrevia estado persistido em reruns |
 | `fbee3de` | `0ad276f` | seed insert-only | 1 | 1 | fixtures expiravam e cleanup original era destrutivo |
 | `2f42194` | `fbee3de` | refresh condicional | 2 | 1 | setup/future branch e todos os campos não estavam cobertos |
@@ -35,17 +37,17 @@ correção e nova revisão.
 
 ## Evidência da correção final
 
-O diff `f2c8546...e02559a` foi reavaliado em contextos Standards/Spec
-separados. Spec terminou sem achados; Standards não encontrou problema no
-teardown, somente a omissão do hash deste commit no diário. Esta entrada
-documental fecha essa atribuição e restaura as colunas auditáveis.
+O diff `6fb6469...c7eca5c` foi reavaliado em contextos Standards/Spec
+separados e terminou em 0/0: a edição conflitante preserva a linha Prisma
+integral, incluindo ID, propriedade, estado e timestamps. Todas as correções
+anteriores também possuem hash, pai e disposition auditáveis acima.
 
 ## Runtime da fase
 
 Após a inicialização do Docker Desktop, `npm run up` publicou migrations,
-seed, backend, web e BFF reais. A suite integrada passou com 10/10 testes, o
-backend com 246/246 e o Playwright com 17/17; a jornada F03 foi executada em
-2,6s. Uma execução inicial de três testes Fastify expirou sob carga paralela;
-o foco de 50/50 e a repetição integral 246/246 passaram depois.
+seed, backend, web e BFF reais. `npm run gates` passou com 12/12 testes
+integrados e 17/17 Playwright; as suítes de workspace passaram com 247/247
+backend e 37/37 web. Uma execução inicial de três testes Fastify expirou sob
+carga paralela; o foco de 50/50 e a repetição integral 247/247 passaram depois.
 
 Essas revisões não substituem o evaluator canônico da feature completa.
