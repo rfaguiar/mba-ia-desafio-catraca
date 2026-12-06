@@ -6,7 +6,7 @@
 - Branch: `feature/F03-gestao-e-publicacao-de-eventos-fase-03`
 - Início: 2026-12-06T10:16:21Z
 - Escopo: fase 3 — publicação explícita, termos de compra e boundaries HTTP
-- Baseline: `e4a978c` (`master`, PR #10 mergeado)
+- Baseline: `a02d716` (`master`, PR #12 mergeado)
 - Dependências: F01 e F02 concluídas na baseline
 
 ## Slices auditáveis
@@ -21,12 +21,48 @@
 | 6 | Detalhe por URL própria | concluído | `c606bfe` — `feat(F03): ocultar detalhe de evento alheio` | red pelo caso de uso ausente; 7/7 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; integração Prisma criada, mas bloqueada pelo mesmo runtime indisponível | SVC-OWNERSHIP-01/02 e base de API-DETAIL-01/02/03 | Standards 0 / Spec 0 | ausência e evento alheio convergem na query `getOwned` e no único erro `not_found`, sem carregar antes o evento alheio |
 | 7 | Edição válida | concluído | `9ef6c9e` — `feat(F03): editar evento próprio atomicamente` | red por `Event.update` e caso de uso ausentes; 12/12 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes | SVC-UPDATE-01; API-UPDATE-03/04/05 (seams de serviço) | Standards 0 hard; Spec 0 acionável (capacidade vai ao step 8; snapshot de preço ao step 10) | a entidade reconstrói e valida todos os valores antes de mutar; visitante/participante são barrados antes da carga e alheio/inexistente convergem em `not_found` |
 | 8 | Limite de capacidade ocupada | concluído | `7ea6fdb` — `feat(F03): proteger capacidade ocupada em transação`; corretivo `96fb95b` — `fix(F03): releer capacidade após atualização` | red pelo uso ainda de `save` e por ocupação obsoleta na saída concorrente; 20/20 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; teste Prisma de snapshot obsoleto criado, mas sua execução depende de PostgreSQL/Docker | SVC-CAPACITY-01/02; API-UPDATE-01/02 (seams de serviço) | commit inicial e corretivo: Standards 0 / Spec 0 | `occupied_seats` é preservado pelo update condicional; redução concorrente falha com `minCapacity` atual; o DTO é serializado somente após releitura do estado persistido na mesma transação. A execução da corrida em PostgreSQL real permanece bloqueada pelo host |
-| 9 | Publicação explícita | concluído | `c4effdb` — `feat(F03): publicar evento próprio`; corretivo `test(F03): cobrir publicacao transacional` (este commit) | red por método/caso de uso ausentes; 18/18 focados verdes; lint, typecheck, dependências, estrutura, ciclos, exports, build, scan de segredos e `git diff --check` verdes; suíte backend: 173 testes verdes; teste Prisma real da publicação foi materializado, mas 9 testes da suite permanecem bloqueados por PostgreSQL indisponível em `127.0.0.1:5433` | R02; API-PUBLISH-01/02/03/04 no seam de serviço; transição `draft` → `published` | commit inicial Standards 1 / Spec 0; corretivo em revisão | publicação exige organizador e usa `findByIdForUpdate` na Unit of Work; alheio/inexistente convergem em `not_found`; repetição/cancelado permanecem `event_not_operable` |
-| 10 | Termos de compra | concluído | `b2c4a28` — `feat(F03): expor termos atuais de compra`; corretivo `refactor(F03): restringir query de termos` (este commit) | red pelo caso de uso/porta ausentes; 12/12 focados verdes; lint, typecheck, arquitetura, build, scan de segredos e `git diff --check` verdes; teste Prisma real da filtragem foi materializado, mas permanece bloqueado por PostgreSQL indisponível | R03; SVC-TERMS-01/02/03 | commit inicial Standards 1 / Spec 1; corretivo em revisão | snapshot retorna valores congelados e `observedAt`; a query própria seleciona somente id/capacidade/ocupação/preço e filtra `published`; draft/cancelled/inexistente convergem em `not_found` |
-| 11 | Criação e listagem HTTP | concluído | `713f952` — `feat(F03): expor criacao e listagem HTTP`; `d635df2` — `test(F03): integrar API de eventos`; `b2eed1b` — `test(F03): endurecer cleanup e contrato HTTP`; corretivo `test(F03): limpar vazamentos de invalidos` (este commit) | red por handlers/rotas ausentes; 9/9 `inject()` verdes; lint, typecheck, arquitetura, build, scan de segredos e `git diff --check` verdes; integração real cobre login, sessão, `Origin`, persistência, isolamento, DTO completo e todas as invariantes de criação sem mutação; a execução dos 3 casos recebeu `ECONNREFUSED 127.0.0.1:4000` porque o runtime/PostgreSQL não está disponível | R01/R02/R04; API-CREATE-01/02/03/04/05 e API-LIST-01/02/03 | commit inicial Standards 1 / Spec 0; corretivos Standards 1 / Spec 1 e Standards 1 / Spec 0; corretivo final em revisão | POST valida shape estrito, aplica `Origin` e retorna 201; GET usa principal autenticado e `EventQueries`; cleanup agrega falhas e registra qualquer 201 inesperado antes da asserção |
-| 12 | Detalhe, edição e publicação HTTP | concluído | `65ed750` — `feat(F03): expor gestao e publicacao HTTP`; `2cb6afa` — `fix(F03): neutralizar IDs e priorizar sessao`; corretivo `test(F03): cobrir IDs malformados em mutacoes` (este commit) | red por handlers/rotas ausentes; 43/43 focados verdes após correção; lint, typecheck, arquitetura, build, scan de segredos e `git diff --check` verdes; integração real cobre 404 neutro, edição atômica, ocupação/minCapacity, publicação repetida, cancelado e alheio, mas os 4 casos recebem `ECONNREFUSED 127.0.0.1:4000` porque o runtime/PostgreSQL não está disponível | R01/R02/R03/R04; API-DETAIL-01/02/03, API-UPDATE-01/02/03/04/05 e API-PUBLISH-01/02/03/04 | commit inicial Standards 0 / Spec 2; correção Standards 1 / Spec 0; corretivo final em revisão | PATCH aceita somente campos controlados e exige ao menos um; mutações autenticam antes de `Origin`; GET/PATCH/POST com ID não-UUID retornam `404` sem chamar casos de uso; `capacity_below_occupied` expõe somente `minCapacity` |
+| 9 | Publicação explícita | concluído | `c4effdb` — `feat(F03): publicar evento próprio`; corretivo `1e7f052` | red por método/caso de uso ausentes; 18/18 focados verdes; lint, typecheck, dependências, estrutura, ciclos, exports, build, scan de segredos e `git diff --check` verdes; suíte backend: 173 testes verdes; teste Prisma real da publicação foi materializado, mas a suite permaneceu bloqueada por PostgreSQL indisponível em `127.0.0.1:5433` | R02; API-PUBLISH-01/02/03/04 no seam de serviço; transição `draft` → `published` | commit inicial Standards 1 / Spec 0; corretivo Standards 0 / Spec 0 | publicação exige organizador e usa `findByIdForUpdate` na Unit of Work; alheio/inexistente convergem em `not_found`; repetição/cancelado permanecem `event_not_operable` |
+| 10 | Termos de compra | concluído | `b2c4a28` — `feat(F03): expor termos atuais de compra`; corretivo `dd622f6` | red pelo caso de uso/porta ausentes; 12/12 focados verdes; lint, typecheck, arquitetura, build, scan de segredos e `git diff --check` verdes; teste Prisma real da filtragem foi materializado, mas permanece bloqueado por PostgreSQL indisponível | R03; SVC-TERMS-01/02/03 | commit inicial Standards 1 / Spec 1; corretivo Standards 0 / Spec 0 | snapshot retorna valores congelados e `observedAt`; a query própria seleciona somente id/capacidade/ocupação/preço e filtra `published`; draft/cancelled/inexistente convergem em `not_found` |
+| 11 | Criação e listagem HTTP | concluído | `713f952`; `d635df2`; `b2eed1b`; corretivo `20abed1` | red por handlers/rotas ausentes; 9/9 `inject()` verdes; lint, typecheck, arquitetura, build, scan de segredos e `git diff --check` verdes; integração real cobre login, sessão, `Origin`, persistência, isolamento, DTO completo e todas as invariantes de criação sem mutação; os casos receberam `ECONNREFUSED 127.0.0.1:4000` porque o runtime/PostgreSQL não está disponível | R01/R02/R04; API-CREATE-01/02/03/04/05 e API-LIST-01/02/03 | revisão final Standards 0 / Spec 0 após três corretivos | POST valida shape estrito, aplica `Origin` e retorna 201; GET usa principal autenticado e `EventQueries`; cleanup agrega falhas e registra qualquer 201 inesperado antes da asserção |
+| 12 | Detalhe, edição e publicação HTTP | concluído | `65ed750`; `2cb6afa`; corretivo `9f1323b` | red por handlers/rotas ausentes; 43/43 focados verdes após correção; lint, typecheck, arquitetura, build, scan de segredos e `git diff --check` verdes; integração real cobre 404 neutro, edição atômica, ocupação/minCapacity, publicação repetida, cancelado e alheio, mas os casos recebem `ECONNREFUSED 127.0.0.1:4000` porque o runtime/PostgreSQL não está disponível | R01/R02/R03/R04; API-DETAIL-01/02/03, API-UPDATE-01/02/03/04/05 e API-PUBLISH-01/02/03/04 | revisão final Standards 0 / Spec 0 após dois corretivos | PATCH aceita somente campos controlados e exige ao menos um; mutações autenticam antes de `Origin`; GET/PATCH/POST com ID não-UUID retornam `404` sem chamar casos de uso; `capacity_below_occupied` expõe somente `minCapacity` |
 
 | R12-1 | Correção de revisão concorrente | concluído | `87efc08` — `fix(F03): serializar edicoes parciais`; corretivo `328515b` — `fix(F03): exigir transacao para lock` | red por ausência de `findByIdForUpdate` e por fallback fora de transação; 28/28 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; teste concorrente Prisma materializado | SVC-UPDATE-01; SVC-CAPACITY-01/02; atomicidade de edição parcial | `87efc08`: Standards 1 judgment / Spec 0; `328515b`: Standards 0 / Spec 0 | carga de edição usa `FOR UPDATE` filtrado por evento e proprietário, falha explicitamente fora da Unit of Work; o teste de listagem usa datas distintas em vez de depender da ordem UUID |
+
+## Verificação da fase 3
+
+- Status: implementação dos steps 9–12 concluída e revisada; F03 permanece
+  `implementing` porque BFF, UI, catálogo, jornadas browser e avaliação
+  canônica pertencem às fases 4–5.
+- Branch: `feature/F03-gestao-e-publicacao-de-eventos-fase-03`, baseada em
+  `a02d716` (`master`, PR #12 mergeado).
+- Steps entregues: publicação explícita, termos atuais imutáveis de compra,
+  criação/listagem HTTP e detalhe/edição/publicação HTTP.
+- Gates finais da fase: Prisma generate, lint, typecheck, arquitetura completa,
+  build backend/web, audit, scan de segredos, preparation, delivery e artifacts
+  verdes. Root 16/16 e web 19/19 verdes; backend executou 205 testes verdes e
+  22 skipped antes de quatro suites Prisma bloquearem no host.
+- Runtime: `npm run gates` chegou ao smoke/runtime, mas Docker não estava
+  acessível pelo named pipe `dockerDesktopLinuxEngine`; a integração
+  `event-api.spec.ts` também recebeu `ECONNREFUSED 127.0.0.1:4000`. Não há
+  claim de execução PostgreSQL/HTTP real neste host.
+- Revisões: todos os boundaries funcionais, corretivos e testes receberam
+  revisor Standards/Spec separado e terminaram em 0/0. O rastreamento está em
+  `review-log-phase-3.md`; nenhuma revisão substitui o `evaluator`.
+- Prerequisites: contas de F02 e configuração `.env.test` continuam
+  disponíveis. Os eventos fixture/seed e as jornadas browser permanecem para
+  fases posteriores; esta fase não os apresenta como conclusão canônica.
+- Readiness parcial: SVC-TERMS-01/02/03, publicação e os boundaries privados
+  HTTP têm seams públicos; vitrine, BFF, UI/E2E e catálogo continuam fora do
+  diff desta fase.
+- Desvio de estrutura: o step 10 usa `purchase-event-terms.queries.ts` e
+  `PurchaseEventTermsPrismaQueries`, em vez da nomenclatura de gateway da
+  spec, porque o boundary é leitura de banco e as regras Clean Architecture
+  exigem uma porta Queries específica. O contrato observável foi preservado.
+- Regressões: nenhuma observada nos testes executados; runtime integrado ainda
+  não pôde ser exercitado por indisponibilidade do Docker.
+- Rollback: reverter os commits da fase 3 remove publicação/termos/rotas sem
+  migration ou mudança persistente de schema; nenhuma linha de seed F03 foi
+  alterada.
 
 ## Verificação da fase 2
 
