@@ -4,7 +4,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../../../generated/client/client.js';
 import { config } from '../../../config/env.js';
+import { EventOwnershipAuthorizer } from '../../../domain/authorization/event-ownership.gateway.js';
 import { Event } from '../../../domain/event/event.entity.js';
+import { AuthorizeEventOwnerUseCase } from '../../../usecase/authorization/authorize-event-owner.usecase.js';
+import { PublishEventUseCase } from '../../../usecase/event/publish-event.usecase.js';
+import type { ResolveSessionPrincipal } from '../../../usecase/session/resolve-session.dto.js';
 import { PrismaUnitOfWork } from '../../persistence/prisma-unit-of-work.js';
 import { EventPrismaQueries } from '../../queries/event/event.prisma-queries.js';
 import { EventPrismaRepository } from './event.prisma.repository.js';
@@ -119,6 +123,31 @@ describe('EventPrismaRepository', () => {
     await repository.delete(event.id);
 
     await expect(repository.findById(event.id)).resolves.toBeNull();
+  });
+
+  test('persists publication through the public use case transaction', async () => {
+    const event = createEvent();
+    await repository.save(event);
+    const useCase = new PublishEventUseCase(
+      repository,
+      new AuthorizeEventOwnerUseCase(new EventOwnershipAuthorizer()),
+      () => new Date('2026-12-06T13:00:00.000Z'),
+      new PrismaUnitOfWork(prisma),
+    );
+
+    const output = await useCase.execute({
+      principal: organizerPrincipal,
+      eventId: event.id,
+    });
+
+    expect(output).toMatchObject({
+      id: event.id,
+      status: 'published',
+    });
+    await expect(repository.findById(event.id)).resolves.toMatchObject({
+      status: 'published',
+      updatedAt: new Date('2026-12-06T13:00:00.000Z'),
+    });
   });
 
   test('lists only events owned by the requested principal', async () => {
@@ -320,6 +349,13 @@ describe('EventPrismaRepository', () => {
     ).toContain("WHERE ((status)::text = 'published'::text)");
   });
 });
+
+const organizerPrincipal: ResolveSessionPrincipal = {
+  id: ownerId,
+  name: 'Organizador A',
+  email: 'organizer-a@catraca.local',
+  role: 'organizer',
+};
 
 function createEvent(
   name = 'Evento persistido',
