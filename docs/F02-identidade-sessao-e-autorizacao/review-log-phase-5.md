@@ -90,3 +90,21 @@ Rodadas da correção:
   contra o UUID persistido; Standards 0 / Spec 0.
 - Gates finais: focused Playwright 1/1 e `npm run gates` exit 0, com
   integração 5/5 e Playwright 16/16.
+
+### Evidência auditável das revisões pós-correção
+
+| Round | Diff fixado | Contextos isolados | Standards | Spec | Disposição |
+|---|---|---|---:|---:|---|
+| correção PR | `git diff 866b0558271c86446142d091344a745386eba55f...990f60c96d50fff8724fe06bc16f7210edca1886` | `pr10-fixes-standards`, `pr10-fixes-spec` | 0 | 1 | comparar UUID persistido |
+| correção da correção | `git diff 990f60c96d50fff8724fe06bc16f7210edca1886...fe7eadaa7ceb1577e3b23e84c05ea7e0b2728fc7` | `pr10-fixes-standards-r2`, `pr10-fixes-spec-r2` | 0 | 0 | boundary funcional fechado |
+| evidência documental | `git diff fe7eadaa7ceb1577e3b23e84c05ea7e0b2728fc7...1b3eb44b84add573657a190bdbd8b513d98d4f88` | `pr10-evidence-standards`, `pr10-evidence-spec` | 0 | 2 | publicar, resolver threads e fixar a evidência remota |
+
+Estado remoto confirmado em `2026-12-06T09:57:52Z`:
+
+- HEAD do PR #10: `1b3eb44b84add573657a190bdbd8b513d98d4f88`;
+- threads `r4814060222`, `r4814060243`, `r4814060250` e
+  `r4814060268`: `isResolved=true`;
+- três threads marcados `isOutdated=true` pelo diff corrigido, sem
+  substituir a disposição auditável `addressed`;
+- gate remoto da branch iniciado no Actions run
+  `47635828714/job/146038655890`.

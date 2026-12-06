@@ -807,3 +807,10 @@
 - Correção da revisão:
   `fe7eadaa7ceb1577e3b23e84c05ea7e0b2728fc7`.
 - Revisão final pós-correção: Standards 0 / Spec 0.
+- Threads `r4814060222`, `r4814060243`, `r4814060250` e
+  `r4814060268` resolvidos como `addressed` no PR #10 após o push do
+  commit `1b3eb44b84add573657a190bdbd8b513d98d4f88`.
+- Revalidação remota: 4/4 review threads resolvidos; três estavam
+  `outdated` pelo novo diff e todos preservam a correção aplicada.
+- Evidência de revisão pós-commit fixada em `review-log-phase-5.md`
+  com parent, HEAD, comando do diff e contextos Standards/Spec.
