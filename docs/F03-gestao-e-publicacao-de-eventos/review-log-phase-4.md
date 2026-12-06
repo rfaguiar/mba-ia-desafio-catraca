@@ -38,6 +38,7 @@ correção e nova revisão.
 | `107bbe1` | `9105d15` | fallback somente sem ID | 1 documental | 0 | cleanup corrigido; hash ainda precisava ser registrado no diário |
 | `3393f26` | `107bbe1` | auditoria das correções do PR #14 | 1 documental | 0 | hashes registrados; a linha ainda marcava o registro final como pendente |
 | `e43ea8d` | `3393f26` | encerramento remoto prematuro | 2 | 2 | threads ainda não publicadas/resolvidas, timestamp futuro e cobertura sem qualificação |
+| `49fc629` | `e43ea8d` | estado pré-publicação | 0 | 0 | registro factual antes do push; em seguida o PR avançou para este head e os três threads foram resolvidos |
 
 ## Evidência da correção final
 
