@@ -33,10 +33,11 @@ export class UpdateEventUseCase {
       throw new ForbiddenError();
     }
     if (!EventId.isValid(input.eventId)) throw new EventNotFoundError();
+    const eventId = EventId.from(input.eventId).value;
 
     return this.unitOfWork.run(async () => {
       const event = await this.eventRepository.findByIdForUpdate(
-        input.eventId,
+        eventId,
         principal.id,
       );
       if (!event) {

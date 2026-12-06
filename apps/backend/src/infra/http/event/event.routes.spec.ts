@@ -13,6 +13,7 @@ import type {
   ListOwnerEventsOutput,
 } from '../../../usecase/event/list-owner-events.dto.js';
 import type { ResolveSessionPrincipal } from '../../../usecase/session/resolve-session.dto.js';
+import { AuthorizeEventMutationUseCase } from '../../../usecase/event/authorize-event-mutation.usecase.js';
 import { buildFastifyServer } from '../fastify-server.js';
 import { SameOriginMiddleware } from '../middleware/same-origin.js';
 import type { HttpRequest } from '../types.js';
@@ -96,6 +97,26 @@ describe('event creation and owner-list HTTP routes', () => {
       error: 'invalid_request',
       fields: expect.any(Object),
     });
+    expect(createEvent.execute).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  test('rejects a participant before parsing an invalid creation body', async () => {
+    const createEvent = { execute: vi.fn<ExecuteCreateEvent>() };
+    const app = buildApp({ createEvent });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/organizer/events',
+      headers: {
+        cookie: 'catraca_session=participant',
+        origin: 'http://127.0.0.1:3000',
+      },
+      payload: {},
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({ error: 'forbidden' });
     expect(createEvent.execute).not.toHaveBeenCalled();
     await app.close();
   });
@@ -209,7 +230,10 @@ function buildApp(overrides: {
   };
   return buildFastifyServer({
     routes: eventRoutes({
-      createEventHandler: new CreateEventHandler(createEvent),
+      createEventHandler: new CreateEventHandler(
+        createEvent,
+        new AuthorizeEventMutationUseCase(),
+      ),
       listOwnerEventsHandler: new ListOwnerEventsHandler(listOwnerEvents),
       getOwnerEventHandler: { handle: async () => ({ status: 200 }) },
       updateEventHandler: { handle: async () => ({ status: 200 }) },

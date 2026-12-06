@@ -18,6 +18,7 @@ import type {
   PublishEventOutput,
 } from '../../../usecase/event/publish-event.dto.js';
 import type { ResolveSessionPrincipal } from '../../../usecase/session/resolve-session.dto.js';
+import { AuthorizeEventMutationUseCase } from '../../../usecase/event/authorize-event-mutation.usecase.js';
 import type {
   UpdateEventInput,
   UpdateEventOutput,
@@ -149,6 +150,44 @@ describe('event management HTTP routes', () => {
         error: 'invalid_request',
         fields: expect.any(Object),
       });
+      expect(updateEvent.execute).not.toHaveBeenCalled();
+      await app.close();
+    },
+  );
+
+  test.each([
+    [
+      'participant',
+      'catraca_session=participant',
+      eventId,
+      403,
+      'forbidden',
+    ],
+    [
+      'organizer',
+      'catraca_session=organizer',
+      'event-inexistente',
+      404,
+      'not_found',
+    ],
+  ])(
+    'rejects %s authorization before parsing an invalid update body',
+    async (_label, cookie, pathEventId, status, error) => {
+      const updateEvent = { execute: vi.fn<ExecuteUpdateEvent>() };
+      const app = buildApp({ updateEvent });
+
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/api/organizer/events/${pathEventId}`,
+        headers: {
+          cookie,
+          origin: 'http://127.0.0.1:3000',
+        },
+        payload: {},
+      });
+
+      expect(response.statusCode).toBe(status);
+      expect(response.json()).toEqual({ error });
       expect(updateEvent.execute).not.toHaveBeenCalled();
       await app.close();
     },
@@ -336,7 +375,7 @@ describe('event management HTTP routes', () => {
     ['PATCH', { name: 'Novo' }],
     ['POST', undefined],
   ])(
-    'delegates malformed IDs to the %s use case for organizer handling',
+    'handles malformed organizer IDs before shape parsing for %s',
     async (method, payload) => {
       const notFound = new EventNotFoundError();
       const getOwnerEvent = {
@@ -366,19 +405,18 @@ describe('event management HTTP routes', () => {
 
       expect(response.statusCode).toBe(404);
       expect(response.json()).toEqual({ error: 'not_found' });
-      const expected = {
-        principal: organizer,
-        eventId: 'event-inexistente',
-      };
-      if (method === 'GET') {
-        expect(getOwnerEvent.execute).toHaveBeenCalledWith(expected);
-      } else if (method === 'PATCH') {
-        expect(updateEvent.execute).toHaveBeenCalledWith({
-          ...expected,
-          name: 'Novo',
+      if (method === 'PATCH') {
+        expect(updateEvent.execute).not.toHaveBeenCalled();
+      } else if (method === 'GET') {
+        expect(getOwnerEvent.execute).toHaveBeenCalledWith({
+          principal: organizer,
+          eventId: 'event-inexistente',
         });
       } else {
-        expect(publishEvent.execute).toHaveBeenCalledWith(expected);
+        expect(publishEvent.execute).toHaveBeenCalledWith({
+          principal: organizer,
+          eventId: 'event-inexistente',
+        });
       }
       await app.close();
     },
@@ -422,19 +460,18 @@ describe('event management HTTP routes', () => {
 
       expect(response.statusCode).toBe(403);
       expect(response.json()).toEqual({ error: 'forbidden' });
-      const expectedPrincipal = {
-        principal: participant,
-        eventId: 'event-inexistente',
-      };
-      if (method === 'GET') {
-        expect(getOwnerEvent.execute).toHaveBeenCalledWith(expectedPrincipal);
-      } else if (method === 'PATCH') {
-        expect(updateEvent.execute).toHaveBeenCalledWith({
-          ...expectedPrincipal,
-          name: 'Novo',
+      if (method === 'PATCH') {
+        expect(updateEvent.execute).not.toHaveBeenCalled();
+      } else if (method === 'GET') {
+        expect(getOwnerEvent.execute).toHaveBeenCalledWith({
+          principal: participant,
+          eventId: 'event-inexistente',
         });
       } else {
-        expect(publishEvent.execute).toHaveBeenCalledWith(expectedPrincipal);
+        expect(publishEvent.execute).toHaveBeenCalledWith({
+          principal: participant,
+          eventId: 'event-inexistente',
+        });
       }
       await app.close();
     },
@@ -466,7 +503,10 @@ function buildApp(overrides: {
       createEventHandler: { handle: async () => ({ status: 201 }) },
       listOwnerEventsHandler: { handle: async () => ({ status: 200 }) },
       getOwnerEventHandler: new GetOwnerEventHandler(getOwnerEvent),
-      updateEventHandler: new UpdateEventHandler(updateEvent),
+      updateEventHandler: new UpdateEventHandler(
+        updateEvent,
+        new AuthorizeEventMutationUseCase(),
+      ),
       publishEventHandler: new PublishEventHandler(publishEvent),
     }),
     sessionAuthentication: {

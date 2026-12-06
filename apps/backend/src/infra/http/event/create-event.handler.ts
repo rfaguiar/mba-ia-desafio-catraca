@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AuthorizeEventMutationUseCase } from '../../../usecase/event/authorize-event-mutation.usecase.js';
 import type { CreateEventUseCase } from '../../../usecase/event/create-event.usecase.js';
 import type { Handler, HttpRequest, HttpResponse } from '../types.js';
 
@@ -21,9 +22,18 @@ const schema = z
 type ExecuteCreateEvent = Pick<CreateEventUseCase, 'execute'>;
 
 export class CreateEventHandler implements Handler {
-  constructor(private readonly createEvent: ExecuteCreateEvent) {}
+  constructor(
+    private readonly createEvent: ExecuteCreateEvent,
+    private readonly authorizeEventMutation: Pick<
+      AuthorizeEventMutationUseCase,
+      'execute'
+    >,
+  ) {}
 
   async handle(request: HttpRequest): Promise<HttpResponse> {
+    await this.authorizeEventMutation.execute({
+      principal: request.principal ?? null,
+    });
     const input = schema.parse(request.body);
     const output = await this.createEvent.execute({
       ...input,

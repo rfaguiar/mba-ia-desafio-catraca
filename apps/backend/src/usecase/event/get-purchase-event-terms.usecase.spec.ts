@@ -31,6 +31,16 @@ describe('GetPurchaseEventTermsUseCase', () => {
     expect(queries.getPublishedTerms).toHaveBeenCalledWith(published.eventId);
   });
 
+  test('normalizes an uppercase UUID before querying', async () => {
+    const queries = createQueries(published);
+
+    await createUseCase(queries).execute({
+      eventId: published.eventId.toUpperCase(),
+    });
+
+    expect(queries.getPublishedTerms).toHaveBeenCalledWith(published.eventId);
+  });
+
   test('preserves a previous snapshot after the current price changes', async () => {
     let current = published;
     const queries = {
@@ -59,6 +69,7 @@ describe('GetPurchaseEventTermsUseCase', () => {
         status: 404,
         details: undefined,
       });
+      expect(queries.getPublishedTerms).not.toHaveBeenCalled();
     },
   );
 });

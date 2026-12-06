@@ -46,6 +46,22 @@ describe('UpdateEventUseCase', () => {
     expect(repository.update).toHaveBeenCalledOnce();
   });
 
+  test('normalizes an uppercase UUID before acquiring the row lock', async () => {
+    const event = createEvent();
+    const repository = createRepository([event]);
+
+    await createUseCase(repository).execute({
+      principal: organizer,
+      eventId: event.id.toUpperCase(),
+      name: 'Nome novo',
+    });
+
+    expect(repository.findByIdForUpdate).toHaveBeenCalledWith(
+      event.id,
+      organizer.id,
+    );
+  });
+
   test('does not persist a partial update with a past start', async () => {
     const event = createEvent();
     const repository = createRepository([event]);

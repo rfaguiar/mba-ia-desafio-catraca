@@ -53,9 +53,25 @@ describe('PublishEventUseCase', () => {
         code: 'event_not_operable',
         status: 409,
       });
+
       expect(repository.update).not.toHaveBeenCalled();
     },
   );
+
+  test('normalizes an uppercase UUID before acquiring the row lock', async () => {
+    const draft = createEvent();
+    const repository = createRepository([draft]);
+
+    await createUseCase(repository).execute({
+      principal: organizer,
+      eventId: draft.id.toUpperCase(),
+    });
+
+    expect(repository.findByIdForUpdate).toHaveBeenCalledWith(
+      draft.id,
+      organizer.id,
+    );
+  });
 
   test('masks foreign and nonexistent events as not_found', async () => {
     const event = createEvent();

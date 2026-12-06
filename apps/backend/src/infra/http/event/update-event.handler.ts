@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AuthorizeEventMutationUseCase } from '../../../usecase/event/authorize-event-mutation.usecase.js';
 import type { UpdateEventUseCase } from '../../../usecase/event/update-event.usecase.js';
 import type { Handler, HttpRequest, HttpResponse } from '../types.js';
 
@@ -24,9 +25,19 @@ const schema = z
 type ExecuteUpdateEvent = Pick<UpdateEventUseCase, 'execute'>;
 
 export class UpdateEventHandler implements Handler {
-  constructor(private readonly updateEvent: ExecuteUpdateEvent) {}
+  constructor(
+    private readonly updateEvent: ExecuteUpdateEvent,
+    private readonly authorizeEventMutation: Pick<
+      AuthorizeEventMutationUseCase,
+      'execute'
+    >,
+  ) {}
 
   async handle(request: HttpRequest): Promise<HttpResponse> {
+    await this.authorizeEventMutation.execute({
+      principal: request.principal ?? null,
+      eventId: request.params['eventId'] ?? '',
+    });
     const input = schema.parse(request.body);
     const output = await this.updateEvent.execute({
       principal: request.principal ?? null,

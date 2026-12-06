@@ -51,6 +51,7 @@ import { ListOwnerEventsUseCase } from './usecase/event/list-owner-events.usecas
 import { GetOwnerEventUseCase } from './usecase/event/get-owner-event.usecase.js';
 import { UpdateEventUseCase } from './usecase/event/update-event.usecase.js';
 import { PublishEventUseCase } from './usecase/event/publish-event.usecase.js';
+import { AuthorizeEventMutationUseCase } from './usecase/event/authorize-event-mutation.usecase.js';
 import { EventPrismaRepository } from './infra/repository/event/event.prisma.repository.js';
 import { EventPrismaQueries } from './infra/queries/event/event.prisma-queries.js';
 
@@ -216,6 +217,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     () => new Date(),
     unitOfWork,
   );
+  const authorizeEventMutation = new AuthorizeEventMutationUseCase();
 
   return {
     databaseHealth: new PrismaDatabaseHealthGateway(prisma),
@@ -242,10 +244,16 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     ),
     sameOrigin: new SameOriginMiddleware(config.webBaseUrl),
     eventHandlers: {
-      createEventHandler: new CreateEventHandler(createEvent),
+      createEventHandler: new CreateEventHandler(
+        createEvent,
+        authorizeEventMutation,
+      ),
       listOwnerEventsHandler: new ListOwnerEventsHandler(listOwnerEvents),
       getOwnerEventHandler: new GetOwnerEventHandler(getOwnerEvent),
-      updateEventHandler: new UpdateEventHandler(updateEvent),
+      updateEventHandler: new UpdateEventHandler(
+        updateEvent,
+        authorizeEventMutation,
+      ),
       publishEventHandler: new PublishEventHandler(publishEvent),
     },
     close: async () => {
