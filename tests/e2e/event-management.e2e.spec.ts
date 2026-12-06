@@ -9,13 +9,24 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
 const createdEventNames = new Set<string>();
+const createdSessionHashes = new Set<string>();
 
 test.afterEach(async () => {
-  if (createdEventNames.size === 0) return;
-  await prisma.event.deleteMany({
-    where: { name: { in: [...createdEventNames] } },
-  });
-  createdEventNames.clear();
+  try {
+    if (createdEventNames.size > 0) {
+      await prisma.event.deleteMany({
+        where: { name: { in: [...createdEventNames] } },
+      });
+    }
+  } finally {
+    createdEventNames.clear();
+    if (createdSessionHashes.size > 0) {
+      await prisma.session.deleteMany({
+        where: { tokenHash: { in: [...createdSessionHashes] } },
+      });
+    }
+    createdSessionHashes.clear();
+  }
 });
 
 test.afterAll(async () => {
@@ -35,6 +46,7 @@ test.describe('F03 event management', () => {
     const sessionHash = createHash('sha256')
       .update(sessionCookie.value, 'utf8')
       .digest('hex');
+    createdSessionHashes.add(sessionHash);
     await expect(
       prisma.session.findUnique({ where: { tokenHash: sessionHash } }),
     ).resolves.not.toBeNull();
