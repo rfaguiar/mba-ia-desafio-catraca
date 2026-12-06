@@ -1,4 +1,8 @@
-import type { CreateEventInput } from './event-api';
+import type {
+  CreateEventInput,
+  OrganizerEvent,
+  UpdateEventInput,
+} from './event-api';
 
 export type EventFormValues = {
   name: string;
@@ -39,6 +43,27 @@ export function buildCreateEventInput(
     location,
     capacity,
     priceCents,
+  };
+}
+
+export function buildEditEventInput(
+  values: EventFormValues,
+): UpdateEventInput {
+  return buildCreateEventInput(values);
+}
+
+export function eventToFormValues(
+  event: Pick<
+    OrganizerEvent,
+    'name' | 'startsAt' | 'location' | 'capacity' | 'priceCents'
+  >,
+): EventFormValues {
+  return {
+    name: event.name,
+    startsAt: new Date(event.startsAt).toISOString().slice(0, 16),
+    location: event.location,
+    capacity: String(event.capacity),
+    price: formatPriceCents(event.priceCents),
   };
 }
 
@@ -100,4 +125,8 @@ function readPrice(
     return 0;
   }
   return cents;
+}
+
+function formatPriceCents(cents: number): string {
+  return `${Math.trunc(cents / 100)},${String(cents % 100).padStart(2, '0')}`;
 }

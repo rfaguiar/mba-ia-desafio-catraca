@@ -11,6 +11,8 @@ import {
   EventFormError,
   type EventFormValues,
 } from '../../../../lib/event-form';
+import { EventField } from '../[eventId]/event-field';
+import { toFormFields } from '../[eventId]/form-errors';
 
 const initialValues: EventFormValues = {
   name: '',
@@ -131,48 +133,6 @@ export function CreateEventForm() {
   );
 }
 
-type EventFieldProps = {
-  id: string;
-  name: string;
-  label: string;
-  value: string;
-  error: string | undefined;
-  type?: string;
-  inputMode?: 'decimal';
-  min?: number;
-  step?: number;
-  placeholder?: string;
-  required?: boolean;
-  onChange: (value: string) => void;
-};
-
-function EventField({
-  error,
-  id,
-  label,
-  onChange,
-  ...props
-}: EventFieldProps) {
-  return (
-    <>
-      <label htmlFor={id}>{label}</label>
-      <input
-        {...props}
-        id={id}
-        value={props.value}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-error` : undefined}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      {error ? (
-        <span className="field-error" id={`${id}-error`}>
-          {error}
-        </span>
-      ) : null}
-    </>
-  );
-}
-
 function createErrorMessage(code: string): string {
   if (code === 'invalid_request') {
     return 'Confira os campos destacados e tente novamente.';
@@ -181,15 +141,4 @@ function createErrorMessage(code: string): string {
     return 'O início do evento precisa ser uma data futura.';
   }
   return 'Não foi possível criar o evento. Tente novamente.';
-}
-
-function toFormFields(
-  fields: Record<string, string>,
-): Record<string, string> {
-  const mapped = { ...fields };
-  if (mapped.priceCents) {
-    mapped.price = mapped.priceCents;
-    delete mapped.priceCents;
-  }
-  return mapped;
 }

@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import {
-  EventFormError,
   buildCreateEventInput,
+  buildEditEventInput,
+  EventFormError,
+  eventToFormValues,
 } from '../lib/event-form.js';
 
 describe('event creation form boundary', () => {
@@ -41,5 +43,30 @@ describe('event creation form boundary', () => {
     expect(() => buildCreateEventInput(invalid)).toThrowError(
       new EventFormError({ [field]: message }),
     );
+  });
+
+  test('builds controlled edit values without floating point price loss', () => {
+    const values = eventToFormValues({
+      name: 'Jazz no Porão',
+      startsAt: '2027-01-20T21:00:00.000Z',
+      location: 'Rua das Artes, 100',
+      capacity: 10,
+      priceCents: 10001,
+    });
+
+    expect(values).toEqual({
+      name: 'Jazz no Porão',
+      startsAt: '2027-01-20T21:00',
+      location: 'Rua das Artes, 100',
+      capacity: '10',
+      price: '100,01',
+    });
+    expect(buildEditEventInput({ ...values, capacity: '12' })).toEqual({
+      name: 'Jazz no Porão',
+      startsAt: '2027-01-20T21:00:00.000Z',
+      location: 'Rua das Artes, 100',
+      capacity: 12,
+      priceCents: 10001,
+    });
   });
 });

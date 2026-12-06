@@ -112,6 +112,43 @@ test.describe('F03 event management', () => {
     await expect(page.getByText('Publicado')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Publicar' })).toHaveCount(0);
     await expectNoSensitiveLeak(page, sessionCookie.value, sessionHash);
+
+    await prisma.event.update({
+      where: { id: eventId },
+      data: { occupiedSeats: 3 },
+    });
+    await page.reload();
+    await page.getByRole('link', { name: 'Editar' }).click();
+    await page.getByLabel('Nome').fill('Nome nao persistir');
+    await page.getByLabel('Lotação').fill('2');
+    await page
+      .getByRole('button', { name: 'Salvar alterações' })
+      .click();
+
+    await expect(page.getByText('A capacidade mínima é 3')).toBeVisible();
+    await expect(page.getByLabel('Nome')).toHaveValue('Nome nao persistir');
+    await expect(prisma.event.findUnique({
+      where: { id: eventId },
+    })).resolves.toMatchObject({
+      name: eventName,
+      capacity: 10,
+      occupiedSeats: 3,
+    });
+
+    await page.getByLabel('Nome').fill(eventName);
+    await page.getByLabel('Lotação').fill('12');
+    await page
+      .getByRole('button', { name: 'Salvar alterações' })
+      .click();
+    await expect(page).toHaveURL(
+      new RegExp(`/organizer/events/${eventId}$`, 'u'),
+    );
+    await expectEventCounter(page, 'Lotação', '12');
+    await expectEventCounter(page, 'Vagas ocupadas', '3');
+
+    await page.reload();
+    await expectEventCounter(page, 'Lotação', '12');
+    await expectEventCounter(page, 'Vagas ocupadas', '3');
   });
 });
 
@@ -148,6 +185,18 @@ async function expectNoSensitiveLeak(
 
 function futureLocalDate(): string {
   return new Date(Date.now() + 86_400_000).toISOString().slice(0, 16);
+}
+
+async function expectEventCounter(
+  page: Page,
+  label: string,
+  value: string,
+): Promise<void> {
+  await expect(
+    page.locator('.event-management-summary div').filter({
+      has: page.getByText(label, { exact: true }),
+    }),
+  ).toContainText(value);
 }
 
 function hashSessionToken(token: string): string {
