@@ -81,3 +81,12 @@ hashes persistidos, replay de cada token revogado, logs e proteção web.
 
 Evidência: focused Playwright 6/6, integração 5/5 e `npm run gates`
 exit 0, com Playwright 16/16.
+
+Rodadas da correção:
+
+- `990f60c96d50fff8724fe06bc16f7210edca1886`: Standards 0 / Spec 1;
+  o UUID do principal ainda era aceito genericamente.
+- `fe7eadaa7ceb1577e3b23e84c05ea7e0b2728fc7`: corrige a comparação
+  contra o UUID persistido; Standards 0 / Spec 0.
+- Gates finais: focused Playwright 1/1 e `npm run gates` exit 0, com
+  integração 5/5 e Playwright 16/16.

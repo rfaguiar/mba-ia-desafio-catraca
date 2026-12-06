@@ -800,4 +800,10 @@
 - Gates: focused E2E 6/6, integração 5/5 e `npm run gates` verdes;
   lint, typecheck, arquitetura, builds, audit, secrets, artefatos e
   Playwright 16/16 verdes.
-- Revisão pós-correção: aguardando contexto isolado Standards/Spec.
+- Commit principal:
+  `990f60c96d50fff8724fe06bc16f7210edca1886`.
+- Revisão inicial pós-correção: Standards 0 / Spec 1; o ID ainda
+  precisava coincidir com o usuário persistido.
+- Correção da revisão:
+  `fe7eadaa7ceb1577e3b23e84c05ea7e0b2728fc7`.
+- Revisão final pós-correção: Standards 0 / Spec 0.
