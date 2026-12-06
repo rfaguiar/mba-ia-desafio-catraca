@@ -1,0 +1,24 @@
+# F03 — Log de revisão da fase 5
+
+Cada linha fixa o diff `pai...commit` e registra os dois eixos independentes.
+
+| Commit | Pai | Diff revisado | Standards | Spec | Disposição |
+|---|---|---|---:|---:|---|
+| `90b1d12` | `0c4a703` | vitrine pública | 1 | 1 | aberto: metadata auditável e identidade no HTML |
+| `2dcdca6` | `90b1d12` | correção de identidade | 1 documental | 0 | funcional fechado; falta hash/pai no diário |
+| `9dd01e4` | `2dcdca6` | auditoria da vitrine | 0 | 0 | encerrado |
+| `7e39ca6` | `9dd01e4` | jornada publicação/catálogo | 1 | 1 | aberto: cleanup e sessão visitante |
+| `5f67ce8` | `7e39ca6` | isolamento/cleanup | 0 | 1 | cleanup fechado; faltam exclusões após reload |
+| `2ca934b` | `5f67ce8` | filtros após reload | 1 documental | 0 | comportamento fechado; falta diário da cadeia |
+| `313e6d6` | `2ca934b` | diário da cadeia | 2 | 1 | aberto: gate reproduzível, log por commit e E2E-MANAGE-02 |
+| `d8a0ac2` | `313e6d6` | data passada no browser | 0 | 0 | E2E-MANAGE-02 fechado |
+
+## Fechamento
+
+- `npm run gates` foi reexecutado sequencialmente após o último commit, sem
+  reviewers concorrentes usando o mesmo harness: 12/12 integração e 21/21 E2E.
+- A flutuação anterior reproduziu `ECONNREFUSED` em 4000/5433 quando outra
+  revisão concorrente executou o mesmo teardown; não houve correção de produção
+  para mascarar o conflito de runtime.
+- Nenhum achado funcional da fase permaneceu aberto. Este log não substitui o
+  evaluator canônico do step 20.
