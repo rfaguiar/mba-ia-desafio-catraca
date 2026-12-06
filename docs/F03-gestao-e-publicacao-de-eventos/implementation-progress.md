@@ -5,7 +5,7 @@
 - Status: implementando
 - Branch: `feature/F03-gestao-e-publicacao-de-eventos`
 - Início: 2026-12-06T10:16:21Z
-- Escopo: fase 2 — gestão e autorização (step 8 em fechamento)
+- Escopo: fase 2 — gestão e autorização concluída para PR
 - Baseline: `e4a978c` (`master`, PR #10 mergeado)
 - Dependências: F01 e F02 concluídas na baseline
 
@@ -20,7 +20,38 @@
 | 5 | Listagem do proprietário | concluído | `1480f67` — `feat(F03): listar eventos do organizador` | red pelo caso de uso ausente; 3/3 focados verdes; lint, typecheck, dependências, estrutura, ciclos, exports, build e `git diff --check` verdes; integração Prisma criada, mas bloqueada localmente por Docker/PostgreSQL indisponível | base de SVC-OWNERSHIP-01 e API-LIST-01/02/03; isolamento por `ownerId` vindo do principal | Standards 0 / Spec 0 (HTTP explicitamente deferido ao step 11) | Docker não está disponível no host; não houve claim de integração PostgreSQL, embora o seam real tenha sido materializado no teste Prisma |
 | 6 | Detalhe por URL própria | concluído | `c606bfe` — `feat(F03): ocultar detalhe de evento alheio` | red pelo caso de uso ausente; 7/7 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; integração Prisma criada, mas bloqueada pelo mesmo runtime indisponível | SVC-OWNERSHIP-01/02 e base de API-DETAIL-01/02/03 | Standards 0 / Spec 0 | ausência e evento alheio convergem na query `getOwned` e no único erro `not_found`, sem carregar antes o evento alheio |
 | 7 | Edição válida | concluído | `9ef6c9e` — `feat(F03): editar evento próprio atomicamente` | red por `Event.update` e caso de uso ausentes; 12/12 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes | SVC-UPDATE-01; API-UPDATE-03/04/05 (seams de serviço) | Standards 0 hard; Spec 0 acionável (capacidade vai ao step 8; snapshot de preço ao step 10) | a entidade reconstrói e valida todos os valores antes de mutar; visitante/participante são barrados antes da carga e alheio/inexistente convergem em `not_found` |
-| 8 | Limite de capacidade ocupada | concluído | commit deste slice: `feat(F03): proteger capacidade ocupada em transação` | red pelo uso ainda de `save`; 19/19 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; teste Prisma de snapshot obsoleto criado, mas sua execução depende de PostgreSQL/Docker | SVC-CAPACITY-01/02; API-UPDATE-01/02 (seams de serviço) | revisão pós-commit pendente | `occupied_seats` é preservado pelo update condicional; redução concorrente falha com `minCapacity` atual, sem sobrescrever os demais campos |
+| 8 | Limite de capacidade ocupada | concluído | `7ea6fdb` — `feat(F03): proteger capacidade ocupada em transação` | red pelo uso ainda de `save`; 19/19 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; teste Prisma de snapshot obsoleto criado, mas sua execução depende de PostgreSQL/Docker | SVC-CAPACITY-01/02; API-UPDATE-01/02 (seams de serviço) | Standards 0 / Spec 0 | `occupied_seats` é preservado pelo update condicional; redução concorrente falha com `minCapacity` atual, sem sobrescrever os demais campos |
+
+## Verificação da fase 2
+
+- Status: fase 2 concluída para PR; F03 permanece `implementing` porque os
+  boundaries de publicação, HTTP, BFF, UI e avaliação pertencem às fases 3–5.
+- Branch: `feature/F03-gestao-e-publicacao-de-eventos-fase-02`.
+- Steps entregues: 5 listagem, 6 detalhe, 7 edição e 8 proteção transacional
+  de capacidade. Os quatro commits receberam revisão isolada Standards 0 /
+  Spec 0; qualquer observação de capacidade, snapshot ou HTTP foi explicitada
+  como pertencente a um step posterior, nunca como conclusão antecipada.
+- Gates estáticos: lint raiz, typecheck dos workspaces, arquitetura completa
+  (dependências, estrutura, ciclos e exports), build backend/web, scan de
+  segredos e `git diff --check` verdes. O build web foi repetido isoladamente
+  após a colisão causada por dois `next build` paralelos.
+- Testes: backend sem PostgreSQL 162/162, web 19/19 e workspace 2/2 verdes.
+  Os focados acumulados cobrem listagem 3/3, detalhe/listagem 7/7, edição
+  12/12 e capacidade 19/19.
+- Integração PostgreSQL: os testes reais para filtro por proprietário,
+  detalhe neutro e snapshot obsoleto foram materializados, mas não foram
+  executados neste host porque Docker/PostgreSQL não está disponível.
+  `npm run gates` chegou a lint, typecheck, arquitetura, build, dependências,
+  secrets, preparation, delivery e artifacts; parou somente no smoke/runtime
+  ao não alcançar a API Docker. O bloqueio é registrado sem claim de runtime.
+- Readiness parcial: SVC-OWNERSHIP-01/02, SVC-UPDATE-01 e
+  SVC-CAPACITY-01/02 têm seams públicos implementados; HTTP, BFF, browser e
+  fixtures/seed do contrato continuam deliberadamente nas fases posteriores.
+- Regressões: nenhuma nas suítes executadas; os três testes Prisma adicionados são
+  bloqueio de ambiente, não regressão observada.
+- Rollback: enquanto a fase 2 não for aplicada fora do processo atual, reverter
+  os quatro commits retorna aos boundaries da fase 1. Não há migration, seed,
+  schema ou estado persistente novo nesta fase.
 
 ## Verificação da fase 1
 
