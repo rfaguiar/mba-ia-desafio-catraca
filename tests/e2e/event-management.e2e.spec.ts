@@ -1,14 +1,37 @@
 import { expect, test, type Page } from '@playwright/test';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../../apps/backend/generated/client/client.js';
+
+const databaseUrl = process.env['DATABASE_URL'];
+if (!databaseUrl) throw new Error('DATABASE_URL is required for event E2E');
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: databaseUrl }),
+});
+const createdEventNames = new Set<string>();
+
+test.afterEach(async () => {
+  if (createdEventNames.size === 0) return;
+  await prisma.event.deleteMany({
+    where: { name: { in: [...createdEventNames] } },
+  });
+  createdEventNames.clear();
+});
+
+test.afterAll(async () => {
+  await prisma.$disconnect();
+});
 
 test.describe('F03 event management', () => {
   test('creates, publishes and reloads a stable event URL', async ({ page }) => {
     await login(page, 'organizer-a@catraca.local');
     await page.goto('/organizer/events/new');
 
-    await page.getByLabel('Nome').fill(`Workshop E2E ${Date.now()}`);
+    const eventName = `Workshop E2E ${Date.now()}`;
+    createdEventNames.add(eventName);
+    await page.getByLabel('Nome').fill(eventName);
     await page
       .getByLabel('Início')
-      .fill('2027-01-20T21:00');
+      .fill(futureLocalDate());
     await page.getByLabel('Local').fill('Sala E2E');
     await page.getByLabel('Lotação').fill('10');
     await page.getByLabel('Preço em reais').fill('100,00');
@@ -19,7 +42,22 @@ test.describe('F03 event management', () => {
     );
     await expect(page.getByText('Rascunho')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Publicar' })).toBeVisible();
-    await expect(page.locator('body')).not.toContainText('100,00');
+    await expectNoSensitiveLeak(page);
+    const eventId = new URL(page.url()).pathname.split('/').at(-1);
+    if (!eventId) throw new Error('Created event URL has no id');
+    const persisted = await prisma.event.findUnique({
+      where: { id: eventId },
+      include: { owner: { select: { email: true } } },
+    });
+    expect(persisted).toMatchObject({
+      id: eventId,
+      status: 'draft',
+      owner: { email: 'organizer-a@catraca.local' },
+    });
+
+    await page.reload();
+    await expect(page.getByText('Rascunho')).toBeVisible();
+    await expectNoSensitiveLeak(page);
 
     let publicationRequests = 0;
     await page.route(
@@ -35,6 +73,7 @@ test.describe('F03 event management', () => {
     await expect(
       page.getByRole('button', { name: 'Publicando…' }),
     ).toBeDisabled();
+    await expectNoSensitiveLeak(page);
     await expect(page.getByText('Publicado')).toBeVisible();
     await expect(
       page.getByRole('button', { name: /Publicar|Publicando/ }),
@@ -44,6 +83,7 @@ test.describe('F03 event management', () => {
     await page.reload();
     await expect(page.getByText('Publicado')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Publicar' })).toHaveCount(0);
+    await expectNoSensitiveLeak(page);
   });
 });
 
@@ -55,4 +95,22 @@ async function login(page: Page, email: string): Promise<void> {
   await expect
     .poll(() => new URL(page.url()).pathname)
     .toBe('/organizer/events/new');
+}
+
+async function expectNoSensitiveLeak(page: Page): Promise<void> {
+  const html = await page.content();
+  const storage = await page.evaluate(() => ({
+    local: JSON.stringify(localStorage),
+    session: JSON.stringify(sessionStorage),
+  }));
+  for (const content of [html, storage.local, storage.session]) {
+    expect(content).not.toContain('100,00');
+    expect(content).not.toContain('10000');
+    expect(content).not.toContain('127.0.0.1:4000');
+    expect(content).not.toContain('catraca_session=');
+  }
+}
+
+function futureLocalDate(): string {
+  return new Date(Date.now() + 86_400_000).toISOString().slice(0, 16);
 }
