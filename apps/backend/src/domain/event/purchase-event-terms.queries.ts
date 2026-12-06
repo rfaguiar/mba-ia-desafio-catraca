@@ -7,6 +7,8 @@ export type PurchaseEventTermsSnapshot = Readonly<{
   priceCents: number;
 }>;
 
-export interface PurchaseEventTermsGateway {
-  findPublished(eventId: string): Promise<PurchaseEventTermsSnapshot | null>;
+export interface PurchaseEventTermsQueries {
+  getPublishedTerms(
+    eventId: string,
+  ): Promise<PurchaseEventTermsSnapshot | null>;
 }

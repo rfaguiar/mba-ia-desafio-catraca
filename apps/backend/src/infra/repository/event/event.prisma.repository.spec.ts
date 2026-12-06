@@ -10,6 +10,7 @@ import { AuthorizeEventOwnerUseCase } from '../../../usecase/authorization/autho
 import { PublishEventUseCase } from '../../../usecase/event/publish-event.usecase.js';
 import type { ResolveSessionPrincipal } from '../../../usecase/session/resolve-session.dto.js';
 import { PrismaUnitOfWork } from '../../persistence/prisma-unit-of-work.js';
+import { PurchaseEventTermsPrismaQueries } from '../../queries/event/purchase-event-terms.prisma-queries.js';
 import { EventPrismaQueries } from '../../queries/event/event.prisma-queries.js';
 import { EventPrismaRepository } from './event.prisma.repository.js';
 
@@ -25,6 +26,7 @@ const adminPrisma = new PrismaClient({
 });
 const repository = new EventPrismaRepository(prisma);
 const queries = new EventPrismaQueries(prisma);
+const purchaseTermsQueries = new PurchaseEventTermsPrismaQueries(prisma);
 let databaseCreated = false;
 
 describe('EventPrismaRepository', () => {
@@ -213,9 +215,13 @@ describe('EventPrismaRepository', () => {
     await repository.save(draft);
     await repository.save(published);
 
-    await expect(queries.getPublished(draft.id)).resolves.toBeNull();
-    await expect(queries.getPublished(published.id)).resolves.toMatchObject({
-      id: published.id,
+    await expect(
+      purchaseTermsQueries.getPublishedTerms(draft.id),
+    ).resolves.toBeNull();
+    await expect(
+      purchaseTermsQueries.getPublishedTerms(published.id),
+    ).resolves.toMatchObject({
+      eventId: published.id,
       status: 'published',
       capacity: 80,
       occupiedSeats: 0,

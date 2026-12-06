@@ -1,4 +1,4 @@
-import type { PurchaseEventTermsSnapshot } from '../../domain/event/purchase-event-terms.gateway.js';
+import type { PurchaseEventTermsSnapshot } from '../../domain/event/purchase-event-terms.queries.js';
 
 export type GetPurchaseEventTermsInput = {
   eventId: string;

@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from 'vitest';
 import type {
-  PurchaseEventTermsGateway,
+  PurchaseEventTermsQueries,
   PurchaseEventTermsSnapshot,
-} from '../../domain/event/purchase-event-terms.gateway.js';
+} from '../../domain/event/purchase-event-terms.queries.js';
 import { GetPurchaseEventTermsUseCase } from './get-purchase-event-terms.usecase.js';
 
 const observedAt = new Date('2026-12-06T12:00:00.000Z');
@@ -17,9 +17,9 @@ const published: PurchaseEventTermsSnapshot = {
 
 describe('GetPurchaseEventTermsUseCase', () => {
   test('returns immutable current terms for a published event', async () => {
-    const gateway = createGateway(published);
+    const queries = createQueries(published);
 
-    const terms = await createUseCase(gateway).execute({
+    const terms = await createUseCase(queries).execute({
       eventId: published.eventId,
     });
 
@@ -28,15 +28,15 @@ describe('GetPurchaseEventTermsUseCase', () => {
       observedAt: observedAt.toISOString(),
     });
     expect(Object.isFrozen(terms)).toBe(true);
-    expect(gateway.findPublished).toHaveBeenCalledWith(published.eventId);
+    expect(queries.getPublishedTerms).toHaveBeenCalledWith(published.eventId);
   });
 
   test('preserves a previous snapshot after the current price changes', async () => {
     let current = published;
-    const gateway = {
-      findPublished: vi.fn(async () => current),
+    const queries = {
+      getPublishedTerms: vi.fn(async () => current),
     };
-    const useCase = createUseCase(gateway);
+    const useCase = createUseCase(queries);
     const previous = await useCase.execute({ eventId: published.eventId });
 
     current = { ...published, priceCents: 12000 };
@@ -50,10 +50,10 @@ describe('GetPurchaseEventTermsUseCase', () => {
   test.each(['draft', 'cancelled', 'missing'])(
     'hides a non-purchasable %s event as not_found',
     async () => {
-      const gateway = createGateway(null);
+      const queries = createQueries(null);
 
       await expect(
-        createUseCase(gateway).execute({ eventId: 'event-id' }),
+        createUseCase(queries).execute({ eventId: 'event-id' }),
       ).rejects.toMatchObject({
         code: 'not_found',
         status: 404,
@@ -64,17 +64,17 @@ describe('GetPurchaseEventTermsUseCase', () => {
 });
 
 function createUseCase(
-  gateway: PurchaseEventTermsGateway,
+  queries: PurchaseEventTermsQueries,
 ): GetPurchaseEventTermsUseCase {
-  return new GetPurchaseEventTermsUseCase(gateway, () => observedAt);
+  return new GetPurchaseEventTermsUseCase(queries, () => observedAt);
 }
 
-function createGateway(
+function createQueries(
   snapshot: PurchaseEventTermsSnapshot | null,
-): PurchaseEventTermsGateway & {
-  findPublished: ReturnType<typeof vi.fn>;
+): PurchaseEventTermsQueries & {
+  getPublishedTerms: ReturnType<typeof vi.fn>;
 } {
   return {
-    findPublished: vi.fn(async () => snapshot),
+    getPublishedTerms: vi.fn(async () => snapshot),
   };
 }

@@ -1,4 +1,4 @@
-import type { PurchaseEventTermsGateway } from '../../domain/event/purchase-event-terms.gateway.js';
+import type { PurchaseEventTermsQueries } from '../../domain/event/purchase-event-terms.queries.js';
 import { EventNotFoundError } from '../../domain/event/errors.js';
 import type {
   GetPurchaseEventTermsInput,
@@ -7,14 +7,14 @@ import type {
 
 export class GetPurchaseEventTermsUseCase {
   constructor(
-    private readonly gateway: PurchaseEventTermsGateway,
+    private readonly queries: PurchaseEventTermsQueries,
     private readonly clock: () => Date,
   ) {}
 
   async execute(
     input: GetPurchaseEventTermsInput,
   ): Promise<GetPurchaseEventTermsOutput> {
-    const terms = await this.gateway.findPublished(input.eventId);
+    const terms = await this.queries.getPublishedTerms(input.eventId);
     if (!terms) throw new EventNotFoundError();
 
     return Object.freeze({

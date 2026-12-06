@@ -20,5 +20,4 @@ export interface EventQueries {
     eventId: string,
     ownerId: string,
   ): Promise<OwnedEventReadModel | null>;
-  getPublished(eventId: string): Promise<OwnedEventReadModel | null>;
 }
