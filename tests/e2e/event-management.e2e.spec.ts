@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { createHash } from 'node:crypto';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 
 const databaseUrl = process.env['DATABASE_URL'];
@@ -22,8 +23,22 @@ test.afterAll(async () => {
 });
 
 test.describe('F03 event management', () => {
-  test('creates, publishes and reloads a stable event URL', async ({ page }) => {
+  test('creates, publishes and reloads a stable event URL', async ({
+    context,
+    page,
+  }) => {
     await login(page, 'organizer-a@catraca.local');
+    const sessionCookie = (await context.cookies()).find(
+      (cookie) => cookie.name === 'catraca_session',
+    );
+    if (!sessionCookie) throw new Error('Organizer session cookie is missing');
+    const sessionHash = createHash('sha256')
+      .update(sessionCookie.value, 'utf8')
+      .digest('hex');
+    await expect(
+      prisma.session.findUnique({ where: { tokenHash: sessionHash } }),
+    ).resolves.not.toBeNull();
+
     await page.goto('/organizer/events/new');
 
     const eventName = `Workshop E2E ${Date.now()}`;
@@ -42,7 +57,7 @@ test.describe('F03 event management', () => {
     );
     await expect(page.getByText('Rascunho')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Publicar' })).toBeVisible();
-    await expectNoSensitiveLeak(page);
+    await expectNoSensitiveLeak(page, sessionCookie.value, sessionHash);
     const eventId = new URL(page.url()).pathname.split('/').at(-1);
     if (!eventId) throw new Error('Created event URL has no id');
     const persisted = await prisma.event.findUnique({
@@ -57,7 +72,7 @@ test.describe('F03 event management', () => {
 
     await page.reload();
     await expect(page.getByText('Rascunho')).toBeVisible();
-    await expectNoSensitiveLeak(page);
+    await expectNoSensitiveLeak(page, sessionCookie.value, sessionHash);
 
     let publicationRequests = 0;
     await page.route(
@@ -73,7 +88,7 @@ test.describe('F03 event management', () => {
     await expect(
       page.getByRole('button', { name: 'Publicando…' }),
     ).toBeDisabled();
-    await expectNoSensitiveLeak(page);
+    await expectNoSensitiveLeak(page, sessionCookie.value, sessionHash);
     await expect(page.getByText('Publicado')).toBeVisible();
     await expect(
       page.getByRole('button', { name: /Publicar|Publicando/ }),
@@ -83,7 +98,7 @@ test.describe('F03 event management', () => {
     await page.reload();
     await expect(page.getByText('Publicado')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Publicar' })).toHaveCount(0);
-    await expectNoSensitiveLeak(page);
+    await expectNoSensitiveLeak(page, sessionCookie.value, sessionHash);
   });
 });
 
@@ -97,7 +112,11 @@ async function login(page: Page, email: string): Promise<void> {
     .toBe('/organizer/events/new');
 }
 
-async function expectNoSensitiveLeak(page: Page): Promise<void> {
+async function expectNoSensitiveLeak(
+  page: Page,
+  sessionToken: string,
+  sessionHash: string,
+): Promise<void> {
   const html = await page.content();
   const storage = await page.evaluate(() => ({
     local: JSON.stringify(localStorage),
@@ -107,6 +126,9 @@ async function expectNoSensitiveLeak(page: Page): Promise<void> {
     expect(content).not.toContain('100,00');
     expect(content).not.toContain('10000');
     expect(content).not.toContain('127.0.0.1:4000');
+    expect(content).not.toContain('http://backend:4000');
+    expect(content).not.toContain(sessionToken);
+    expect(content).not.toContain(sessionHash);
     expect(content).not.toContain('catraca_session=');
   }
 }
