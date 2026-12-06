@@ -5,10 +5,13 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../../../generated/client/client.js';
 import { config } from '../../../config/env.js';
 import { Event } from '../../../domain/event/event.entity.js';
+import { PrismaUnitOfWork } from '../../persistence/prisma-unit-of-work.js';
+import { EventPrismaQueries } from '../../queries/event/event.prisma-queries.js';
 import { EventPrismaRepository } from './event.prisma.repository.js';
 
 const databaseName = `f03_events_${randomUUID().replaceAll('-', '')}`;
 const ownerId = '123e4567-e89b-42d3-a456-426614174000';
+const otherOwnerId = '9d75a8aa-9a2d-4a93-89f4-7522e4ef08dd';
 const databaseUrl = withDatabase(config.databaseUrl, databaseName);
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
@@ -17,6 +20,7 @@ const adminPrisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: config.databaseUrl }),
 });
 const repository = new EventPrismaRepository(prisma);
+const queries = new EventPrismaQueries(prisma);
 let databaseCreated = false;
 
 describe('EventPrismaRepository', () => {
@@ -57,6 +61,15 @@ describe('EventPrismaRepository', () => {
         id: ownerId,
         email: 'organizer-a@catraca.local',
         name: 'Organizador A',
+        passwordHash: '$argon2id$persisted',
+        role: 'organizer',
+      },
+    });
+    await prisma.user.create({
+      data: {
+        id: otherOwnerId,
+        email: 'organizer-b@catraca.local',
+        name: 'Organizador B',
         passwordHash: '$argon2id$persisted',
         role: 'organizer',
       },
@@ -106,6 +119,134 @@ describe('EventPrismaRepository', () => {
     await repository.delete(event.id);
 
     await expect(repository.findById(event.id)).resolves.toBeNull();
+  });
+
+  test('lists only events owned by the requested principal', async () => {
+    const first = createEvent();
+    const later = createEvent(
+      'owned-later',
+      new Date('2026-12-22T21:00:00.000Z'),
+    );
+    const foreign = Event.create({
+      ownerId: otherOwnerId,
+      name: 'Evento de B',
+      startsAt: new Date('2026-12-21T21:00:00.000Z'),
+      location: 'Local de B',
+      capacity: 20,
+      priceCents: 20000,
+      now: new Date('2026-12-06T12:00:00.000Z'),
+    });
+    await repository.save(first);
+    await repository.save(later);
+    await repository.save(foreign);
+
+    const owned = await queries.listOwned(ownerId);
+
+    expect(owned.map(({ id }) => id)).toEqual([first.id, later.id]);
+    expect(owned.every(({ ownerId: actualOwnerId }) => (
+      actualOwnerId === ownerId
+    ))).toBe(true);
+  });
+
+  test('gets an event only when both id and owner match', async () => {
+    const owned = createEvent();
+    const foreign = Event.create({
+      ownerId: otherOwnerId,
+      name: 'Evento de B',
+      startsAt: new Date('2026-12-21T21:00:00.000Z'),
+      location: 'Local de B',
+      capacity: 20,
+      priceCents: 20000,
+      now: new Date('2026-12-06T12:00:00.000Z'),
+    });
+    await repository.save(owned);
+    await repository.save(foreign);
+
+    await expect(queries.getOwned(owned.id, ownerId)).resolves.toMatchObject({
+      id: owned.id,
+      ownerId,
+    });
+    await expect(
+      queries.getOwned(foreign.id, ownerId),
+    ).resolves.toBeNull();
+    await expect(
+      queries.getOwned('00000000-0000-4000-8000-000000000099', ownerId),
+    ).resolves.toBeNull();
+  });
+
+  test('conditionally rejects a stale capacity update below current occupancy', async () => {
+    const stale = createEvent();
+    await repository.save(stale);
+    const current = await repository.findById(stale.id);
+    expect(current).not.toBeNull();
+    await prisma.event.update({
+      where: { id: stale.id },
+      data: { occupiedSeats: 3 },
+    });
+    stale.update({
+      capacity: 2,
+      now: new Date('2026-12-06T13:00:00.000Z'),
+    });
+
+    await expect(repository.update(stale)).rejects.toMatchObject({
+      code: 'capacity_below_occupied',
+      status: 409,
+      details: { minCapacity: 3 },
+    });
+    await expect(repository.findById(stale.id)).resolves.toMatchObject({
+      capacity: 80,
+      occupiedSeats: 3,
+    });
+  });
+
+  test('serializes partial updates without restoring omitted fields', async () => {
+    const event = createEvent();
+    await repository.save(event);
+    const unitOfWork = new PrismaUnitOfWork(prisma);
+    const firstLocked = deferred();
+    const releaseFirst = deferred();
+    let secondCompleted = false;
+
+    const first = unitOfWork.run(async () => {
+      const firstEvent = await repository.findByIdForUpdate(
+        event.id,
+        ownerId,
+      );
+      expect(firstEvent).not.toBeNull();
+      firstEvent?.update({
+        priceCents: 12000,
+        now: new Date('2026-12-06T13:00:00.000Z'),
+      });
+      firstLocked.resolve();
+      await releaseFirst.promise;
+      if (firstEvent) await repository.update(firstEvent);
+    });
+    await firstLocked.promise;
+
+    const second = unitOfWork.run(async () => {
+      const secondEvent = await repository.findByIdForUpdate(
+        event.id,
+        ownerId,
+      );
+      expect(secondEvent).not.toBeNull();
+      secondEvent?.update({
+        name: 'Nome posterior',
+        now: new Date('2026-12-06T13:01:00.000Z'),
+      });
+      if (secondEvent) await repository.update(secondEvent);
+    }).finally(() => {
+      secondCompleted = true;
+    });
+    await Promise.resolve();
+    expect(secondCompleted).toBe(false);
+
+    releaseFirst.resolve();
+    await Promise.all([first, second]);
+
+    await expect(repository.findById(event.id)).resolves.toMatchObject({
+      name: 'Nome posterior',
+      priceCents: 12000,
+    });
   });
 
   test('enforces event values and ownership at the database boundary', async () => {
@@ -180,11 +321,14 @@ describe('EventPrismaRepository', () => {
   });
 });
 
-function createEvent(): Event {
+function createEvent(
+  name = 'Evento persistido',
+  startsAt = new Date('2026-12-20T21:00:00.000Z'),
+): Event {
   return Event.create({
     ownerId,
-    name: 'Evento persistido',
-    startsAt: new Date('2026-12-20T21:00:00.000Z'),
+    name,
+    startsAt,
     location: 'Rua das Artes, 100',
     capacity: 80,
     priceCents: 10000,
@@ -196,4 +340,15 @@ function withDatabase(connectionString: string, database: string): string {
   const url = new URL(connectionString);
   url.pathname = `/${database}`;
   return url.toString();
+}
+
+function deferred(): {
+  promise: Promise<void>;
+  resolve: () => void;
+} {
+  let resolve: () => void = () => undefined;
+  const promise = new Promise<void>((complete) => {
+    resolve = complete;
+  });
+  return { promise, resolve };
 }

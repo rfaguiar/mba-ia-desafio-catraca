@@ -8,7 +8,10 @@ import {
   EventStatus,
   type EventStatusValue,
 } from './event-status.vo.js';
-import { EventStartNotInFutureError } from './errors.js';
+import {
+  EventNotOperableError,
+  EventStartNotInFutureError,
+} from './errors.js';
 
 type CreateEventInput = {
   ownerId: string;
@@ -34,19 +37,28 @@ type RestoreEventInput = {
   updatedAt: Date;
 };
 
+type UpdateEventInput = {
+  name?: string;
+  startsAt?: Date;
+  location?: string;
+  capacity?: number;
+  priceCents?: number;
+  now: Date;
+};
+
 export class Event {
   private constructor(
     private readonly _id: EventId,
     private readonly _ownerId: UserId,
-    private readonly _name: EventName,
-    private readonly _startsAt: Date,
-    private readonly _location: EventLocation,
-    private readonly _capacity: EventCapacity,
+    private _name: EventName,
+    private _startsAt: Date,
+    private _location: EventLocation,
+    private _capacity: EventCapacity,
     private readonly _occupiedSeats: number,
-    private readonly _price: EventPrice,
+    private _price: EventPrice,
     private readonly _status: EventStatus,
     private readonly _createdAt: Date,
-    private readonly _updatedAt: Date,
+    private _updatedAt: Date,
   ) {}
 
   static create(input: CreateEventInput): Event {
@@ -86,6 +98,38 @@ export class Event {
       new Date(input.createdAt),
       new Date(input.updatedAt),
     );
+  }
+
+  update(input: UpdateEventInput): void {
+    if (this.status === 'cancelled') throw new EventNotOperableError();
+
+    const startsAt = input.startsAt ?? this.startsAt;
+    if (
+      Number.isNaN(startsAt.getTime()) ||
+      startsAt.getTime() <= input.now.getTime()
+    ) {
+      throw new EventStartNotInFutureError();
+    }
+
+    const name = input.name === undefined
+      ? this._name
+      : EventName.create(input.name);
+    const location = input.location === undefined
+      ? this._location
+      : EventLocation.create(input.location);
+    const capacity = input.capacity === undefined
+      ? this._capacity
+      : EventCapacity.create(input.capacity, this.occupiedSeats);
+    const price = input.priceCents === undefined
+      ? this._price
+      : EventPrice.create(input.priceCents);
+
+    this._name = name;
+    this._startsAt = new Date(startsAt);
+    this._location = location;
+    this._capacity = capacity;
+    this._price = price;
+    this._updatedAt = new Date(input.now);
   }
 
   get id(): string {
