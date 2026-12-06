@@ -129,20 +129,36 @@ describe('event creation and owner list API', () => {
 
   test('preserves fixture mutations across seed reruns', async () => {
     const fixtureId = '00000000-0000-4000-8000-000000000101';
+    const original = await prisma.event.findUniqueOrThrow({
+      where: { id: fixtureId },
+    });
     await prisma.event.update({
       where: { id: fixtureId },
-      data: { priceCents: 12000 },
+      data: {
+        priceCents: 12000,
+        startsAt: new Date(Date.now() - 86_400_000),
+      },
     });
 
     try {
       await runSeed();
       await expect(prisma.event.findUnique({
         where: { id: fixtureId },
-      })).resolves.toMatchObject({ priceCents: 12000 });
+      })).resolves.toMatchObject({
+        priceCents: 12000,
+        startsAt: expect.any(Date),
+      });
+      const refreshed = await prisma.event.findUniqueOrThrow({
+        where: { id: fixtureId },
+      });
+      expect(refreshed.startsAt.getTime()).toBeGreaterThan(Date.now());
     } finally {
       await prisma.event.update({
         where: { id: fixtureId },
-        data: { priceCents: 10000 },
+        data: {
+          priceCents: original.priceCents,
+          startsAt: original.startsAt,
+        },
       });
     }
   });

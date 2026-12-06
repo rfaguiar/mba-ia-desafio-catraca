@@ -35,6 +35,7 @@ const adapter = new PrismaPg({ connectionString: databaseUrl });
 const prisma = new PrismaClient({ adapter });
 
 async function seed(): Promise<void> {
+  const seedStartedAt = new Date();
   const passwordHash = await hash(
     process.env['SEED_PASSWORD'] ?? DEFAULT_SEED_PASSWORD,
     {
@@ -84,6 +85,15 @@ async function seed(): Promise<void> {
       if (!owner) {
         throw new Error(`Event fixture owner is missing: ${fixture.ownerEmail}`);
       }
+      const existing = await transaction.event.findUnique({
+        where: { id: fixture.id },
+        select: { startsAt: true },
+      });
+      const startsAt = futureStart(fixture.startsInDays, seedStartedAt);
+      const update =
+        existing && existing.startsAt > seedStartedAt
+          ? {}
+          : { startsAt };
 
       await transaction.event.upsert({
         where: { id: fixture.id },
@@ -91,21 +101,21 @@ async function seed(): Promise<void> {
           id: fixture.id,
           ownerId: owner.id,
           name: fixture.name,
-          startsAt: futureStart(fixture.startsInDays),
+          startsAt,
           location: fixture.location,
           capacity: fixture.capacity,
           occupiedSeats: fixture.occupiedSeats,
           priceCents: fixture.priceCents,
           status: fixture.status,
         },
-        update: {},
+        update,
       });
     }
   });
 }
 
-function futureStart(days: number): Date {
-  return new Date(Date.now() + days * 86_400_000);
+function futureStart(days: number, from: Date): Date {
+  return new Date(from.getTime() + days * 86_400_000);
 }
 
 try {
