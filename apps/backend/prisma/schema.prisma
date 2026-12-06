@@ -16,6 +16,7 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   sessions     Session[]
+  events       Event[]
 
   @@map("users")
 }
@@ -31,6 +32,25 @@ model Session {
 
   @@index([userId, createdAt(sort: Desc)], map: "ix_sessions_user_created")
   @@map("sessions")
+}
+
+model Event {
+  id            String   @id(map: "pk_events") @db.Uuid
+  ownerId       String   @map("owner_id") @db.Uuid
+  name          String   @db.VarChar(120)
+  startsAt      DateTime @map("starts_at") @db.Timestamptz
+  location      String   @db.VarChar(300)
+  capacity      Int
+  occupiedSeats Int      @default(0) @map("occupied_seats")
+  priceCents    Int      @map("price_cents")
+  status        String   @default("draft") @db.VarChar(20)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  owner         User     @relation(fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_events_owner")
+
+  @@index([ownerId, startsAt, id], map: "ix_events_owner_starts_at")
+  @@index([ownerId], map: "ix_events_owner_id")
+  @@map("events")
 }
 
 model FoundationJob {

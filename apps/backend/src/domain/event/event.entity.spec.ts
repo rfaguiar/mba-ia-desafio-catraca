@@ -1,0 +1,99 @@
+import { describe, expect, test } from 'vitest';
+import { EventStartNotInFutureError } from './errors.js';
+import { Event } from './event.entity.js';
+
+const ownerId = '123e4567-e89b-42d3-a456-426614174000';
+const now = new Date('2026-12-06T12:00:00.000Z');
+
+describe('Event', () => {
+  test('creates a valid draft owned by the organizer', () => {
+    const event = Event.create({
+      ownerId,
+      name: '  Jazz no Porão  ',
+      startsAt: new Date('2026-12-20T21:00:00.000Z'),
+      location: '  Rua das Artes, 100  ',
+      capacity: 80,
+      priceCents: 10000,
+      now,
+    });
+
+    expect(event).toMatchObject({
+      ownerId,
+      name: 'Jazz no Porão',
+      startsAt: new Date('2026-12-20T21:00:00.000Z'),
+      location: 'Rua das Artes, 100',
+      capacity: 80,
+      occupiedSeats: 0,
+      availableSeats: 80,
+      priceCents: 10000,
+      status: 'draft',
+      createdAt: now,
+      updatedAt: now,
+    });
+    expect(event.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+  });
+
+  test.each([
+    new Date('2026-12-06T11:59:59.999Z'),
+    new Date('2026-12-06T12:00:00.000Z'),
+  ])('rejects a start not in the future: %s', (startsAt) => {
+    expect(() =>
+      Event.create({
+        ownerId,
+        name: 'Evento',
+        startsAt,
+        location: 'Local válido',
+        capacity: 10,
+        priceCents: 10000,
+        now,
+      }),
+    ).toThrow(EventStartNotInFutureError);
+  });
+
+  test('restores trusted persisted state without rerunning creation rules', () => {
+    const event = Event.restore({
+      id: '9d75a8aa-9a2d-4a93-89f4-7522e4ef08dd',
+      ownerId,
+      name: 'Publicado',
+      startsAt: new Date('2025-01-01T00:00:00.000Z'),
+      location: 'Persistido',
+      capacity: 10,
+      occupiedSeats: 3,
+      priceCents: 12000,
+      status: 'published',
+      createdAt: new Date('2024-01-01T00:00:00.000Z'),
+      updatedAt: new Date('2024-01-02T00:00:00.000Z'),
+    });
+
+    expect(event).toMatchObject({
+      id: '9d75a8aa-9a2d-4a93-89f4-7522e4ef08dd',
+      ownerId,
+      status: 'published',
+      occupiedSeats: 3,
+      availableSeats: 7,
+      priceCents: 12000,
+    });
+  });
+
+  test('cannot be serialized as an entity', () => {
+    const event = createEvent();
+
+    expect(() => JSON.stringify(event)).toThrow(
+      'Do not serialize Event directly. Use an application DTO.',
+    );
+  });
+});
+
+function createEvent(): Event {
+  return Event.create({
+    ownerId,
+    name: 'Evento',
+    startsAt: new Date('2026-12-20T21:00:00.000Z'),
+    location: 'Local válido',
+    capacity: 10,
+    priceCents: 10000,
+    now,
+  });
+}
