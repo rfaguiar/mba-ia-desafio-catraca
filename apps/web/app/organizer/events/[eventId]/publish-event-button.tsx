@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { EventApiError, publishEvent } from '../../../../lib/event-api';
+import { publishEvent } from '../../../../lib/event-api';
+import { publicationErrorMessage } from '../../../../lib/event-publication';
 
 type PublishEventButtonProps = {
   eventId: string;
@@ -10,25 +11,19 @@ type PublishEventButtonProps = {
 
 export function PublishEventButton({ eventId }: PublishEventButtonProps) {
   const router = useRouter();
-  const [pending, setPending] = useState(false);
+  const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState('');
 
-  async function handlePublish(): Promise<void> {
-    setPending(true);
+  function handlePublish(): void {
     setMessage('');
-    try {
-      await publishEvent(eventId);
-      router.refresh();
-    } catch (error) {
-      setMessage(
-        error instanceof EventApiError &&
-          error.code === 'event_not_operable'
-          ? 'Este evento não pode mais ser publicado.'
-          : 'Não foi possível publicar o evento. Tente novamente.',
-      );
-    } finally {
-      setPending(false);
-    }
+    startTransition(async () => {
+      try {
+        await publishEvent(eventId);
+        router.refresh();
+      } catch (error) {
+        setMessage(publicationErrorMessage(error));
+      }
+    });
   }
 
   return (

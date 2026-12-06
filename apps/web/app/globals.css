@@ -264,32 +264,6 @@ p {
   font-size: clamp(1.6rem, 5vw, 2.4rem);
 }
 
-.event-details {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 1rem;
-  margin: 1.5rem 0;
-}
-
-.event-details div {
-  padding: 1rem;
-  border-radius: 0.9rem;
-  background: rgb(5 5 5 / 28%);
-}
-
-.event-details dt {
-  color: #9e968c;
-  font-size: 0.8rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.event-details dd {
-  margin: 0.35rem 0 0;
-  font-weight: 700;
-}
-
 .event-publish-action button {
   min-height: 2.75rem;
   margin: 0 0 1rem;
