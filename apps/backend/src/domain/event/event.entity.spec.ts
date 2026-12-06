@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { EventStartNotInFutureError } from './errors.js';
+import {
+  EventNotOperableError,
+  EventStartNotInFutureError,
+} from './errors.js';
 import { Event } from './event.entity.js';
 
 const ownerId = '123e4567-e89b-42d3-a456-426614174000';
@@ -155,6 +158,45 @@ describe('Event', () => {
       availableSeats: 7,
     });
   });
+
+  test('publishes a draft explicitly and preserves the published state', () => {
+    const event = createEvent();
+    const publishedAt = new Date('2026-12-06T13:00:00.000Z');
+
+    event.publish(publishedAt);
+
+    expect(event).toMatchObject({
+      status: 'published',
+      updatedAt: publishedAt,
+    });
+  });
+
+  test.each(['published', 'cancelled'])(
+    'rejects publication from %s without mutation',
+    (status) => {
+      const event = Event.restore({
+        id: '9d75a8aa-9a2d-4a93-89f4-7522e4ef08dd',
+        ownerId,
+        name: 'Evento',
+        startsAt: new Date('2026-12-20T21:00:00.000Z'),
+        location: 'Local válido',
+        capacity: 10,
+        occupiedSeats: 0,
+        priceCents: 10000,
+        status,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      expect(() =>
+        event.publish(new Date('2026-12-06T13:00:00.000Z')),
+      ).toThrow(EventNotOperableError);
+      expect(event).toMatchObject({
+        status,
+        updatedAt: now,
+      });
+    },
+  );
 
   test('cannot be serialized as an entity', () => {
     const event = createEvent();

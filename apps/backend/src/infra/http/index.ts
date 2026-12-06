@@ -12,11 +12,16 @@ import {
   authorizationProbeRoutes,
   type AuthorizationProbeHttpDeps,
 } from './authorization/authorization-probe.routes.js';
+import {
+  eventRoutes,
+  type EventHttpDeps,
+} from './event/event.routes.js';
 
 export type HttpDependencies = HealthHttpDeps &
   FoundationHttpDeps &
   Partial<IdentityHttpDeps> &
-  Partial<AuthorizationProbeHttpDeps>;
+  Partial<AuthorizationProbeHttpDeps> &
+  Partial<EventHttpDeps>;
 
 export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
   const identity =
@@ -36,10 +41,25 @@ export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
         authorizationProbeHandler: dependencies.authorizationProbeHandler,
       })
     : [];
+  const events =
+    dependencies.createEventHandler &&
+    dependencies.listOwnerEventsHandler &&
+    dependencies.getOwnerEventHandler &&
+    dependencies.updateEventHandler &&
+    dependencies.publishEventHandler
+      ? eventRoutes({
+          createEventHandler: dependencies.createEventHandler,
+          listOwnerEventsHandler: dependencies.listOwnerEventsHandler,
+          getOwnerEventHandler: dependencies.getOwnerEventHandler,
+          updateEventHandler: dependencies.updateEventHandler,
+          publishEventHandler: dependencies.publishEventHandler,
+        })
+      : [];
   return [
     ...healthRoutes(dependencies),
     ...foundationRoutes(dependencies),
     ...identity,
     ...authorizationProbe,
+    ...events,
   ];
 }

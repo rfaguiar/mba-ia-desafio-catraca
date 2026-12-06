@@ -6,6 +6,7 @@ import type { EventRepository } from '../../domain/event/event.repository.js';
 import { AuthorizeEventOwnerUseCase } from '../authorization/authorize-event-owner.usecase.js';
 import type { ResolveSessionPrincipal } from '../session/resolve-session.dto.js';
 import { UpdateEventUseCase } from './update-event.usecase.js';
+import { AuthorizeEventMutationUseCase } from './authorize-event-mutation.usecase.js';
 
 const now = new Date('2026-12-06T12:00:00.000Z');
 const organizer: ResolveSessionPrincipal = {
@@ -44,6 +45,22 @@ describe('UpdateEventUseCase', () => {
     );
     expect(repository.findById).toHaveBeenCalledOnce();
     expect(repository.update).toHaveBeenCalledOnce();
+  });
+
+  test('normalizes an uppercase UUID before acquiring the row lock', async () => {
+    const event = createEvent();
+    const repository = createRepository([event]);
+
+    await createUseCase(repository).execute({
+      principal: organizer,
+      eventId: event.id.toUpperCase(),
+      name: 'Nome novo',
+    });
+
+    expect(repository.findByIdForUpdate).toHaveBeenCalledWith(
+      event.id,
+      organizer.id,
+    );
   });
 
   test('does not persist a partial update with a past start', async () => {
@@ -144,6 +161,23 @@ describe('UpdateEventUseCase', () => {
     ).rejects.toMatchObject({ code, status });
     expect(repository.findByIdForUpdate).not.toHaveBeenCalled();
   });
+
+  test('maps a malformed organizer id before loading the event', async () => {
+    const repository = createRepository();
+
+    await expect(
+      createUseCase(repository).execute({
+        principal: organizer,
+        eventId: 'event-inexistente',
+        name: 'Novo nome',
+      }),
+    ).rejects.toMatchObject({
+      code: 'not_found',
+      status: 404,
+      details: undefined,
+    });
+    expect(repository.findByIdForUpdate).not.toHaveBeenCalled();
+  });
 });
 
 function createUseCase(
@@ -157,6 +191,7 @@ function createUseCase(
     new AuthorizeEventOwnerUseCase(new EventOwnershipAuthorizer()),
     () => now,
     createUnitOfWork(),
+    new AuthorizeEventMutationUseCase(),
   );
 }
 

@@ -59,8 +59,8 @@ describe('GetOwnerEventUseCase', () => {
     const useCase = new GetOwnerEventUseCase(queries);
 
     for (const eventId of [
-      'event-b',
-      'event-does-not-exist',
+      '00000000-0000-4000-8000-000000000002',
+      '00000000-0000-4000-8000-000000000099',
     ]) {
       await expect(
         useCase.execute({ principal: organizer, eventId }),
@@ -72,13 +72,43 @@ describe('GetOwnerEventUseCase', () => {
     }
   });
 
+  test('maps a malformed id without querying persistence', async () => {
+    const queries = createQueries(null);
+
+    await expect(
+      new GetOwnerEventUseCase(queries).execute({
+        principal: organizer,
+        eventId: 'event-inexistente',
+      }),
+    ).rejects.toMatchObject({
+      code: 'not_found',
+      status: 404,
+      details: undefined,
+    });
+    expect(queries.getOwned).not.toHaveBeenCalled();
+  });
+
+  test('normalizes an uppercase UUID before querying', async () => {
+    const queries = createQueries(ownedEvent);
+
+    await new GetOwnerEventUseCase(queries).execute({
+      principal: organizer,
+      eventId: ownedEvent.id.toUpperCase(),
+    });
+
+    expect(queries.getOwned).toHaveBeenCalledWith(
+      ownedEvent.id,
+      organizer.id,
+    );
+  });
+
   test('rejects a visitor before querying', async () => {
     const queries = createQueries(null);
 
     await expect(
       new GetOwnerEventUseCase(queries).execute({
         principal: null,
-        eventId: ownedEvent.id,
+        eventId: 'event-inexistente',
       }),
     ).rejects.toMatchObject({ code: 'unauthenticated', status: 401 });
     expect(queries.getOwned).not.toHaveBeenCalled();
@@ -90,7 +120,7 @@ describe('GetOwnerEventUseCase', () => {
     await expect(
       new GetOwnerEventUseCase(queries).execute({
         principal: { ...organizer, role: 'participant' },
-        eventId: ownedEvent.id,
+        eventId: 'event-inexistente',
       }),
     ).rejects.toMatchObject({ code: 'forbidden', status: 403 });
     expect(queries.getOwned).not.toHaveBeenCalled();

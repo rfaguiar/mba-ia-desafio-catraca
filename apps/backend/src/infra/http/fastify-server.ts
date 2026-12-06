@@ -141,13 +141,13 @@ async function handleRoute(
   sameOrigin: Pick<SameOriginMiddleware, 'assertAllowed'> | undefined,
 ): Promise<unknown> {
   const httpRequest = toHttpRequest(route.method, request);
-  if (route.requiresSameOrigin) {
-    if (!sameOrigin) throw new InternalAppError();
-    sameOrigin.assertAllowed(httpRequest);
-  }
   if (route.requiresAuthentication) {
     if (!sessionAuthentication) throw new InternalAppError();
     httpRequest.principal = await sessionAuthentication.authenticate(httpRequest);
+  }
+  if (route.requiresSameOrigin) {
+    if (!sameOrigin) throw new InternalAppError();
+    sameOrigin.assertAllowed(httpRequest);
   }
   const response = await route.handler.handle(httpRequest);
 

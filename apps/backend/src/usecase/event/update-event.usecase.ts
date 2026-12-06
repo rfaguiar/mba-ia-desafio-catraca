@@ -1,11 +1,9 @@
-import {
-  ForbiddenError,
-  UnauthenticatedError,
-} from '../../domain/_shared/errors.js';
 import type { EventRepository } from '../../domain/event/event.repository.js';
+import { EventId } from '../../domain/event/event-id.vo.js';
 import { EventNotFoundError } from '../../domain/event/errors.js';
 import type { UnitOfWork } from '../../domain/_shared/unit-of-work.js';
 import type { AuthorizeEventOwnerUseCase } from '../authorization/authorize-event-owner.usecase.js';
+import type { AuthorizeEventMutationUseCase } from './authorize-event-mutation.usecase.js';
 import {
   type UpdateEventInput,
   type UpdateEventOutput,
@@ -23,18 +21,22 @@ export class UpdateEventUseCase {
     private readonly authorizeEventOwner: ExecuteAuthorizeEventOwner,
     private readonly clock: () => Date,
     private readonly unitOfWork: UnitOfWork,
+    private readonly authorizeEventMutation: Pick<
+      AuthorizeEventMutationUseCase,
+      'execute'
+    >,
   ) {}
 
   async execute(input: UpdateEventInput): Promise<UpdateEventOutput> {
-    const principal = input.principal;
-    if (!principal) throw new UnauthenticatedError();
-    if (principal.role !== 'organizer') {
-      throw new ForbiddenError();
-    }
+    const principal = await this.authorizeEventMutation.execute({
+      principal: input.principal,
+      eventId: input.eventId,
+    });
+    const eventId = EventId.from(input.eventId).value;
 
     return this.unitOfWork.run(async () => {
       const event = await this.eventRepository.findByIdForUpdate(
-        input.eventId,
+        eventId,
         principal.id,
       );
       if (!event) {

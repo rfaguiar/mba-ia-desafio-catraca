@@ -27,6 +27,7 @@ export class EventPrismaQueries implements EventQueries {
     });
     return row ? toReadModel(row) : null;
   }
+
 }
 
 type EventRow = Awaited<
