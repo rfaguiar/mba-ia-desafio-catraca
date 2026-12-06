@@ -96,6 +96,8 @@ test.describe('F03 public event catalog', () => {
       await expect(
         page.getByRole('heading', { name: eventName }),
       ).toBeVisible();
+      await expect(catalog).not.toContainText('Rascunho A');
+      await expect(catalog).not.toContainText('Cancelado A');
     } catch (error) {
       testError = error;
     }
