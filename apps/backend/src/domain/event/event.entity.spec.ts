@@ -77,6 +77,51 @@ describe('Event', () => {
     });
   });
 
+  test('updates all accepted values while preserving ownership and occupancy', () => {
+    const event = createEvent();
+    event.update({
+      name: 'Jazz reformulado',
+      startsAt: new Date('2026-12-21T21:00:00.000Z'),
+      location: 'Novo local',
+      capacity: 12,
+      priceCents: 12000,
+      now: new Date('2026-12-06T13:00:00.000Z'),
+    });
+
+    expect(event).toMatchObject({
+      ownerId,
+      name: 'Jazz reformulado',
+      startsAt: new Date('2026-12-21T21:00:00.000Z'),
+      location: 'Novo local',
+      capacity: 12,
+      occupiedSeats: 0,
+      availableSeats: 12,
+      priceCents: 12000,
+      updatedAt: new Date('2026-12-06T13:00:00.000Z'),
+    });
+  });
+
+  test('keeps every original value when one update value is invalid', () => {
+    const event = createEvent();
+
+    expect(() =>
+      event.update({
+        name: 'Nome que não deve persistir',
+        startsAt: new Date('2026-12-05T21:00:00.000Z'),
+        now,
+      }),
+    ).toThrow(EventStartNotInFutureError);
+    expect(event).toMatchObject({
+      name: 'Evento',
+      startsAt: new Date('2026-12-20T21:00:00.000Z'),
+      location: 'Local válido',
+      capacity: 10,
+      occupiedSeats: 0,
+      priceCents: 10000,
+      updatedAt: now,
+    });
+  });
+
   test('cannot be serialized as an entity', () => {
     const event = createEvent();
 

@@ -1,0 +1,137 @@
+import { describe, expect, test, vi } from 'vitest';
+import { EventOwnershipAuthorizer } from '../../domain/authorization/event-ownership.gateway.js';
+import { Event } from '../../domain/event/event.entity.js';
+import type { EventRepository } from '../../domain/event/event.repository.js';
+import { AuthorizeEventOwnerUseCase } from '../authorization/authorize-event-owner.usecase.js';
+import type { ResolveSessionPrincipal } from '../session/resolve-session.dto.js';
+import { UpdateEventUseCase } from './update-event.usecase.js';
+
+const now = new Date('2026-12-06T12:00:00.000Z');
+const organizer: ResolveSessionPrincipal = {
+  id: '123e4567-e89b-42d3-a456-426614174000',
+  name: 'Organizador A',
+  email: 'organizer-a@catraca.local',
+  role: 'organizer',
+};
+
+describe('UpdateEventUseCase', () => {
+  test('updates and persists an owned event once', async () => {
+    const event = createEvent();
+    const repository = createRepository([event]);
+    const useCase = createUseCase(repository);
+
+    await expect(
+      useCase.execute({
+        principal: organizer,
+        eventId: event.id,
+        name: 'Nome novo',
+        startsAt: '2026-12-22T21:00:00.000Z',
+        location: 'Novo local',
+        priceCents: 12000,
+      }),
+    ).resolves.toMatchObject({
+      id: event.id,
+      name: 'Nome novo',
+      startsAt: '2026-12-22T21:00:00.000Z',
+      location: 'Novo local',
+      priceCents: 12000,
+      managementUrl: `/organizer/events/${event.id}`,
+    });
+    expect(repository.save).toHaveBeenCalledOnce();
+  });
+
+  test('does not persist a partial update with a past start', async () => {
+    const event = createEvent();
+    const repository = createRepository([event]);
+
+    await expect(
+      createUseCase(repository).execute({
+        principal: organizer,
+        eventId: event.id,
+        name: 'Nome inválido de persistir',
+        startsAt: '2026-12-05T21:00:00.000Z',
+      }),
+    ).rejects.toMatchObject({
+      code: 'event_start_not_in_future',
+      status: 422,
+    });
+    expect(event.name).toBe('Evento');
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  test('masks foreign and nonexistent events with the same not_found error', async () => {
+    const foreign = createEvent();
+    const repository = createRepository([foreign]);
+    const useCase = createUseCase(repository);
+    const foreignPrincipal = { ...organizer, id: 'organizer-b' };
+
+    for (const eventId of [foreign.id, 'event-inexistent']) {
+      await expect(
+        useCase.execute({
+          principal: foreignPrincipal,
+          eventId,
+          name: 'Não alterar',
+        }),
+      ).rejects.toMatchObject({
+        code: 'not_found',
+        status: 404,
+        details: undefined,
+      });
+    }
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['visitor', null, 'unauthenticated', 401],
+    [
+      'participant',
+      { ...organizer, role: 'participant' as const },
+      'forbidden',
+      403,
+    ],
+  ])('rejects a %s before loading the event', async (
+    _label,
+    principal,
+    code,
+    status,
+  ) => {
+    const repository = createRepository();
+
+    await expect(
+      createUseCase(repository).execute({
+        principal,
+        eventId: 'event-id',
+        name: 'Novo nome',
+      }),
+    ).rejects.toMatchObject({ code, status });
+    expect(repository.findById).not.toHaveBeenCalled();
+  });
+});
+
+function createUseCase(repository: EventRepository): UpdateEventUseCase {
+  return new UpdateEventUseCase(
+    repository,
+    new AuthorizeEventOwnerUseCase(new EventOwnershipAuthorizer()),
+    () => now,
+  );
+}
+
+function createEvent(): Event {
+  return Event.create({
+    ownerId: organizer.id,
+    name: 'Evento',
+    startsAt: new Date('2026-12-20T21:00:00.000Z'),
+    location: 'Local válido',
+    capacity: 10,
+    priceCents: 10000,
+    now,
+  });
+}
+
+function createRepository(events: Event[] = []): EventRepository {
+  return {
+    findById: vi.fn(async (id) => events.find((event) => event.id === id) ?? null),
+    save: vi.fn(async () => undefined),
+    delete: vi.fn(async () => undefined),
+  };
+}

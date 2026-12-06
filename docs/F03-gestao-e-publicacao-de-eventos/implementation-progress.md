@@ -5,7 +5,7 @@
 - Status: implementando
 - Branch: `feature/F03-gestao-e-publicacao-de-eventos`
 - Início: 2026-12-06T10:16:21Z
-- Escopo: fase 2 — gestão e autorização (step 6 em fechamento)
+- Escopo: fase 2 — gestão e autorização (step 7 em fechamento)
 - Baseline: `e4a978c` (`master`, PR #10 mergeado)
 - Dependências: F01 e F02 concluídas na baseline
 
@@ -18,7 +18,8 @@
 | 3 | Invariantes de criação | concluído | `49b5aaa` — `feat(F03): criar rascunho de evento`; `cbdc51a` — distinguir visitante na criação; auditoria `5a803e6` | red por agregado/use case ausentes; 10/10 focados; lint, typecheck, arquitetura, build e `git diff --check` verdes; 227/500 linhas produtivas no diff final | R01; SVC-CREATE-01; base do draft de R02 | final Standards 0 / Spec 0 | visitante usa `401 unauthenticated`; participante usa `403 forbidden`; relógio injetado e proprietário recebido somente do principal confiável |
 | 4 | Persistência do agregado | concluído | `17eeaa9` — `feat(F03): persistir agregado de evento`; auditoria `90bdafb`, fechamento `f8d559d` | red por adapter ausente; 4/4 Prisma/PostgreSQL; backend 162/162; migração deploy e seed verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 78/500 linhas produtivas TypeScript | durabilidade de R01/R02/R03; base de SVC-CREATE-01/CAPACITY | final Standards 0 / Spec 0, registrado em `review-log-phase-1.md` | índice parcial de publicação vive na migration SQL; o nome Prisma segue o padrão existente `event.prisma.repository.ts`; hooks ativos continuam ausentes |
 | 5 | Listagem do proprietário | concluído | `1480f67` — `feat(F03): listar eventos do organizador` | red pelo caso de uso ausente; 3/3 focados verdes; lint, typecheck, dependências, estrutura, ciclos, exports, build e `git diff --check` verdes; integração Prisma criada, mas bloqueada localmente por Docker/PostgreSQL indisponível | base de SVC-OWNERSHIP-01 e API-LIST-01/02/03; isolamento por `ownerId` vindo do principal | Standards 0 / Spec 0 (HTTP explicitamente deferido ao step 11) | Docker não está disponível no host; não houve claim de integração PostgreSQL, embora o seam real tenha sido materializado no teste Prisma |
-| 6 | Detalhe por URL própria | concluído | commit deste slice: `feat(F03): ocultar detalhe de evento alheio` | red pelo caso de uso ausente; 7/7 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; integração Prisma criada, mas bloqueada pelo mesmo runtime indisponível | SVC-OWNERSHIP-01/02 e base de API-DETAIL-01/02/03 | revisão pós-commit pendente | ausência e evento alheio convergem na query `getOwned` e no único erro `not_found`, sem carregar antes o evento alheio |
+| 6 | Detalhe por URL própria | concluído | `c606bfe` — `feat(F03): ocultar detalhe de evento alheio` | red pelo caso de uso ausente; 7/7 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; integração Prisma criada, mas bloqueada pelo mesmo runtime indisponível | SVC-OWNERSHIP-01/02 e base de API-DETAIL-01/02/03 | Standards 0 / Spec 0 | ausência e evento alheio convergem na query `getOwned` e no único erro `not_found`, sem carregar antes o evento alheio |
+| 7 | Edição válida | concluído | commit deste slice: `feat(F03): editar evento próprio atomicamente` | red por `Event.update` e caso de uso ausentes; 12/12 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes | SVC-UPDATE-01; API-UPDATE-03/04/05 (seams de serviço) | revisão pós-commit pendente | a entidade reconstrói e valida todos os valores antes de mutar; visitante/participante são barrados antes da carga e alheio/inexistente convergem em `not_found` |
 
 ## Verificação da fase 1
 
