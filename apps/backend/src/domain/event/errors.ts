@@ -26,7 +26,7 @@ export class InvalidEventCapacityError extends DomainError {
   readonly status = 422;
 
   constructor() {
-    super('Event capacity must be a positive integer');
+    super('Event capacity must be a positive integer up to 2147483647');
   }
 }
 
@@ -35,7 +35,7 @@ export class InvalidEventPriceError extends DomainError {
   readonly status = 422;
 
   constructor() {
-    super('Event price must be a positive integer in cents');
+    super('Event price must be a positive integer up to 2147483647 cents');
   }
 }
 

@@ -29,7 +29,7 @@
   arquitetura, build, auditoria, scan de segredos, migração/seed, integração
   5/5, runtime completo e Playwright 16/16.
 - Suítes da entrega: backend 162/162, root 16/16 e web 19/19. Os testes
-  específicos F03 somam 46/46 de linguagem, 10/10 de criação e 4/4 de
+  específicos F03 somam 33/33 de linguagem, 10/10 de criação e 4/4 de
   persistência PostgreSQL.
 - Runtime: o harness construiu backend/web, aplicou as três migrations,
   repetiu a seed, iniciou BFF/API/PostgreSQL e encerrou containers/rede/portas;
@@ -50,6 +50,10 @@
   `41682bf` rejeita `INT32_MAX + 1` em capacidade/preço e restaura a fase 1 ao
   escopo estritamente de domínio/uso/persistência; a releitura fechou em
   Standards 0 / Spec 0.
+- Revisão do PR #11: os comentários pediram o máximo `2147483647` nas
+  mensagens públicas de capacidade/preço e corrigiram a contagem dos testes
+  de linguagem. Os três threads receberam testes/comentário de correção e
+  serão resolvidos após o push.
 - Rollback: se a fase 1 ainda não foi aplicada em ambiente, reverter os commits
   do PR preserva o schema anterior. Depois de aplicar a migration, interromper
   a aplicação, respaldar o banco e reverter código/schema antes de executar

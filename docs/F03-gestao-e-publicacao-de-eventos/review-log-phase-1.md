@@ -19,6 +19,14 @@ adicionais e nova leitura.
 |---|---|---|
 | `master...HEAD` | Standards 1 / Spec 2 | Valores acima de `INTEGER` agora são rejeitados; alteração prematura do mapper HTTP central foi revertida por `41682bf`. A releitura fechou Standards 0 / Spec 0. |
 
+## Comentários do PR #11
+
+| Thread | Correção |
+|---|---|
+| `r4816655933` | Mensagem de capacidade informa o máximo `2147483647`. |
+| `r4816655957` | Mensagem de preço informa o máximo de `2147483647` centavos. |
+| `r4816655982` | Evidência dos testes de linguagem corrigida para 33/33. |
+
 ## Encerramento
 
 Os commits funcionais dos steps permaneceram verdes. O repositório não possui
