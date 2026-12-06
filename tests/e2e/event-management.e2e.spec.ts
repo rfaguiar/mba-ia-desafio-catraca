@@ -78,6 +78,7 @@ test.describe('F03 event management', () => {
 
     const creationEventId = await creationNavigation.started;
     createdEventIds.add(creationEventId);
+    createdEventNames.delete(eventName);
     await expect(
       page.getByRole('button', { name: 'Criando…' }),
     ).toBeDisabled();
@@ -92,6 +93,7 @@ test.describe('F03 event management', () => {
     const eventId = new URL(page.url()).pathname.split('/').at(-1);
     if (!eventId) throw new Error('Created event URL has no id');
     createdEventIds.add(eventId);
+    createdEventNames.delete(eventName);
     const persisted = await prisma.event.findUnique({
       where: { id: eventId },
       include: { owner: { select: { email: true } } },
