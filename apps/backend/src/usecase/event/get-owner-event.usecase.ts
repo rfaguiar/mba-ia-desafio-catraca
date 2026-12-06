@@ -20,9 +20,10 @@ export class GetOwnerEventUseCase {
       throw new ForbiddenError();
     }
     if (!EventId.isValid(input.eventId)) throw new EventNotFoundError();
+    const eventId = EventId.from(input.eventId).value;
 
     const event = await this.eventQueries.getOwned(
-      input.eventId,
+      eventId,
       input.principal.id,
     );
     if (!event) throw new EventNotFoundError();

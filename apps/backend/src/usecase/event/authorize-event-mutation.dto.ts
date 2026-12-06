@@ -4,3 +4,5 @@ export type AuthorizeEventMutationInput = {
   principal: ResolveSessionPrincipal | null;
   eventId?: string;
 };
+
+export type AuthorizeEventMutationOutput = ResolveSessionPrincipal;

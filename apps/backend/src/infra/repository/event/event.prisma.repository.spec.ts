@@ -8,6 +8,7 @@ import { EventOwnershipAuthorizer } from '../../../domain/authorization/event-ow
 import { Event } from '../../../domain/event/event.entity.js';
 import { AuthorizeEventOwnerUseCase } from '../../../usecase/authorization/authorize-event-owner.usecase.js';
 import { PublishEventUseCase } from '../../../usecase/event/publish-event.usecase.js';
+import { AuthorizeEventMutationUseCase } from '../../../usecase/event/authorize-event-mutation.usecase.js';
 import type { ResolveSessionPrincipal } from '../../../usecase/session/resolve-session.dto.js';
 import { PrismaUnitOfWork } from '../../persistence/prisma-unit-of-work.js';
 import { PurchaseEventTermsPrismaQueries } from '../../queries/event/purchase-event-terms.prisma-queries.js';
@@ -135,6 +136,7 @@ describe('EventPrismaRepository', () => {
       new AuthorizeEventOwnerUseCase(new EventOwnershipAuthorizer()),
       () => new Date('2026-12-06T13:00:00.000Z'),
       new PrismaUnitOfWork(prisma),
+      new AuthorizeEventMutationUseCase(),
     );
 
     const output = await useCase.execute({

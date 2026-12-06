@@ -1,9 +1,6 @@
-import {
-  ForbiddenError,
-  UnauthenticatedError,
-} from '../../domain/_shared/errors.js';
 import { Event } from '../../domain/event/event.entity.js';
 import type { EventRepository } from '../../domain/event/event.repository.js';
+import type { AuthorizeEventMutationUseCase } from './authorize-event-mutation.usecase.js';
 import {
   type CreateEventInput,
   type CreateEventOutput,
@@ -14,16 +11,19 @@ export class CreateEventUseCase {
   constructor(
     private readonly eventRepository: EventRepository,
     private readonly clock: () => Date,
+    private readonly authorizeEventMutation: Pick<
+      AuthorizeEventMutationUseCase,
+      'execute'
+    >,
   ) {}
 
   async execute(input: CreateEventInput): Promise<CreateEventOutput> {
-    if (!input.principal) throw new UnauthenticatedError();
-    if (input.principal.role !== 'organizer') {
-      throw new ForbiddenError();
-    }
+    const principal = await this.authorizeEventMutation.execute({
+      principal: input.principal,
+    });
 
     const event = Event.create({
-      ownerId: input.principal.id,
+      ownerId: principal.id,
       name: input.name,
       startsAt: new Date(input.startsAt),
       location: input.location,

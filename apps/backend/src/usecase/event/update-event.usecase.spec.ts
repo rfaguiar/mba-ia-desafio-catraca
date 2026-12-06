@@ -6,6 +6,7 @@ import type { EventRepository } from '../../domain/event/event.repository.js';
 import { AuthorizeEventOwnerUseCase } from '../authorization/authorize-event-owner.usecase.js';
 import type { ResolveSessionPrincipal } from '../session/resolve-session.dto.js';
 import { UpdateEventUseCase } from './update-event.usecase.js';
+import { AuthorizeEventMutationUseCase } from './authorize-event-mutation.usecase.js';
 
 const now = new Date('2026-12-06T12:00:00.000Z');
 const organizer: ResolveSessionPrincipal = {
@@ -190,6 +191,7 @@ function createUseCase(
     new AuthorizeEventOwnerUseCase(new EventOwnershipAuthorizer()),
     () => now,
     createUnitOfWork(),
+    new AuthorizeEventMutationUseCase(),
   );
 }
 

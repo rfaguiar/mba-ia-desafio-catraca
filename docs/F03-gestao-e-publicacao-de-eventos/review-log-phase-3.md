@@ -20,7 +20,7 @@ revisão.
 | `2cb6afa` | `65ed750` | `65ed750...2cb6afa` | 1 medium | 0 | faltava regressão de ID malformado em PATCH/POST |
 | `9f1323b` | `2cb6afa` | `2cb6afa...9f1323b` | 0 | 0 | GET/PATCH/POST rejeitam ID inválido sem chamar casos de uso |
 | `173dbe7` | `f703302` | `f703302...173dbe7` | 0 | 0 | papel é validado antes do UUID; ID criado é registrado antes das asserções |
-| correção PR #13 | `c6264be` | a registrar | pendente | pendente | UUID maiúsculo, precedência de shape e termos com ID inválido |
+| correção PR #13 | `c6264be` | `c6264be...9bbc4bf` + corretivo pendente | 0/pendente | 0/pendente | UUID maiúsculo, precedência de shape e termos com ID inválido |
 
 ## Revisão cumulativa
 

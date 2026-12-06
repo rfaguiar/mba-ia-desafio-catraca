@@ -88,6 +88,20 @@ describe('GetOwnerEventUseCase', () => {
     expect(queries.getOwned).not.toHaveBeenCalled();
   });
 
+  test('normalizes an uppercase UUID before querying', async () => {
+    const queries = createQueries(ownedEvent);
+
+    await new GetOwnerEventUseCase(queries).execute({
+      principal: organizer,
+      eventId: ownedEvent.id.toUpperCase(),
+    });
+
+    expect(queries.getOwned).toHaveBeenCalledWith(
+      ownedEvent.id,
+      organizer.id,
+    );
+  });
+
   test('rejects a visitor before querying', async () => {
     const queries = createQueries(null);
 

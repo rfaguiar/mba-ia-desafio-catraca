@@ -199,9 +199,11 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     maxAgeSeconds: config.sessionTtlSeconds,
     secure: new URL(config.webBaseUrl).protocol === 'https:',
   };
+  const authorizeEventMutation = new AuthorizeEventMutationUseCase();
   const createEvent = new CreateEventUseCase(
     eventRepository,
     () => new Date(),
+    authorizeEventMutation,
   );
   const listOwnerEvents = new ListOwnerEventsUseCase(eventQueries);
   const getOwnerEvent = new GetOwnerEventUseCase(eventQueries);
@@ -210,15 +212,15 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     authorizeEventOwner,
     () => new Date(),
     unitOfWork,
+    authorizeEventMutation,
   );
   const publishEvent = new PublishEventUseCase(
     eventRepository,
     authorizeEventOwner,
     () => new Date(),
     unitOfWork,
+    authorizeEventMutation,
   );
-  const authorizeEventMutation = new AuthorizeEventMutationUseCase();
-
   return {
     databaseHealth: new PrismaDatabaseHealthGateway(prisma),
     worker,

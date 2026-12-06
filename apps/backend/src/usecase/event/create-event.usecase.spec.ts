@@ -3,6 +3,7 @@ import type { Event } from '../../domain/event/event.entity.js';
 import type { EventRepository } from '../../domain/event/event.repository.js';
 import type { ResolveSessionPrincipal } from '../session/resolve-session.dto.js';
 import { CreateEventUseCase } from './create-event.usecase.js';
+import { AuthorizeEventMutationUseCase } from './authorize-event-mutation.usecase.js';
 
 const organizer: ResolveSessionPrincipal = {
   id: '123e4567-e89b-42d3-a456-426614174000',
@@ -146,5 +147,6 @@ function createUseCase(repository: EventRepository): CreateEventUseCase {
   return new CreateEventUseCase(
     repository,
     () => new Date('2026-12-06T12:00:00.000Z'),
+    new AuthorizeEventMutationUseCase(),
   );
 }
