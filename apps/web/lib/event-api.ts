@@ -28,6 +28,7 @@ export class EventApiError extends Error {
     public readonly status: number,
     public readonly code: string,
     public readonly fields: Record<string, string> = {},
+    public readonly minCapacity?: number,
   ) {
     super(code);
     this.name = 'EventApiError';
@@ -69,31 +70,35 @@ async function requestEventApi<T>(
   path: string,
   init: RequestInit,
 ): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body !== undefined) headers.set('content-type', 'application/json');
   const response = await fetch(path, {
     ...init,
     credentials: 'same-origin',
     cache: 'no-store',
-    headers: {
-      'content-type': 'application/json',
-      ...init.headers,
-    },
+    headers,
   });
   const body: unknown = await response.json();
   if (!response.ok) throw toEventApiError(response.status, body);
   return body as T;
 }
 
-function toEventApiError(status: number, body: unknown): EventApiError {
+export function toEventApiError(
+  status: number,
+  body: unknown,
+): EventApiError {
   if (!body || typeof body !== 'object') {
     return new EventApiError(status, 'internal_error');
   }
 
   const code = Reflect.get(body, 'error');
   const fields = Reflect.get(body, 'fields');
+  const minCapacity = Reflect.get(body, 'minCapacity');
   return new EventApiError(
     status,
     typeof code === 'string' ? code : 'internal_error',
     isStringRecord(fields) ? fields : {},
+    typeof minCapacity === 'number' ? minCapacity : undefined,
   );
 }
 

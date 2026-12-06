@@ -47,9 +47,13 @@ describe('event API browser client', () => {
       expect(url).toBe(path);
       expect(init.method).toBe(method);
       expect(init.credentials).toBe('same-origin');
-      expect(new Headers(init.headers).get('content-type')).toBe(
-        'application/json',
-      );
+      const contentType = new Headers(init.headers).get('content-type');
+      if (method === 'POST' && path.endsWith('/publish')) {
+        expect(contentType).toBeNull();
+        expect(init.body).toBeUndefined();
+      } else {
+        expect(contentType).toBe('application/json');
+      }
     },
   );
 
@@ -74,6 +78,29 @@ describe('event API browser client', () => {
       status: 422,
       code: 'invalid_request',
       fields: { startsAt: 'Use uma data futura' },
+    });
+  });
+
+  test('preserves the capacity conflict minimum', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json(
+          {
+            error: 'capacity_below_occupied',
+            minCapacity: 3,
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    await expect(
+      updateEvent('event-1', { capacity: 2 }),
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'capacity_below_occupied',
+      minCapacity: 3,
     });
   });
 });
