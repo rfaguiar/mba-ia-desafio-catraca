@@ -98,16 +98,7 @@ async function seed(): Promise<void> {
           priceCents: fixture.priceCents,
           status: fixture.status,
         },
-        update: {
-          ownerId: owner.id,
-          name: fixture.name,
-          startsAt: futureStart(fixture.startsInDays),
-          location: fixture.location,
-          capacity: fixture.capacity,
-          occupiedSeats: fixture.occupiedSeats,
-          priceCents: fixture.priceCents,
-          status: fixture.status,
-        },
+        update: {},
       });
     }
   });

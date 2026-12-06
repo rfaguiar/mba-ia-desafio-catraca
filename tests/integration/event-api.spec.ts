@@ -1,4 +1,6 @@
 import { afterAll, describe, expect, test } from 'vitest';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 
@@ -13,6 +15,7 @@ const prisma = new PrismaClient({
 });
 const issuedCookies = new Set<string>();
 const createdEventIds = new Set<string>();
+const exec = promisify(execFile);
 
 describe('event creation and owner list API', () => {
   afterAll(async () => {
@@ -122,6 +125,26 @@ describe('event creation and owner list API', () => {
     expect(events).not.toContainEqual(
       expect.objectContaining({ name: 'Publicado B' }),
     );
+  });
+
+  test('preserves fixture mutations across seed reruns', async () => {
+    const fixtureId = '00000000-0000-4000-8000-000000000101';
+    await prisma.event.update({
+      where: { id: fixtureId },
+      data: { priceCents: 12000 },
+    });
+
+    try {
+      await runSeed();
+      await expect(prisma.event.findUnique({
+        where: { id: fixtureId },
+      })).resolves.toMatchObject({ priceCents: 12000 });
+    } finally {
+      await prisma.event.update({
+        where: { id: fixtureId },
+        data: { priceCents: 10000 },
+      });
+    }
   });
 
   test('rejects every invalid creation invariant without persistence', async () => {
@@ -485,4 +508,26 @@ function validPayload(): {
     capacity: 10,
     priceCents: 10000,
   };
+}
+
+async function runSeed(): Promise<void> {
+  if (process.platform === 'win32') {
+    const command =
+      'npm.cmd run prisma:seed --workspace @catraca/backend';
+    await exec(process.env['ComSpec'] ?? 'cmd.exe', [
+      '/d',
+      '/s',
+      '/c',
+      command,
+    ], {
+      cwd: process.cwd(),
+      env: process.env,
+    });
+    return;
+  }
+  await exec(
+    'npm',
+    ['run', 'prisma:seed', '--workspace', '@catraca/backend'],
+    { cwd: process.cwd(), env: process.env },
+  );
 }
