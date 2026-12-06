@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { describe, expect, test } from 'vitest';
 import {
+  AppError,
   ForbiddenError,
   UnauthenticatedError,
 } from '../../domain/_shared/errors.js';
@@ -87,6 +88,22 @@ describe('toHttpResponse', () => {
         error: 'capacity_below_occupied',
         minCapacity: 3,
       },
+    });
+  });
+
+  test('does not let public details override the stable error code', () => {
+    class DetailCollisionError extends AppError {
+      readonly code = 'original_code';
+      readonly status = 422;
+
+      constructor() {
+        super('unsafe detail', undefined, { error: 'overridden_code' });
+      }
+    }
+
+    expect(toHttpResponse(new DetailCollisionError())).toEqual({
+      status: 422,
+      body: { error: 'original_code' },
     });
   });
 

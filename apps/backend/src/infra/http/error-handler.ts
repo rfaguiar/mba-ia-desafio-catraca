@@ -7,8 +7,8 @@ export function toHttpResponse(error: unknown): HttpResponse {
     return {
       status: error.status,
       body: {
-        error: error.code,
         ...error.publicDetails,
+        error: error.code,
       },
     };
   }
