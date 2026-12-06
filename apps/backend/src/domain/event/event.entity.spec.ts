@@ -122,6 +122,40 @@ describe('Event', () => {
     });
   });
 
+  test('accepts increased capacity while preserving occupied seats', () => {
+    const event = restoreOccupiedEvent();
+
+    event.update({
+      capacity: 12,
+      now,
+    });
+
+    expect(event).toMatchObject({
+      capacity: 12,
+      occupiedSeats: 3,
+      availableSeats: 9,
+    });
+  });
+
+  test('rejects capacity below occupied seats without mutation', () => {
+    const event = restoreOccupiedEvent();
+
+    expect(() =>
+      event.update({
+        capacity: 2,
+        now,
+      }),
+    ).toThrow(expect.objectContaining({
+      code: 'capacity_below_occupied',
+      details: { minCapacity: 3 },
+    }));
+    expect(event).toMatchObject({
+      capacity: 10,
+      occupiedSeats: 3,
+      availableSeats: 7,
+    });
+  });
+
   test('cannot be serialized as an entity', () => {
     const event = createEvent();
 
@@ -140,5 +174,21 @@ function createEvent(): Event {
     capacity: 10,
     priceCents: 10000,
     now,
+  });
+}
+
+function restoreOccupiedEvent(): Event {
+  return Event.restore({
+    id: '9d75a8aa-9a2d-4a93-89f4-7522e4ef08dd',
+    ownerId,
+    name: 'Evento ocupado',
+    startsAt: new Date('2026-12-20T21:00:00.000Z'),
+    location: 'Local válido',
+    capacity: 10,
+    occupiedSeats: 3,
+    priceCents: 10000,
+    status: 'published',
+    createdAt: now,
+    updatedAt: now,
   });
 }

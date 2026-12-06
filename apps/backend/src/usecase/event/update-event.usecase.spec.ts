@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
+import type { UnitOfWork } from '../../domain/_shared/unit-of-work.js';
 import { EventOwnershipAuthorizer } from '../../domain/authorization/event-ownership.gateway.js';
 import { Event } from '../../domain/event/event.entity.js';
 import type { EventRepository } from '../../domain/event/event.repository.js';
@@ -37,7 +38,7 @@ describe('UpdateEventUseCase', () => {
       priceCents: 12000,
       managementUrl: `/organizer/events/${event.id}`,
     });
-    expect(repository.save).toHaveBeenCalledOnce();
+    expect(repository.update).toHaveBeenCalledOnce();
   });
 
   test('does not persist a partial update with a past start', async () => {
@@ -108,11 +109,14 @@ describe('UpdateEventUseCase', () => {
   });
 });
 
-function createUseCase(repository: EventRepository): UpdateEventUseCase {
+function createUseCase(
+  repository: EventRepository & { update: ReturnType<typeof vi.fn> },
+): UpdateEventUseCase {
   return new UpdateEventUseCase(
     repository,
     new AuthorizeEventOwnerUseCase(new EventOwnershipAuthorizer()),
     () => now,
+    createUnitOfWork(),
   );
 }
 
@@ -128,10 +132,19 @@ function createEvent(): Event {
   });
 }
 
-function createRepository(events: Event[] = []): EventRepository {
+function createRepository(
+  events: Event[] = [],
+): EventRepository & { update: ReturnType<typeof vi.fn> } {
   return {
     findById: vi.fn(async (id) => events.find((event) => event.id === id) ?? null),
     save: vi.fn(async () => undefined),
+    update: vi.fn(async () => undefined),
     delete: vi.fn(async () => undefined),
+  };
+}
+
+function createUnitOfWork(): UnitOfWork {
+  return {
+    run: vi.fn(async (work) => work()),
   };
 }

@@ -5,7 +5,7 @@
 - Status: implementando
 - Branch: `feature/F03-gestao-e-publicacao-de-eventos`
 - Início: 2026-12-06T10:16:21Z
-- Escopo: fase 2 — gestão e autorização (step 7 em fechamento)
+- Escopo: fase 2 — gestão e autorização (step 8 em fechamento)
 - Baseline: `e4a978c` (`master`, PR #10 mergeado)
 - Dependências: F01 e F02 concluídas na baseline
 
@@ -19,7 +19,8 @@
 | 4 | Persistência do agregado | concluído | `17eeaa9` — `feat(F03): persistir agregado de evento`; auditoria `90bdafb`, fechamento `f8d559d` | red por adapter ausente; 4/4 Prisma/PostgreSQL; backend 162/162; migração deploy e seed verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 78/500 linhas produtivas TypeScript | durabilidade de R01/R02/R03; base de SVC-CREATE-01/CAPACITY | final Standards 0 / Spec 0, registrado em `review-log-phase-1.md` | índice parcial de publicação vive na migration SQL; o nome Prisma segue o padrão existente `event.prisma.repository.ts`; hooks ativos continuam ausentes |
 | 5 | Listagem do proprietário | concluído | `1480f67` — `feat(F03): listar eventos do organizador` | red pelo caso de uso ausente; 3/3 focados verdes; lint, typecheck, dependências, estrutura, ciclos, exports, build e `git diff --check` verdes; integração Prisma criada, mas bloqueada localmente por Docker/PostgreSQL indisponível | base de SVC-OWNERSHIP-01 e API-LIST-01/02/03; isolamento por `ownerId` vindo do principal | Standards 0 / Spec 0 (HTTP explicitamente deferido ao step 11) | Docker não está disponível no host; não houve claim de integração PostgreSQL, embora o seam real tenha sido materializado no teste Prisma |
 | 6 | Detalhe por URL própria | concluído | `c606bfe` — `feat(F03): ocultar detalhe de evento alheio` | red pelo caso de uso ausente; 7/7 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; integração Prisma criada, mas bloqueada pelo mesmo runtime indisponível | SVC-OWNERSHIP-01/02 e base de API-DETAIL-01/02/03 | Standards 0 / Spec 0 | ausência e evento alheio convergem na query `getOwned` e no único erro `not_found`, sem carregar antes o evento alheio |
-| 7 | Edição válida | concluído | commit deste slice: `feat(F03): editar evento próprio atomicamente` | red por `Event.update` e caso de uso ausentes; 12/12 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes | SVC-UPDATE-01; API-UPDATE-03/04/05 (seams de serviço) | revisão pós-commit pendente | a entidade reconstrói e valida todos os valores antes de mutar; visitante/participante são barrados antes da carga e alheio/inexistente convergem em `not_found` |
+| 7 | Edição válida | concluído | `9ef6c9e` — `feat(F03): editar evento próprio atomicamente` | red por `Event.update` e caso de uso ausentes; 12/12 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes | SVC-UPDATE-01; API-UPDATE-03/04/05 (seams de serviço) | Standards 0 hard; Spec 0 acionável (capacidade vai ao step 8; snapshot de preço ao step 10) | a entidade reconstrói e valida todos os valores antes de mutar; visitante/participante são barrados antes da carga e alheio/inexistente convergem em `not_found` |
+| 8 | Limite de capacidade ocupada | concluído | commit deste slice: `feat(F03): proteger capacidade ocupada em transação` | red pelo uso ainda de `save`; 19/19 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; teste Prisma de snapshot obsoleto criado, mas sua execução depende de PostgreSQL/Docker | SVC-CAPACITY-01/02; API-UPDATE-01/02 (seams de serviço) | revisão pós-commit pendente | `occupied_seats` é preservado pelo update condicional; redução concorrente falha com `minCapacity` atual, sem sobrescrever os demais campos |
 
 ## Verificação da fase 1
 

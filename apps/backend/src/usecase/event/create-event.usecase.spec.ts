@@ -133,6 +133,7 @@ function createRepository(events: Event[] = []): EventRepository {
     save: vi.fn(async (event) => {
       events.push(event);
     }),
+    update: vi.fn(async () => undefined),
     delete: vi.fn(async (id) => {
       const index = events.findIndex((event) => event.id === id);
       if (index >= 0) events.splice(index, 1);

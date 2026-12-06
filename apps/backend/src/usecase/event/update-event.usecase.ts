@@ -4,6 +4,7 @@ import {
 } from '../../domain/_shared/errors.js';
 import type { EventRepository } from '../../domain/event/event.repository.js';
 import { EventNotFoundError } from '../../domain/event/errors.js';
+import type { UnitOfWork } from '../../domain/_shared/unit-of-work.js';
 import type { AuthorizeEventOwnerUseCase } from '../authorization/authorize-event-owner.usecase.js';
 import {
   type UpdateEventInput,
@@ -21,38 +22,42 @@ export class UpdateEventUseCase {
     private readonly eventRepository: EventRepository,
     private readonly authorizeEventOwner: ExecuteAuthorizeEventOwner,
     private readonly clock: () => Date,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   async execute(input: UpdateEventInput): Promise<UpdateEventOutput> {
-    if (!input.principal) throw new UnauthenticatedError();
-    if (input.principal.role !== 'organizer') {
+    const principal = input.principal;
+    if (!principal) throw new UnauthenticatedError();
+    if (principal.role !== 'organizer') {
       throw new ForbiddenError();
     }
 
-    const event = await this.eventRepository.findById(input.eventId);
-    if (!event || event.ownerId !== input.principal.id) {
-      throw new EventNotFoundError();
-    }
+    return this.unitOfWork.run(async () => {
+      const event = await this.eventRepository.findById(input.eventId);
+      if (!event || event.ownerId !== principal.id) {
+        throw new EventNotFoundError();
+      }
 
-    await this.authorizeEventOwner.execute({
-      principal: input.principal,
-      ownerId: event.ownerId,
+      await this.authorizeEventOwner.execute({
+        principal,
+        ownerId: event.ownerId,
+      });
+
+      event.update({
+        ...(input.name === undefined ? {} : { name: input.name }),
+        ...(input.startsAt === undefined
+          ? {}
+          : { startsAt: new Date(input.startsAt) }),
+        ...(input.location === undefined ? {} : { location: input.location }),
+        ...(input.capacity === undefined ? {} : { capacity: input.capacity }),
+        ...(input.priceCents === undefined
+          ? {}
+          : { priceCents: input.priceCents }),
+        now: this.clock(),
+      });
+      await this.eventRepository.update(event);
+
+      return toOutput(event);
     });
-
-    event.update({
-      ...(input.name === undefined ? {} : { name: input.name }),
-      ...(input.startsAt === undefined
-        ? {}
-        : { startsAt: new Date(input.startsAt) }),
-      ...(input.location === undefined ? {} : { location: input.location }),
-      ...(input.capacity === undefined ? {} : { capacity: input.capacity }),
-      ...(input.priceCents === undefined
-        ? {}
-        : { priceCents: input.priceCents }),
-      now: this.clock(),
-    });
-    await this.eventRepository.save(event);
-
-    return toOutput(event);
   }
 }

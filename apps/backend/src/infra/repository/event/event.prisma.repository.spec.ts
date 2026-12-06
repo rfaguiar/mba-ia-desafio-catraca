@@ -170,6 +170,31 @@ describe('EventPrismaRepository', () => {
     ).resolves.toBeNull();
   });
 
+  test('conditionally rejects a stale capacity update below current occupancy', async () => {
+    const stale = createEvent();
+    await repository.save(stale);
+    const current = await repository.findById(stale.id);
+    expect(current).not.toBeNull();
+    await prisma.event.update({
+      where: { id: stale.id },
+      data: { occupiedSeats: 3 },
+    });
+    stale.update({
+      capacity: 2,
+      now: new Date('2026-12-06T13:00:00.000Z'),
+    });
+
+    await expect(repository.update(stale)).rejects.toMatchObject({
+      code: 'capacity_below_occupied',
+      status: 409,
+      details: { minCapacity: 3 },
+    });
+    await expect(repository.findById(stale.id)).resolves.toMatchObject({
+      capacity: 80,
+      occupiedSeats: 3,
+    });
+  });
+
   test('enforces event values and ownership at the database boundary', async () => {
     await expect(
       prisma.$executeRawUnsafe(`
