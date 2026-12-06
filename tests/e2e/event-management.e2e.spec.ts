@@ -9,6 +9,7 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
 const createdEventNames = new Set<string>();
+const createdEventIds = new Set<string>();
 
 test.afterEach(async ({ context }) => {
   const sessionHashes = (await context.cookies())
@@ -16,12 +17,21 @@ test.afterEach(async ({ context }) => {
     .map((cookie) => hashSessionToken(cookie.value));
 
   try {
+    if (createdEventIds.size > 0) {
+      await prisma.event.deleteMany({
+        where: { id: { in: [...createdEventIds] } },
+      });
+    }
     if (createdEventNames.size > 0) {
       await prisma.event.deleteMany({
-        where: { name: { in: [...createdEventNames] } },
+        where: {
+          name: { in: [...createdEventNames] },
+          id: { notIn: [...createdEventIds] },
+        },
       });
     }
   } finally {
+    createdEventIds.clear();
     createdEventNames.clear();
     if (sessionHashes.length > 0) {
       await prisma.session.deleteMany({
@@ -63,16 +73,25 @@ test.describe('F03 event management', () => {
     await page.getByLabel('Local').fill('Sala E2E');
     await page.getByLabel('Lotação').fill('10');
     await page.getByLabel('Preço em reais').fill('100,00');
+    const creationNavigation = await holdManagementNavigation(page);
     await page.getByRole('button', { name: 'Criar evento' }).click();
 
+    const creationEventId = await creationNavigation.started;
+    createdEventIds.add(creationEventId);
+    await expect(
+      page.getByRole('button', { name: 'Criando…' }),
+    ).toBeDisabled();
+    creationNavigation.release();
     await expect(page).toHaveURL(
       /\/organizer\/events\/[0-9a-f-]{36}$/u,
     );
+    await creationNavigation.dispose();
     await expect(page.getByText('Rascunho')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Publicar' })).toBeVisible();
     await expectNoSensitiveLeak(page, sessionCookie.value, sessionHash);
     const eventId = new URL(page.url()).pathname.split('/').at(-1);
     if (!eventId) throw new Error('Created event URL has no id');
+    createdEventIds.add(eventId);
     const persisted = await prisma.event.findUnique({
       where: { id: eventId },
       include: { owner: { select: { email: true } } },
@@ -85,6 +104,7 @@ test.describe('F03 event management', () => {
 
     await page.reload();
     await expect(page.getByText('Rascunho')).toBeVisible();
+    await expectEventCounter(page, 'Início', 'UTC');
     await expectNoSensitiveLeak(page, sessionCookie.value, sessionHash);
 
     let publicationRequests = 0;
@@ -136,12 +156,22 @@ test.describe('F03 event management', () => {
 
     await page.getByLabel('Nome').fill(eventName);
     await page.getByLabel('Lotação').fill('12');
+    const editNavigation = await holdManagementNavigation(
+      page,
+      eventId,
+    );
     await page
       .getByRole('button', { name: 'Salvar alterações' })
       .click();
+    await editNavigation.started;
+    await expect(
+      page.getByRole('button', { name: 'Salvando…' }),
+    ).toBeDisabled();
+    editNavigation.release();
     await expect(page).toHaveURL(
       new RegExp(`/organizer/events/${eventId}$`, 'u'),
     );
+    await editNavigation.dispose();
     await expectEventCounter(page, 'Lotação', '12');
     await expectEventCounter(page, 'Vagas ocupadas', '3');
 
@@ -200,4 +230,50 @@ async function expectEventCounter(
 
 function hashSessionToken(token: string): string {
   return createHash('sha256').update(token, 'utf8').digest('hex');
+}
+
+async function holdManagementNavigation(
+  page: Page,
+  eventId?: string,
+): Promise<{
+  started: Promise<string>;
+  release: () => void;
+  dispose: () => Promise<void>;
+}> {
+  const idPattern = eventId ?? '[0-9a-f-]{36}';
+  const pattern = new RegExp(
+    `/organizer/events/${idPattern}(?:\\\\?.*)?$`,
+    'u',
+  );
+  let resolveStarted!: (id: string) => void;
+  let release!: () => void;
+  let resolveFinished!: () => void;
+  const started = new Promise<string>((resolve) => {
+    resolveStarted = resolve;
+  });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const finished = new Promise<void>((resolve) => {
+    resolveFinished = resolve;
+  });
+
+  await page.route(pattern, async (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split('/').at(-1);
+    if (!id) throw new Error('Management navigation has no event id');
+    resolveStarted(id);
+    await gate;
+    await route.continue();
+    resolveFinished();
+  });
+
+  return {
+    started,
+    release,
+    dispose: async () => {
+      await finished;
+      await page.unroute(pattern);
+    },
+  };
 }

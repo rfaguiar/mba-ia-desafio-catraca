@@ -56,7 +56,6 @@ export function EditEventForm({ event }: EditEventFormProps) {
       } else {
         setMessage('Não foi possível salvar o evento. Tente novamente.');
       }
-    } finally {
       setPending(false);
     }
   }

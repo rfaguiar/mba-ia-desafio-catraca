@@ -83,11 +83,12 @@ export default async function OrganizerEventPage({
 }
 
 function formatEventDate(value: string): string {
-  return new Intl.DateTimeFormat('pt-BR', {
+  const formatted = new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'short',
     timeStyle: 'short',
     timeZone: 'UTC',
   }).format(new Date(value));
+  return `${formatted} UTC`;
 }
 
 function eventStatusLabel(

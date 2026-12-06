@@ -52,7 +52,6 @@ export function CreateEventForm() {
       } else {
         setMessage('Não foi possível criar o evento. Tente novamente.');
       }
-    } finally {
       setPending(false);
     }
   }
