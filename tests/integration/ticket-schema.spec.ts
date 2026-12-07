@@ -101,8 +101,21 @@ test('links one recoverable payment job to a ticket', async () => {
     { constraint_name: 'ck_jobs_payment_ticket' },
   ]);
 
-  const paymentIndexes = await prisma.$queryRaw<Array<{ indexname: string }>>`
-    SELECT "indexname"
+  const foreignKey = await prisma.$queryRaw<Array<{ definition: string }>>`
+    SELECT pg_get_constraintdef("oid") AS "definition"
+    FROM "pg_constraint"
+    WHERE "conrelid" = 'foundation_jobs'::regclass
+      AND "conname" = 'fk_foundation_jobs_ticket'
+  `;
+  expect(foreignKey[0]?.definition).toContain(
+    'FOREIGN KEY (ticket_id) REFERENCES tickets(id)',
+  );
+
+  const paymentIndexes = await prisma.$queryRaw<Array<{
+    indexname: string;
+    indexdef: string;
+  }>>`
+    SELECT "indexname", "indexdef"
     FROM "pg_indexes"
     WHERE "schemaname" = 'public'
       AND "tablename" = 'foundation_jobs'
@@ -112,6 +125,18 @@ test('links one recoverable payment job to a ticket', async () => {
     'ix_jobs_stale_claim',
     'uq_jobs_ticket_payment',
   ]);
+  const uniquePaymentIndex = paymentIndexes.find(
+    ({ indexname }) => indexname === 'uq_jobs_ticket_payment',
+  );
+  expect(uniquePaymentIndex?.indexdef).toContain(
+    "WHERE ((kind)::text = 'process_payment'::text)",
+  );
+  const staleClaimIndex = paymentIndexes.find(
+    ({ indexname }) => indexname === 'ix_jobs_stale_claim',
+  );
+  expect(staleClaimIndex?.indexdef).toContain(
+    "WHERE ((status)::text = 'processing'::text)",
+  );
 
   const paymentClaimIndex = await prisma.$queryRaw<Array<{
     indexdef: string;
@@ -143,6 +168,8 @@ test('preserves generic jobs and requires one linked payment job', async () => {
   const paymentJobId = '00000000-0000-4000-8000-000000000703';
   const duplicateJobId = '00000000-0000-4000-8000-000000000704';
   const unlinkedPaymentJobId = '00000000-0000-4000-8000-000000000705';
+  const invalidPaymentJobId = '00000000-0000-4000-8000-000000000706';
+  const linkedGenericJobId = '00000000-0000-4000-8000-000000000707';
 
   try {
     await prisma.$executeRaw`
@@ -172,6 +199,29 @@ test('preserves generic jobs and requires one linked payment job', async () => {
         '{"cardSuffix":"0001"}'::jsonb
       )
     `).rejects.toThrow();
+
+    await expect(prisma.$executeRaw`
+      INSERT INTO "foundation_jobs" (
+        "id", "kind", "payload", "ticket_id"
+      )
+      VALUES (
+        ${invalidPaymentJobId}::uuid,
+        'process_payment',
+        '{"cardSuffix":"0001"}'::jsonb,
+        '00000000-0000-4000-8000-000000000799'::uuid
+      )
+    `).rejects.toThrow();
+    await prisma.$executeRaw`
+      INSERT INTO "foundation_jobs" (
+        "id", "kind", "payload", "ticket_id"
+      )
+      VALUES (
+        ${linkedGenericJobId}::uuid,
+        'foundation_preparation',
+        '{}'::jsonb,
+        ${ticketId}::uuid
+      )
+    `;
 
     await prisma.$executeRaw`
       INSERT INTO "foundation_jobs" (
@@ -204,6 +254,8 @@ test('preserves generic jobs and requires one linked payment job', async () => {
             paymentJobId,
             duplicateJobId,
             unlinkedPaymentJobId,
+            invalidPaymentJobId,
+            linkedGenericJobId,
           ],
         },
       },
