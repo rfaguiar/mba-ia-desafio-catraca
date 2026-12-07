@@ -86,9 +86,13 @@
   gates, itens, correções e desvios.
 - Revisão global: o boundary de reserva foi separado do `TicketRepository`
   canônico (`findById`/`save`/`delete`) e ganhou contraparte in-memory
-  substituível, sem importar infra diretamente no teste do use case.
+  substituível, sem importar infra diretamente no teste do use case. A revisão
+  global posterior a `793d7ac` terminou com Standards 0 / Spec 0.
 - Override aplicado: `final_step=10` encerra este PR após o step 10; o step 11
   de concorrência 5/25 permanece explicitamente fora do escopo desta entrega.
+- Após `793d7ac`, `npm run gates` foi repetido integralmente: Prisma,
+  lint/typecheck/architecture/build/audit/secrets, 19/19 integrações e 22/22
+  E2E verdes, com teardown limpo.
 - Prontidão: SVC-RESERVE-01, parte base de SVC-RESERVE-02 e SVC-RESERVE-04,
   SVC-VALIDATION-01, SVC-PRIVACY-01 e
   SVC-HISTORY-01 estão preparados no boundary persistido. A verificação
