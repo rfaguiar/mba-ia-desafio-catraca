@@ -1,9 +1,7 @@
-export type PaymentDecision = {
-  result: 'approved' | 'declined';
-  delayMs: number;
-  delayRangeMs: readonly [number, number];
-};
+import type { PaymentGateway as FoundationPaymentGateway } from '../foundation/payment-gateway.gateway.js';
 
-export interface PaymentGateway {
-  process(cardSuffix: string): Promise<PaymentDecision>;
-}
+export type {
+  PaymentDecision,
+} from '../foundation/payment-gateway.gateway.js';
+
+export interface PaymentGateway extends FoundationPaymentGateway {}
