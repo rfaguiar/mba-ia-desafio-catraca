@@ -24,6 +24,7 @@
 | 8 | Reserva transacional | concluído | `7f74f49`; correção `e933c2a`; auditoria `3bffc2a` | red pelo use case/repositorio ausentes; 2/2 unitários e 1/1 integração PostgreSQL verdes com ticket+job, lock, reconciliação, snapshot e rollback; lint, typecheck, arquitetura, build e `git diff --check` verdes | SVC-RESERVE-01, SVC-VALIDATION-01, SVC-PRIVACY-01 e SVC-HISTORY-01 | primeira revisão: Standards 2 / Spec 1; cadeia revisada até Standards 0 / Spec 0 | a serialização usa o estado persistido `published`; `cancelled_at` de texto antigo não existe em F03 |
 | 9 | Conflito sold out | concluído | `b5193b2`; auditoria `562ad93` | red por `ReservationConflictError`; depois 2/2 testes de reserva, lint, typecheck, dependências/estrutura/ciclos/exports, build e `git diff --check` verdes; nenhum ticket/job parcial e ocupação preservada | SVC-RESERVE-02, API-WEB-03, API-PROBE-03 e E2E-PURCHASE-02 no boundary comum | primeira revisão: Standards 1 documental / Spec 0; re-revisão final Standards 0 / Spec 0 | `sold_out` aparece somente quando contagem e contador reconciliados atingem capacidade |
 | 10 | Persistência de histórico | concluído | `8403d1e`; correção `3bfc95a` | red por `findById`/mapper inexistentes; 3/3 integrações, lint, typecheck, arquitetura, build e `git diff --check` verdes, provando preço antigo imutável, novo snapshot e códigos distintos | SVC-HISTORY-01, API-OBSERVE-01 e E2E-HISTORY-01 | primeira revisão: Standards 2 / Spec 0; re-revisão final Standards 0 / Spec 0 | o repository reidrata o agregado sem acoplar a leitura ao preço atual do evento |
+| 11 | Concorrência de vagas | concluído | `7404d0e`; correção `f2bf0f1` | 1/1 primeira execução e 3/3 repetições verdes; duas rodadas com 30 reservas, 5 aceites `pending`, 25 `SoldOutError`, códigos distintos, 5 tickets/jobs e ocupação 5; lint, typecheck e `git diff --check` verdes | SVC-RESERVE-02 | primeira revisão: Standards 2 / Spec 1; re-revisão de `f2bf0f1`: Spec 0 e achado documental corrigido em commit seguinte | teste usa dois eventos novos no banco real; probe/HTTP/E2E concorrente permanece nas fases seguintes |
 
 ## Evidências de validação
 
@@ -71,13 +72,13 @@
   confundidas com os steps 2–5 concluídos nesta fase 1.
 - A fase 2 foi iniciada após o merge do PR #16, começando pelo step 6.
 
-## Verificação do recorte da fase 2 (steps 6–10)
+## Verificação da fase 2 (steps 6–11)
 
-- Status: recorte concluído preliminarmente e pronto para PR por override
-  explícito `final_step=10`; o step 11 e as fases 3–5 permanecem pendentes.
-- `npm run gates` verde após o step 10: Prisma, lint, typecheck backend/web,
+- Status: fase 2 concluída preliminarmente e pronta para PR; as fases 3–5
+  permanecem pendentes.
+- `npm run gates` verde após o step 11: Prisma, lint, typecheck backend/web,
   dependências/estrutura/ciclos/exports, build, audit, secret scan,
-  preparation/delivery/artifacts, smoke/runtime, 21/21 integrações e 22/22 E2E.
+  preparation/delivery/artifacts, smoke/runtime, 23/23 integrações e 22/22 E2E.
 - PostgreSQL comprovou migrações de ingressos/jobs, vínculo único, lease e
   recuperação, reserva transacional, sold out sem estado parcial e snapshot
   histórico após alteração do preço do evento.
@@ -97,10 +98,8 @@
   `lease_expires_at`, recupera jobs legados por `locked_at`, renova o lease no
   claim e limpa-o em complete/fail. `0628061` foi revisado com Standards 0 /
   Spec 0; a integração PostgreSQL passa 2/2.
-- Override aplicado: `final_step=10` encerra este PR após o step 10; o step 11
-  de concorrência 5/25 permanece explicitamente fora do escopo desta entrega.
-- Após `0628061`, `npm run gates` foi repetido integralmente: Prisma,
-  lint/typecheck/architecture/build/audit/secrets, 22/22 integrações e 22/22
+- Após o step 11, `npm run gates` foi repetido integralmente: Prisma,
+  lint/typecheck/architecture/build/audit/secrets, 23/23 integrações e 22/22
   E2E verdes, com teardown limpo.
 
 ## Correções da revisão do PR #17
@@ -118,8 +117,8 @@
   `main.ts` foi recusada como correção desta revisão: isso restauraria o
   consumo precoce descrito em `r4829163790`. O consumidor real de pagamentos
   será composto na fase 3; até lá os jobs permanecem pendentes e recuperáveis.
-- Prontidão: SVC-RESERVE-01, parte base de SVC-RESERVE-02 e SVC-RESERVE-04,
+- Prontidão: SVC-RESERVE-01, SVC-RESERVE-02 e SVC-RESERVE-04,
   SVC-VALIDATION-01, SVC-PRIVACY-01 e
   SVC-HISTORY-01 estão preparados no boundary persistido. A verificação
-  concorrente 5/25, HTTP, worker/UI e da feature completa pertence ao step 11,
-  às fases seguintes e ao evaluator final.
+  concorrente 5/25 foi exercitada no step 11; HTTP, worker/UI e a feature
+  completa pertencem às fases seguintes e ao evaluator final.
