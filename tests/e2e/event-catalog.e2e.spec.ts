@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 
 const databaseUrl = process.env['DATABASE_URL'];
@@ -58,6 +58,56 @@ test.describe('F03 public event catalog', () => {
     expect(html).not.toContain('organizer-a@catraca.local');
     await expect(page.getByText('Autenticado', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Publicado A' })).toBeVisible();
+  });
+
+  test('contains valid long event text in a mobile viewport', async ({
+    page,
+  }) => {
+    const eventId = randomUUID();
+    const longName = 'N'.repeat(120);
+    const longLocation = 'L'.repeat(300);
+    const owner = await prisma.user.findUniqueOrThrow({
+      where: { email: 'organizer-a@catraca.local' },
+      select: { id: true },
+    });
+    await prisma.event.create({
+      data: {
+        id: eventId,
+        ownerId: owner.id,
+        name: longName,
+        startsAt: new Date(Date.now() + 86_400_000),
+        location: longLocation,
+        capacity: 10,
+        occupiedSeats: 0,
+        priceCents: 10000,
+        status: 'published',
+      },
+    });
+
+    try {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto('/');
+
+      const card = page.getByRole('article').filter({
+        has: page.getByRole('heading', { name: longName }),
+      });
+      await expect(card).toBeVisible();
+      const dimensions = await card.evaluate((element) => ({
+        clientWidth: element.clientWidth,
+        scrollWidth: element.scrollWidth,
+        documentClientWidth: document.documentElement.clientWidth,
+        documentScrollWidth: document.documentElement.scrollWidth,
+      }));
+
+      expect(dimensions.scrollWidth).toBeLessThanOrEqual(
+        dimensions.clientWidth,
+      );
+      expect(dimensions.documentScrollWidth).toBeLessThanOrEqual(
+        dimensions.documentClientWidth,
+      );
+    } finally {
+      await prisma.event.delete({ where: { id: eventId } });
+    }
   });
 
   test('requeries the catalog after an organizer publishes an event', async ({
