@@ -24,7 +24,7 @@
 | 8 | Reserva transacional | concluído | `7f74f49`; correção `e933c2a`; auditoria `3bffc2a` | red pelo use case/repositorio ausentes; 2/2 unitários e 1/1 integração PostgreSQL verdes com ticket+job, lock, reconciliação, snapshot e rollback; lint, typecheck, arquitetura, build e `git diff --check` verdes | SVC-RESERVE-01, SVC-VALIDATION-01, SVC-PRIVACY-01 e SVC-HISTORY-01 | primeira revisão: Standards 2 / Spec 1; cadeia revisada até Standards 0 / Spec 0 | a serialização usa o estado persistido `published`; `cancelled_at` de texto antigo não existe em F03 |
 | 9 | Conflito sold out | concluído | `b5193b2`; auditoria `562ad93` | red por `ReservationConflictError`; depois 2/2 testes de reserva, lint, typecheck, dependências/estrutura/ciclos/exports, build e `git diff --check` verdes; nenhum ticket/job parcial e ocupação preservada | SVC-RESERVE-02, API-WEB-03, API-PROBE-03 e E2E-PURCHASE-02 no boundary comum | primeira revisão: Standards 1 documental / Spec 0; re-revisão final Standards 0 / Spec 0 | `sold_out` aparece somente quando contagem e contador reconciliados atingem capacidade |
 | 10 | Persistência de histórico | concluído | `8403d1e`; correção `3bfc95a` | red por `findById`/mapper inexistentes; 3/3 integrações, lint, typecheck, arquitetura, build e `git diff --check` verdes, provando preço antigo imutável, novo snapshot e códigos distintos | SVC-HISTORY-01, API-OBSERVE-01 e E2E-HISTORY-01 | primeira revisão: Standards 2 / Spec 0; re-revisão final Standards 0 / Spec 0 | o repository reidrata o agregado sem acoplar a leitura ao preço atual do evento |
-| 11 | Concorrência de vagas | validado; revisão pendente | a registrar após commit | 1/1 primeira execução e 3/3 repetições verdes; duas rodadas com 30 reservas, 5 aceites, 25 `SoldOutError`, 5 tickets/jobs e ocupação 5 | SVC-RESERVE-02, E2E-CONCURRENCY-01 e parte correspondente de API-PROBE-04 | pendente | teste usa dois eventos novos no banco real; não altera produção porque o boundary já serializa por evento |
+| 11 | Concorrência de vagas | concluído com correção em revisão | `7404d0e`; correção a registrar | 1/1 primeira execução e 3/3 repetições verdes; duas rodadas com 30 reservas, 5 aceites `pending`, 25 `SoldOutError`, códigos distintos, 5 tickets/jobs e ocupação 5 | SVC-RESERVE-02 | primeira revisão: Standards 2 / Spec 1; achado de timestamp recusado após inspeção do diff F04; cobertura HTTP/E2E removida do claim desta fase | teste usa dois eventos novos no banco real; probe/HTTP/E2E concorrente permanece nas fases seguintes |
 
 ## Evidências de validação
 
@@ -117,7 +117,7 @@
   `main.ts` foi recusada como correção desta revisão: isso restauraria o
   consumo precoce descrito em `r4829163790`. O consumidor real de pagamentos
   será composto na fase 3; até lá os jobs permanecem pendentes e recuperáveis.
-- Prontidão: SVC-RESERVE-01, parte base de SVC-RESERVE-02 e SVC-RESERVE-04,
+- Prontidão: SVC-RESERVE-01, SVC-RESERVE-02 e SVC-RESERVE-04,
   SVC-VALIDATION-01, SVC-PRIVACY-01 e
   SVC-HISTORY-01 estão preparados no boundary persistido. A verificação
   concorrente 5/25 foi exercitada no step 11; HTTP, worker/UI e a feature

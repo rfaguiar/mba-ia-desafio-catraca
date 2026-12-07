@@ -66,6 +66,26 @@ test('serializes two independent rounds of 30 reservations at capacity 5', async
     expect(accepted).toHaveLength(5);
     expect(rejected).toHaveLength(25);
     expect(
+      accepted.map(
+        (result) =>
+          result.status === 'fulfilled' && {
+            status: result.value.status,
+            eventId: result.value.eventId,
+            priceCents: result.value.priceCents,
+          },
+      ),
+    ).toEqual(
+      Array.from({ length: 5 }, () => ({
+        status: 'pending',
+        eventId,
+        priceCents: 10000,
+      })),
+    );
+    const acceptedCodes = accepted.map(
+      (result) => result.status === 'fulfilled' && result.value.code,
+    );
+    expect(new Set(acceptedCodes).size).toBe(5);
+    expect(
       rejected.every(
         (result) =>
           result.status === 'rejected' &&
