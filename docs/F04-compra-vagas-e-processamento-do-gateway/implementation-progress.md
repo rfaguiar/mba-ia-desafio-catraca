@@ -13,7 +13,7 @@
 
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
-| 1 | Diário de implementação | correção em revisão | `164f24a` — iniciar rastreamento; correção neste boundary | JSON parseado; Markdown inspecionado; `git diff --check` verde; scan de segredos sem achados antes do commit | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 2 / Spec 2; achados corrigidos neste boundary e aguardando re-review | desvio aprovado: a branch literal do plano está ocupada por outro worktree; esta execução usa sufixo de fase |
+| 1 | Diário de implementação | correção documentada | `164f24a` — iniciar rastreamento; `434b31e` — correção, pai `164f24a` | JSON parseado; Markdown inspecionado; `git diff --check` verde; scan de segredos sem achados antes dos commits | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 2 / Spec 2; `434b31e`: Standards 0 / Spec 1, resolvido neste fechamento documental | desvio aprovado: a branch literal do plano está ocupada por outro worktree; esta execução usa sufixo de fase |
 
 ## Evidências de validação
 
@@ -27,7 +27,6 @@
 
 ## Pendências
 
-- A correção da revisão inicial do step 1 deve receber uma revisão isolada limpa
-  antes de iniciar o step 2.
+- O fechamento documental do step 1 deve receber uma revisão isolada limpa antes
+  de iniciar o step 2; somente essa revisão libera a linguagem de ingresso.
 - Steps 2–5 da fase 1 aguardam implementação e revisão individual.
-- O hash da correção será registrado no próximo slice auditável.
