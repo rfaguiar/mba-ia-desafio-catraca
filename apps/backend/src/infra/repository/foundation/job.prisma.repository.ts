@@ -28,23 +28,6 @@ export class JobPrismaRepository implements JobRepository {
   ) {}
 
   async claimNext(now: Date): Promise<FoundationJob | null> {
-    return this.claim(now, null);
-  }
-
-  async claimForPaymentTicket(
-    now: Date,
-    ticketId: string,
-  ): Promise<FoundationJob | null> {
-    if (!this.claimPaymentJobs) {
-      throw new Error('Payment ticket claims require a payment job repository');
-    }
-    return this.claim(now, ticketId);
-  }
-
-  private async claim(
-    now: Date,
-    ticketId: string | null,
-  ): Promise<FoundationJob | null> {
     const staleBefore = new Date(now.getTime() - this.lockTimeoutMs);
     const leaseExpiresAt = new Date(now.getTime() + this.lockTimeoutMs);
     const rows = await this.prisma.$transaction(async (transaction) => {
@@ -65,10 +48,6 @@ export class JobPrismaRepository implements JobRepository {
               (${this.claimPaymentJobs} = true AND "kind" = 'process_payment')
               OR
               (${this.claimPaymentJobs} = false AND "kind" <> 'process_payment')
-            )
-            AND (
-              ${ticketId}::uuid IS NULL
-              OR "ticket_id" = ${ticketId}::uuid
             )
             AND (
               ("status" = 'pending' AND "available_at" <= ${now})
