@@ -91,10 +91,11 @@
 - Re-revisão arquitetural final: disponibilidade, reconciliação,
   sold-out e a sequência ticket/job passaram para o use case sob
   `UnitOfWork`; adapters Prisma/in-memory expõem somente capacidades
-  transacionais estreitas.
+  transacionais estreitas. O commit `86e551b` foi re-revisado com Standards 0 /
+  Spec 0.
 - Override aplicado: `final_step=10` encerra este PR após o step 10; o step 11
   de concorrência 5/25 permanece explicitamente fora do escopo desta entrega.
-- Após `793d7ac`, `npm run gates` foi repetido integralmente: Prisma,
+- Após `86e551b`, `npm run gates` foi repetido integralmente: Prisma,
   lint/typecheck/architecture/build/audit/secrets, 19/19 integrações e 22/22
   E2E verdes, com teardown limpo.
 - Prontidão: SVC-RESERVE-01, parte base de SVC-RESERVE-02 e SVC-RESERVE-04,
