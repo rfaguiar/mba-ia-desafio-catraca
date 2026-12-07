@@ -1,0 +1,22 @@
+import type { Ticket } from '../../../domain/ticket/ticket.entity.js';
+import type { TicketRepository } from '../../../domain/ticket/ticket.repository.js';
+
+export class TicketInMemoryRepository implements TicketRepository {
+  private readonly tickets = new Map<string, Ticket>();
+
+  get savedTickets(): readonly Ticket[] {
+    return [...this.tickets.values()];
+  }
+
+  async findById(id: string): Promise<Ticket | null> {
+    return this.tickets.get(id) ?? null;
+  }
+
+  async save(ticket: Ticket): Promise<void> {
+    this.tickets.set(ticket.id, ticket);
+  }
+
+  async delete(id: string): Promise<void> {
+    this.tickets.delete(id);
+  }
+}

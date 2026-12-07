@@ -3,10 +3,10 @@
 ## Estado atual
 
 - Status: em implementação
-- Branch: `feature/F04-compra-vagas-e-processamento-do-gateway-fase-01`
+- Branch: `feature/F04-compra-vagas-e-processamento-do-gateway-fase-02`
 - Início: 2026-12-07T12:22:59Z
-- Escopo: fase 1 — rastreamento e linguagem de reserva
-- Baseline: `5eb5ee9` (`master`, PR #15 mergeado)
+- Escopo: fase 2 — reserva atômica e modelo persistido
+- Baseline: `d8dbe42` (`master`, PR #16 mergeado)
 - Dependências: F01, F02 e F03 concluídas na baseline
 
 ## Slices auditáveis
@@ -19,6 +19,11 @@
 | 4 | Sanitização de cartão | concluído | `477859c` | red por VO ausente; 8/8 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 28/500 linhas produtivas | SVC-VALIDATION-01 e SVC-PRIVACY-01 no boundary sensível | Standards 0 / Spec 0 | somente o sufixo tem getter; o número completo usa campo privado ECMAScript e serialização falha explicitamente |
 | 5 | Saída de ingresso | concluído | `b1a5c85`; correções `ed100af` e `cb5843f` | red por DTO/query/use case ausentes e regressão com campos extras; 3/3 focados e 58/58 ticket verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 75/500 linhas produtivas cumulativas | API-WEB-01 e API-OBSERVE-01 no shape sanitizado; SVC-HISTORY-01 no snapshot de preço; preparação F05/F06/F07 | final Standards 0 / Spec 0 | query retorna snapshot serializável; a entidade e a resposta só copiam campos permitidos, nunca propriedades extras |
 | PR16-1 | Correção ortográfica da revisão | concluído | `907e1f4` | Markdown inspecionado; `git diff --check` e scan de segredos verdes | registro documental de SVC-RESERVE-01; thread `discussion_r4826481249` | revisão pós-commit de `907e1f4` em dois contextos isolados: Standards 0 / Spec 0 antes desta auditoria | troca isolada de `discrimado` por `discriminado`, sem alteração de comportamento |
+| 6 | Migração de ingressos | concluído | `cf58788`; correções `5c00bdc` e `7cb791a` | red por tabela/colunas inexistentes; 2/2 integração PostgreSQL verdes após migração; Prisma generate/validate, lint, typecheck, arquitetura, build e `git diff --check` verdes | estrutura persistente de SVC-RESERVE-01 e SVC-HISTORY-01 | primeira revisão: Standards 2 / Spec 1; correções revisadas com Standards 0 / Spec 0 | `buyer_email` permanece nulo na web para preservar a identidade exclusiva já fechada na fase 1; parceiro continua sendo o único contexto com contato persistido |
+| 7 | Evolução dos jobs | concluído | `1d1eb8f`; correção `b76f2d7`; auditorias `7722220`, `224f46b`; provas `3f65097`, `e1e0bb9` | `1d1eb8f`: red; depois `vitest` 3/3, lint, typecheck, arquitetura e build verdes; `b76f2d7`/`3f65097`/`e1e0bb9`: `vitest` 4/4, lint, typecheck, dependências/estrutura/ciclos/exports, build e `git diff --check` verdes | vínculo único e recuperável de SVC-RESERVE-01, WRK-RECOVERY-01 e WRK-PARALLELISM-01 | primeira revisão: Standards 3 / Spec 0; cadeia corrigida até re-revisão final Standards 0 / Spec 0 | jobs genéricos podem existir sem vínculo ou compartilhar ticket com um único job de pagamento; o índice integral da FK cobre ambos sem scan global |
+| 8 | Reserva transacional | concluído | `7f74f49`; correção `e933c2a`; auditoria `3bffc2a` | red pelo use case/repositorio ausentes; 2/2 unitários e 1/1 integração PostgreSQL verdes com ticket+job, lock, reconciliação, snapshot e rollback; lint, typecheck, arquitetura, build e `git diff --check` verdes | SVC-RESERVE-01, SVC-VALIDATION-01, SVC-PRIVACY-01 e SVC-HISTORY-01 | primeira revisão: Standards 2 / Spec 1; cadeia revisada até Standards 0 / Spec 0 | a serialização usa o estado persistido `published`; `cancelled_at` de texto antigo não existe em F03 |
+| 9 | Conflito sold out | concluído | `b5193b2`; auditoria `562ad93` | red por `ReservationConflictError`; depois 2/2 testes de reserva, lint, typecheck, dependências/estrutura/ciclos/exports, build e `git diff --check` verdes; nenhum ticket/job parcial e ocupação preservada | SVC-RESERVE-02, API-WEB-03, API-PROBE-03 e E2E-PURCHASE-02 no boundary comum | primeira revisão: Standards 1 documental / Spec 0; re-revisão final Standards 0 / Spec 0 | `sold_out` aparece somente quando contagem e contador reconciliados atingem capacidade |
+| 10 | Persistência de histórico | concluído | `8403d1e`; correção `3bfc95a` | red por `findById`/mapper inexistentes; 3/3 integrações, lint, typecheck, arquitetura, build e `git diff --check` verdes, provando preço antigo imutável, novo snapshot e códigos distintos | SVC-HISTORY-01, API-OBSERVE-01 e E2E-HISTORY-01 | primeira revisão: Standards 2 / Spec 0; re-revisão final Standards 0 / Spec 0 | o repository reidrata o agregado sem acoplar a leitura ao preço atual do evento |
 
 ## Evidências de validação
 
@@ -27,6 +32,12 @@
   é o próprio `plan.md`.
 - O estado de F04 em `docs/prd_progress.json` foi movido de `pending` para
   `implementing`; as demais features permanecem inalteradas.
+- O step 6 materializa somente `tickets` e suas constraints de
+  identidade/estado/preço; a evolução dos jobs permanece no step 7.
+- O step 7 adiciona ao job opcionalmente vinculado o lease, o timestamp de
+  conclusão do gateway e a unicidade por ticket somente para pagamentos.
+- O step 8 fecha o boundary de serviço no PostgreSQL: lock do evento, contagem
+  reconciliada, incremento, ingresso e job no mesmo commit.
 - A prontidão desta fase é preliminar e não substitui o evaluator canônico do
   contrato.
 
@@ -58,3 +69,57 @@
   é preliminar e não substitui o evaluator canônico da feature completa.
 - As fases 2–5 da feature F04 ainda não foram iniciadas; não devem ser
   confundidas com os steps 2–5 concluídos nesta fase 1.
+- A fase 2 foi iniciada após o merge do PR #16, começando pelo step 6.
+
+## Verificação do recorte da fase 2 (steps 6–10)
+
+- Status: recorte concluído preliminarmente e pronto para PR por override
+  explícito `final_step=10`; o step 11 e as fases 3–5 permanecem pendentes.
+- `npm run gates` verde após o step 10: Prisma, lint, typecheck backend/web,
+  dependências/estrutura/ciclos/exports, build, audit, secret scan,
+  preparation/delivery/artifacts, smoke/runtime, 21/21 integrações e 22/22 E2E.
+- PostgreSQL comprovou migrações de ingressos/jobs, vínculo único, lease e
+  recuperação, reserva transacional, sold out sem estado parcial e snapshot
+  histórico após alteração do preço do evento.
+- Revisões: todos os commits funcionais dos steps 6–10 terminaram com
+  Standards 0 / Spec 0 após as correções registradas; o diário contém hashes,
+  gates, itens, correções e desvios.
+- Revisão global: o boundary de reserva foi separado do `TicketRepository`
+  canônico (`findById`/`save`/`delete`) e ganhou contraparte in-memory
+  substituível, sem importar infra diretamente no teste do use case. A revisão
+  global posterior a `793d7ac` terminou com Standards 0 / Spec 0.
+- Re-revisão arquitetural final: disponibilidade, reconciliação,
+  sold-out e a sequência ticket/job passaram para o use case sob
+  `UnitOfWork`; adapters Prisma/in-memory expõem somente capacidades
+  transacionais estreitas. O commit `86e551b` foi re-revisado com Standards 0 /
+  Spec 0.
+- Bloqueio do revisor do PR #17 corrigido: `claimNext` usa
+  `lease_expires_at`, recupera jobs legados por `locked_at`, renova o lease no
+  claim e limpa-o em complete/fail. `0628061` foi revisado com Standards 0 /
+  Spec 0; a integração PostgreSQL passa 2/2.
+- Override aplicado: `final_step=10` encerra este PR após o step 10; o step 11
+  de concorrência 5/25 permanece explicitamente fora do escopo desta entrega.
+- Após `0628061`, `npm run gates` foi repetido integralmente: Prisma,
+  lint/typecheck/architecture/build/audit/secrets, 22/22 integrações e 22/22
+  E2E verdes, com teardown limpo.
+
+## Correções da revisão do PR #17
+
+- Thread `r4829163790`: o worker legado continua responsável somente por jobs
+  diferentes de `process_payment`; o consumidor de pagamentos é selecionado
+  explicitamente e pode usar o mesmo claim/lease sem atravessar a fila legada.
+- Thread `r4829163912`: a reserva in-memory compartilha o armazenamento real
+  dos tickets e conta somente `pending`/`confirmed`, preservando a detecção de
+  divergência entre contador e persistência.
+- Thread `r4829164000`: fixtures de recuperação usam jobs `process_payment`,
+  selecionados apenas pelo consumidor de teste; o worker legado não disputa
+  essas linhas, e o cenário passou 3/3 execuções consecutivas com o stack ativo.
+- A sugestão de selecionar `process_payment` no worker já composto em
+  `main.ts` foi recusada como correção desta revisão: isso restauraria o
+  consumo precoce descrito em `r4829163790`. O consumidor real de pagamentos
+  será composto na fase 3; até lá os jobs permanecem pendentes e recuperáveis.
+- Prontidão: SVC-RESERVE-01, parte base de SVC-RESERVE-02 e SVC-RESERVE-04,
+  SVC-VALIDATION-01, SVC-PRIVACY-01 e
+  SVC-HISTORY-01 estão preparados no boundary persistido. A verificação
+  concorrente 5/25, HTTP, worker/UI e da feature completa pertence ao step 11,
+  às fases seguintes e ao evaluator final.

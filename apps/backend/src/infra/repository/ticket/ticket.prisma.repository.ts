@@ -1,0 +1,29 @@
+import type { PrismaClient } from '../../../../generated/client/client.js';
+import type { Ticket } from '../../../domain/ticket/ticket.entity.js';
+import type { TicketRepository } from '../../../domain/ticket/ticket.repository.js';
+import { activePrismaClient } from '../../persistence/prisma-transaction-context.js';
+import { TicketMapper } from './ticket.mapper.js';
+
+export class TicketPrismaRepository implements TicketRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async findById(id: string): Promise<Ticket | null> {
+    const row = await activePrismaClient(this.prisma).ticket.findUnique({
+      where: { id },
+    });
+    return row ? TicketMapper.toDomain(row) : null;
+  }
+
+  async save(ticket: Ticket): Promise<void> {
+    const data = TicketMapper.toPersistence(ticket);
+    await activePrismaClient(this.prisma).ticket.upsert({
+      where: { id: ticket.id },
+      create: data,
+      update: data,
+    });
+  }
+
+  async delete(id: string): Promise<void> {
+    await activePrismaClient(this.prisma).ticket.deleteMany({ where: { id } });
+  }
+}
