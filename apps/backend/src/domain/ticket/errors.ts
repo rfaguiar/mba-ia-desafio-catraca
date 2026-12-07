@@ -93,3 +93,12 @@ export class ReservationConflictError extends DomainError {
     super('Reservation state could not be reconciled');
   }
 }
+
+export class TicketNotFoundError extends NotFoundError {
+  readonly code = 'not_found';
+  readonly status = 404;
+
+  constructor() {
+    super('Ticket not found');
+  }
+}
