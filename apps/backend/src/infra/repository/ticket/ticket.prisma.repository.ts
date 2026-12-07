@@ -10,7 +10,7 @@ import type {
   TicketRepository,
 } from '../../../domain/ticket/ticket.repository.js';
 import { activePrismaClient } from '../../persistence/prisma-transaction-context.js';
-import { toDomain, toPersistence } from './ticket.mapper.js';
+import { TicketMapper } from './ticket.mapper.js';
 
 type LockedEventRow = {
   id: string;
@@ -31,7 +31,7 @@ export class TicketPrismaRepository implements TicketRepository {
     const row = await activePrismaClient(this.prisma).ticket.findUnique({
       where: { id },
     });
-    return row ? toDomain(row) : null;
+    return row ? TicketMapper.toDomain(row) : null;
   }
 
   async reserve(command: ReserveTicketCommand): Promise<Ticket> {
@@ -86,7 +86,9 @@ export class TicketPrismaRepository implements TicketRepository {
         priceCents: event.price_cents,
         now: new Date(),
       });
-      await transaction.ticket.create({ data: toPersistence(ticket) });
+      await transaction.ticket.create({
+        data: TicketMapper.toPersistence(ticket),
+      });
       await transaction.foundationJob.create({
         data: {
           kind: 'process_payment',
