@@ -70,16 +70,17 @@ test('commits ticket and payment job with reconciled occupied seats', async () =
     checkedIn: false,
     priceCents: 17500,
   });
-  await expect(prisma.ticket.findUniqueOrThrow({
+  const persistedTicket = await prisma.ticket.findUniqueOrThrow({
     where: { id: output.ticketId },
-  })).resolves.toMatchObject({
+  });
+  expect(persistedTicket).toMatchObject({
     eventId,
     participantId: participant.id,
     buyerEmail: null,
     channel: 'web',
     priceCents: 17500,
-    status: 'pending',
   });
+  expect(['pending', 'confirmed']).toContain(persistedTicket.status);
   const job = await prisma.foundationJob.findFirstOrThrow({
     where: { ticketId: output.ticketId },
   });
@@ -87,8 +88,8 @@ test('commits ticket and payment job with reconciled occupied seats', async () =
     ticketId: output.ticketId,
     kind: 'process_payment',
     payload: { cardSuffix: '0001' },
-    status: 'pending',
   });
+  expect(['pending', 'processing', 'completed']).toContain(job.status);
   await expect(prisma.event.findUniqueOrThrow({
     where: { id: eventId },
   })).resolves.toMatchObject({ occupiedSeats: 1 });

@@ -29,6 +29,7 @@
 | 13 | Claim paralelo persistido | concluído | `dd5f65d` | red no typecheck pelo worker sem processador substituível/paralelismo; 1/1 worker e 4/4 integração PostgreSQL, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-PARALLELISM-01 e WRK-RECOVERY-01 na infraestrutura de claim/worker | Standards 0 / Spec 0 | o consumidor F04 ainda não é composto no runtime; a transição atômica dos steps 14–15 precede essa composição para evitar conclusão sem efeito |
 | 14 | Aprovação idempotente | concluído | `745657a`; correção `eb9e411` | red pelo caso de uso de decisão ausente; 5/5 focados e 3/3 integração PostgreSQL, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-IDEMPOTENCE-01 e WRK-IDEMPOTENCE-03 para aprovações/estados terminais | re-revisão: Standards 0 / Spec 0 | o boundary desta etapa aceita somente a decisão de aprovação; a recusa será acrescentada no step 15 com liberação atômica |
 | 15 | Recusa e liberação | concluído | `0eb6dbb`; correção `17c0255` | red pelo tipo de decisão sem `declined`; 7/7 focados e 4/4 integração PostgreSQL, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-IDEMPOTENCE-02, WRK-IDEMPOTENCE-03 e SVC-RESERVE-03 | re-revisão: Standards 0 / Spec 0 | a transação recusa o ticket e decrementa a ocupação sob a mesma unidade; inconsistência sem vaga lança erro para rollback/retry |
+| 16 | Recuperação de falhas | concluído | pendente | red no caso de uso F04 e na sanitização do erro do worker; 9/9 focados e 30/30 integrações, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-RECOVERY-01, WRK-PRIVACY-01 e idempotência após reexecução | pendente | o main agora compõe workers F01 e F04 separados; a fila real aplica a decisão antes de completar e falhas reprogramam sem alterar ticket |
 
 ## Evidências de validação
 
@@ -56,6 +57,10 @@
 - Step 15 aplica a recusa no agregado, transiciona o ticket e libera exatamente
   uma vaga na mesma transação; duas recusas concorrentes têm somente uma
   vencedora e uma nova reserva volta a ser aceita.
+- Step 16 valida `kind`, `ticketId` e payload de apenas quatro dígitos antes do
+  gateway, aplica a decisão, registra `gateway_completed_at` no completion,
+  redige cartões de erros e recupera jobs por lease/backoff sem tocar no ticket
+  quando o gateway falha.
 
 ## Bloqueios e soft-fails
 
@@ -67,7 +72,7 @@
 ## Pendências
 
 - Não há pendência de revisão nos steps 1–5 da fase 1.
-- O step 15 terminou com revisão Standards 0 / Spec 0 antes do início do step 16.
+- O step 16 aguarda revisão isolada antes do início do step 17.
 
 ## Verificação da fase 1
 

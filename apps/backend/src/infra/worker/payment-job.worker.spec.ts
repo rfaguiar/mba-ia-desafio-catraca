@@ -58,6 +58,42 @@ test('processes an independent short job while a long job is blocked', async () 
   );
 });
 
+test('requeues a gateway failure with a sanitized recoverable error', async () => {
+  const job = createJob('retry', '0001');
+  let claimed = false;
+  const repository: JobRepository = {
+    claimNext: vi.fn(async () => {
+      if (claimed) return null;
+      claimed = true;
+      return job;
+    }),
+    complete: vi.fn(),
+    fail: vi.fn(),
+  };
+  const processor = {
+    execute: vi.fn(async () => {
+      const completeCard = ['4000', '0000', '0000', '0001'].join('');
+      throw new Error(`gateway failed for ${completeCard}`);
+    }),
+  };
+  const worker = new PaymentJobWorker(repository, processor, {
+    concurrency: 1,
+    pollIntervalMs: 1,
+    retryDelayMs: 5,
+    reportError: vi.fn(),
+  });
+
+  worker.start();
+  await vi.waitFor(() => {
+    expect(repository.fail).toHaveBeenCalledOnce();
+  });
+  await worker.stop();
+
+  expect(repository.complete).not.toHaveBeenCalled();
+  const persistedError = vi.mocked(repository.fail).mock.calls[0]?.[2];
+  expect(persistedError).toBe('gateway failed for [REDACTED_CARD]');
+});
+
 function deferred(): {
   promise: Promise<void>;
   resolve: () => void;

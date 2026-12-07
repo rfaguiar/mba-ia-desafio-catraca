@@ -74,7 +74,13 @@ export class PaymentJobWorker {
 
     try {
       await this.processor.execute({ job });
-      await this.jobs.complete(job.id, job.attempts, new Date());
+      const completedAt = new Date();
+      await this.jobs.complete(
+        job.id,
+        job.attempts,
+        completedAt,
+        job.kind === 'process_payment' ? completedAt : undefined,
+      );
       return true;
     } catch (error) {
       this.options.reportError(sanitizeError(error));
@@ -91,7 +97,10 @@ export class PaymentJobWorker {
 
 function sanitizeError(error: unknown): string {
   if (error instanceof Error) {
-    return error.message.replaceAll(/\s+/g, ' ').slice(0, 500);
+    return error.message
+      .replaceAll(/\b\d{16}\b/gu, '[REDACTED_CARD]')
+      .replaceAll(/\s+/gu, ' ')
+      .slice(0, 500);
   }
 
   return 'unknown_worker_error';

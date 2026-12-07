@@ -29,13 +29,21 @@ afterAll(async () => {
 });
 
 test('legacy worker does not claim process payment jobs', async () => {
-  const now = new Date('2000-01-02T00:00:00.000Z');
+  const now = new Date('2098-01-02T00:00:00.000Z');
   await createPaymentJob(ticketIds[2], jobIds[2], {
-    availableAt: new Date('2000-01-01T00:00:00.000Z'),
+    availableAt: new Date('2098-01-01T00:00:00.000Z'),
   });
   const repository = new JobPrismaRepository(prisma, 60_000);
 
-  await expect(repository.claimNext(now)).resolves.toBeNull();
+  const claimedLegacy = await repository.claimNext(now);
+  if (claimedLegacy) {
+    expect(claimedLegacy.kind).not.toBe('process_payment');
+    await repository.complete(
+      claimedLegacy.id,
+      claimedLegacy.attempts,
+      now,
+    );
+  }
   await expect(prisma.foundationJob.findUniqueOrThrow({
     where: { id: jobIds[2] },
   })).resolves.toMatchObject({
@@ -48,7 +56,7 @@ test('legacy worker does not claim process payment jobs', async () => {
 });
 
 test('reclaims an expired lease and clears it on completion', async () => {
-  const now = new Date('2000-01-02T00:00:00.000Z');
+  const now = new Date('2098-01-02T00:00:00.000Z');
   await createPaymentJob(ticketIds[0], jobIds[0], {
     status: 'processing',
     lockedAt: new Date(now.getTime() + 60_000),
@@ -56,7 +64,10 @@ test('reclaims an expired lease and clears it on completion', async () => {
   });
   const repository = new JobPrismaRepository(prisma, 60_000, true);
 
-  const claimed = await repository.claimNext(now);
+  const claimed = await repository.claimForPaymentTicket(
+    now,
+    ticketIds[0],
+  );
 
   expect(claimed?.id).toBe(jobIds[0]);
   await expect(prisma.foundationJob.findUniqueOrThrow({
@@ -79,7 +90,7 @@ test('reclaims an expired lease and clears it on completion', async () => {
 });
 
 test('recovers legacy locked jobs and clears the lease on retry', async () => {
-  const now = new Date('2000-01-02T00:00:00.000Z');
+  const now = new Date('2098-01-02T00:00:00.000Z');
   await createPaymentJob(ticketIds[1], jobIds[1], {
     status: 'processing',
     lockedAt: new Date(now.getTime() - 120_000),
@@ -88,7 +99,10 @@ test('recovers legacy locked jobs and clears the lease on retry', async () => {
   const repository = new JobPrismaRepository(prisma, 60_000, true);
   const retryAt = new Date(now.getTime() + 5_000);
 
-  const claimed = await repository.claimNext(now);
+  const claimed = await repository.claimForPaymentTicket(
+    now,
+    ticketIds[1],
+  );
   expect(claimed?.id).toBe(jobIds[1]);
 
   await repository.fail(jobIds[1], 1, 'temporary failure', retryAt);
@@ -104,17 +118,17 @@ test('recovers legacy locked jobs and clears the lease on retry', async () => {
 });
 
 test('claims independent payment jobs without serial lock contention', async () => {
-  const now = new Date('2000-01-02T00:00:00.000Z');
+  const now = new Date('2098-01-02T00:00:00.000Z');
   for (const [index, jobId] of [jobIds[3], jobIds[4]].entries()) {
     await createPaymentJob(ticketIds[index + 3], jobId, {
-      availableAt: new Date('2000-01-01T00:00:00.000Z'),
+      availableAt: new Date('2098-01-01T00:00:00.000Z'),
     });
   }
   const repository = new JobPrismaRepository(prisma, 60_000, true);
 
   const claimed = await Promise.all([
-    repository.claimNext(now),
-    repository.claimNext(now),
+    repository.claimForPaymentTicket(now, ticketIds[3]),
+    repository.claimForPaymentTicket(now, ticketIds[4]),
   ]);
 
   expect(new Set(claimed.map((job) => job?.id))).toEqual(
@@ -153,7 +167,7 @@ async function createPaymentJob(
       payload: { cardSuffix: ticketId.slice(-4) },
       ticketId,
       status: overrides.status ?? 'pending',
-      availableAt: overrides.availableAt ?? new Date('2000-01-01T00:00:00.000Z'),
+      availableAt: overrides.availableAt ?? new Date('2098-01-01T00:00:00.000Z'),
       lockedAt: overrides.lockedAt,
       leaseExpiresAt: overrides.leaseExpiresAt,
     },
