@@ -18,6 +18,7 @@ impossível ao hash que depende do próprio conteúdo.
 | `8e83872` | `d8a0ac2` | auditoria dos achados finais | 2 | 0 | aberto: faltava registrar o próprio commit na trilha e o `updated_at` era futuro; corrigido na auditoria posterior |
 | `4c86f39` | `8e83872` | correção do rastreio | 0 | 1 | autorreferência do commit documental apontada; resolvida ao explicitar a revisão externa sem tentar gravar um hash circular |
 | `1e765f6` | `c3fc6a9` | persistência do primeiro relatório final | 1 | 0 | aberto: faltavam commit/tool/model; relatório imutável anterior preservado e evaluator reexecutado com proveniência |
+| `926ec9a` | `1e765f6` | persistência do relatório com proveniência | 1 | 1 | aberto: screenshots ainda absolutos e PR do step 20 inexistente; nova avaliação portátil gerada e PR adiado ao fechamento explícito |
 
 ## Fechamento
 
