@@ -14,7 +14,8 @@
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
 | 1 | Diário de implementação | concluído | `164f24a`; correções `434b31e` e `5d99ad3` | JSON parseado; Markdown inspecionado; `git diff --check` e scan de segredos verdes | `plan.md` step 1; P-SLICE; sem AC observável próprio | final Standards 0 / Spec 0 | desvio aprovado: a branch literal do plano está ocupada por outro worktree; esta execução usa sufixo de fase |
-| 2 | Linguagem de ingresso | correção em revisão | `948b8cd`; correção neste boundary | red por módulos/VO faltantes; 45/45 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 403/500 linhas produtivas cumulativas | base de SVC-RESERVE-01, SVC-VALIDATION-01, SVC-HISTORY-01 e erros públicos de reserva; linguagem de status/canal dos demais itens | `948b8cd`: Standards 3 / Spec 2; correções cobrem todos os achados e aguardam re-review | preço histórico pertence ao domínio de ticket; contato existe somente no canal partner; web não inventa contato por corpo |
+| 2 | Linguagem de ingresso | concluído | `948b8cd`; correção `6db88be` | red por módulos/VO faltantes; 45/45 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 403/500 linhas produtivas cumulativas | base de SVC-RESERVE-01, SVC-VALIDATION-01, SVC-HISTORY-01 e erros públicos de reserva; linguagem de status/canal dos demais itens | final Standards 0 / Spec 0 em `6db88be` | preço histórico pertence ao domínio de ticket; contato existe somente no canal partner; web não inventa contato por corpo |
+| 3 | Contextos de reserva | em revisão pós-commit | este boundary | red no typecheck por boundary ausente; 2/2 focados e 47/47 ticket verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 21/500 linhas produtivas | SVC-RESERVE-01; identidade web e contato partner sem duplicar o boundary comum | aguardando contexto isolado pós-commit | `reserve-ticket.input.ts` é admitido pelo gate estrutural como contrato de domínio discrimado |
 
 ## Evidências de validação
 
@@ -35,5 +36,5 @@
 
 ## Pendências
 
-- A correção do step 2 deve receber Standards 0 / Spec 0 antes de iniciar o step 3.
+- O step 3 deve receber Standards 0 / Spec 0 antes de iniciar o step 4.
 - Steps 2–5 da fase 1 aguardam implementação e revisão individual.
