@@ -22,7 +22,10 @@ test('processes only the suffix and applies the gateway decision', async () => {
     result: 'approved',
     applied: true,
   });
-  expect(gateway.process).toHaveBeenCalledWith('0001');
+  expect(gateway.process).toHaveBeenCalledWith(
+    '0001',
+    new Date('2027-01-10T18:00:00.000Z'),
+  );
   expect(decisions.execute).toHaveBeenCalledWith({
     ticketId: 'ticket-1',
     decision: 'approved',
@@ -97,6 +100,7 @@ function createJob(
     leaseExpiresAt: new Date('2027-01-10T18:05:00.000Z'),
     completedAt: null,
     lastError: null,
+    createdAt: new Date('2027-01-10T18:00:00.000Z'),
     ...overrides,
   };
 }

@@ -5,5 +5,5 @@ export type PaymentDecision = {
 };
 
 export interface PaymentGateway {
-  process(cardSuffix: string): Promise<PaymentDecision>;
+  process(cardSuffix: string, jobCreatedAt?: Date): Promise<PaymentDecision>;
 }

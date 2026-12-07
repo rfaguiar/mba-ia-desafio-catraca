@@ -43,7 +43,7 @@ export const backendConfigSchema = z
       .number()
       .int()
       .positive()
-      .default(1_000),
+      .default(5),
     paymentWorkerRetryDelayMs: z.coerce
       .number()
       .int()

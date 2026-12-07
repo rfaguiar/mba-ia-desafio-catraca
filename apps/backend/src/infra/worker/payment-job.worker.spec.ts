@@ -118,5 +118,6 @@ function createJob(id: string, cardSuffix: string): FoundationJob {
     leaseExpiresAt: new Date('2000-01-01T00:05:00.000Z'),
     completedAt: null,
     lastError: null,
+    createdAt: new Date('2000-01-01T00:00:00.000Z'),
   };
 }

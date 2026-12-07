@@ -32,7 +32,7 @@ export class ProcessPaymentJobUseCase {
       throw new Error('Ticket payment job requires only a card suffix');
     }
 
-    const decision = await this.gateway.process(cardSuffix);
+    const decision = await this.gateway.process(cardSuffix, job.createdAt);
     const result = await this.decisions.execute({
       ticketId: job.ticketId,
       decision: decision.result,

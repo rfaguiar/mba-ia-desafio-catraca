@@ -5,6 +5,7 @@ import type {
 
 const SHORT_RANGE_MS = [2_000, 5_000] as const;
 const LONG_RANGE_MS = [30_000, 40_000] as const;
+const PERSISTENCE_HEADROOM_MS = 250;
 
 type SimulatedPaymentGatewayOptions = {
   shortDelayMs?: number;
@@ -14,17 +15,28 @@ type SimulatedPaymentGatewayOptions = {
 export class SimulatedPaymentGateway implements PaymentGateway {
   constructor(private readonly options: SimulatedPaymentGatewayOptions = {}) {}
 
-  async process(cardSuffix: string): Promise<PaymentDecision> {
+  async process(
+    cardSuffix: string,
+    jobCreatedAt?: Date,
+  ): Promise<PaymentDecision> {
     if (!/^\d{4}$/.test(cardSuffix)) {
       throw new Error('Payment gateway expects only the final four digits');
     }
 
     const outcome = outcomeFor(cardSuffix);
     const delayRangeMs = outcome.long ? LONG_RANGE_MS : SHORT_RANGE_MS;
-    const delayMs = this.options[outcome.long ? 'longDelayMs' : 'shortDelayMs']
-      ?? randomDelay(delayRangeMs);
+    const overrideDelayMs =
+      this.options[outcome.long ? 'longDelayMs' : 'shortDelayMs'];
+    const delayMs = overrideDelayMs
+      ?? randomDelay([
+        delayRangeMs[0],
+        delayRangeMs[1] - PERSISTENCE_HEADROOM_MS,
+      ]);
+    const waitMs = jobCreatedAt
+      ? Math.max(0, jobCreatedAt.getTime() + delayMs - Date.now())
+      : delayMs;
 
-    await wait(delayMs);
+    await wait(waitMs);
 
     return {
       result: outcome.result,

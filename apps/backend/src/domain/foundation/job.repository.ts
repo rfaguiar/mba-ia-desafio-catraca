@@ -12,6 +12,7 @@ export type FoundationJob = {
   leaseExpiresAt: Date | null;
   completedAt: Date | null;
   lastError: string | null;
+  createdAt: Date;
 };
 
 export interface JobRepository {
