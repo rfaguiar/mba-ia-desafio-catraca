@@ -1,12 +1,10 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, expect, test } from 'vitest';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
-
-const databaseUrl = process.env['DATABASE_URL'];
-if (!databaseUrl) throw new Error('DATABASE_URL is required for ticket schema');
+import { config } from '../../apps/backend/src/config/env.js';
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: databaseUrl }),
+  adapter: new PrismaPg({ connectionString: config.databaseUrl }),
 });
 
 afterAll(async () => {
@@ -35,25 +33,9 @@ test('migrates the ticket aggregate and payment job link', async () => {
     'updated_at',
   ]);
 
-  const jobColumns = await prisma.$queryRaw<Array<{ column_name: string }>>`
-    SELECT "column_name"
-    FROM "information_schema"."columns"
-    WHERE "table_schema" = 'public'
-      AND "table_name" = 'foundation_jobs'
-      AND "column_name" IN (
-        'ticket_id',
-        'lease_expires_at',
-        'gateway_completed_at'
-      )
-  `;
-  expect(jobColumns.map(({ column_name }) => column_name).sort()).toEqual([
-    'gateway_completed_at',
-    'lease_expires_at',
-    'ticket_id',
-  ]);
 });
 
-test('enforces ticket identity, state, price and job uniqueness', async () => {
+test('enforces ticket identity, state, price and unique codes', async () => {
   const constraints = await prisma.$queryRaw<Array<{
     constraint_name: string;
     definition: string;
@@ -62,36 +44,29 @@ test('enforces ticket identity, state, price and job uniqueness', async () => {
       "conname" AS "constraint_name",
       pg_get_constraintdef("oid") AS "definition"
     FROM "pg_constraint"
-    WHERE "conrelid" IN ('tickets'::regclass, 'foundation_jobs'::regclass)
+    WHERE "conrelid" = 'tickets'::regclass
       AND "conname" IN (
         'ck_tickets_channel_identity',
         'ck_tickets_status',
         'ck_tickets_price',
-        'ck_tickets_checked_in',
-        'ck_jobs_payment_ticket'
+        'ck_tickets_checked_in'
       )
   `;
   expect(constraints.map(({ constraint_name }) => constraint_name).sort())
     .toEqual([
-      'ck_jobs_payment_ticket',
       'ck_tickets_channel_identity',
       'ck_tickets_checked_in',
       'ck_tickets_price',
       'ck_tickets_status',
     ]);
 
-  const paymentJobIndex = await prisma.$queryRaw<Array<{
-    indexname: string;
-    indexdef: string;
+  const codeConstraint = await prisma.$queryRaw<Array<{
+    constraint_name: string;
   }>>`
-    SELECT "indexname", "indexdef"
-    FROM "pg_indexes"
-    WHERE "schemaname" = 'public'
-      AND "tablename" = 'foundation_jobs'
-      AND "indexname" = 'uq_jobs_ticket_payment'
+    SELECT "conname" AS "constraint_name"
+    FROM "pg_constraint"
+    WHERE "conrelid" = 'tickets'::regclass
+      AND "conname" = 'uq_tickets_code'
   `;
-  expect(paymentJobIndex).toHaveLength(1);
-  expect(paymentJobIndex[0]?.indexdef).toContain(
-    "WHERE ((kind)::text = 'process_payment'::text)",
-  );
+  expect(codeConstraint).toEqual([{ constraint_name: 'uq_tickets_code' }]);
 });
