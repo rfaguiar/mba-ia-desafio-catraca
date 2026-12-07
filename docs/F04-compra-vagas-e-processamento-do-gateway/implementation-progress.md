@@ -77,7 +77,7 @@
   explícito `final_step=10`; o step 11 e as fases 3–5 permanecem pendentes.
 - `npm run gates` verde após o step 10: Prisma, lint, typecheck backend/web,
   dependências/estrutura/ciclos/exports, build, audit, secret scan,
-  preparation/delivery/artifacts, smoke/runtime, 19/19 integrações e 22/22 E2E.
+  preparation/delivery/artifacts, smoke/runtime, 21/21 integrações e 22/22 E2E.
 - PostgreSQL comprovou migrações de ingressos/jobs, vínculo único, lease e
   recuperação, reserva transacional, sold out sem estado parcial e snapshot
   histórico após alteração do preço do evento.
@@ -95,11 +95,12 @@
   Spec 0.
 - Bloqueio do revisor do PR #17 corrigido: `claimNext` usa
   `lease_expires_at`, recupera jobs legados por `locked_at`, renova o lease no
-  claim e limpa-o em complete/fail. A integração PostgreSQL passa 2/2.
+  claim e limpa-o em complete/fail. `0628061` foi revisado com Standards 0 /
+  Spec 0; a integração PostgreSQL passa 2/2.
 - Override aplicado: `final_step=10` encerra este PR após o step 10; o step 11
   de concorrência 5/25 permanece explicitamente fora do escopo desta entrega.
-- Após `86e551b`, `npm run gates` foi repetido integralmente: Prisma,
-  lint/typecheck/architecture/build/audit/secrets, 19/19 integrações e 22/22
+- Após `0628061`, `npm run gates` foi repetido integralmente: Prisma,
+  lint/typecheck/architecture/build/audit/secrets, 21/21 integrações e 22/22
   E2E verdes, com teardown limpo.
 - Prontidão: SVC-RESERVE-01, parte base de SVC-RESERVE-02 e SVC-RESERVE-04,
   SVC-VALIDATION-01, SVC-PRIVACY-01 e
