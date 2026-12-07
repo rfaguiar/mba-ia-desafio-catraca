@@ -3,7 +3,7 @@ import type { TicketRepository } from '../../../domain/ticket/ticket.repository.
 
 export class TicketInMemoryRepository implements TicketRepository {
   private readonly tickets = new Map<string, Ticket>();
-  private seatReleaseObserver: ((eventId: string) => void) | null = null;
+  private readonly occupiedSeats = new Map<string, number>();
 
   get savedTickets(): readonly Ticket[] {
     return [...this.tickets.values()];
@@ -29,13 +29,34 @@ export class TicketInMemoryRepository implements TicketRepository {
   async declinePending(id: string, decidedAt: Date): Promise<boolean> {
     const ticket = this.tickets.get(id);
     const declined = ticket?.decline(decidedAt) ?? false;
-    if (declined && this.seatReleaseObserver && ticket) {
-      this.seatReleaseObserver(ticket.eventId);
+    if (declined && ticket) {
+      const occupied = this.occupiedSeats.get(ticket.eventId);
+      if (occupied !== undefined && occupied > 0) {
+        this.occupiedSeats.set(ticket.eventId, occupied - 1);
+      }
     }
     return declined;
   }
 
-  observeSeatReleases(observer: (eventId: string) => void): void {
-    this.seatReleaseObserver = observer;
+  registerOccupiedSeats(eventId: string, occupiedSeats: number): void {
+    if (!this.occupiedSeats.has(eventId)) {
+      this.occupiedSeats.set(eventId, occupiedSeats);
+    }
+  }
+
+  getOccupiedSeats(eventId: string): number {
+    const occupiedSeats = this.occupiedSeats.get(eventId);
+    if (occupiedSeats === undefined) {
+      throw new Error(`In-memory occupancy is not registered: ${eventId}`);
+    }
+    return occupiedSeats;
+  }
+
+  occupySeat(eventId: string, expectedOccupiedSeats: number): boolean {
+    if (this.getOccupiedSeats(eventId) !== expectedOccupiedSeats) {
+      return false;
+    }
+    this.occupiedSeats.set(eventId, expectedOccupiedSeats + 1);
+    return true;
   }
 }

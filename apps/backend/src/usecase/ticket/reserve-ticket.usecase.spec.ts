@@ -116,6 +116,7 @@ describe('ReserveTicketUseCase', () => {
 
   test('reuses a released seat only once after an in-memory decline', async () => {
     const eventId = '3f75f8d8-f3d4-4c6a-a7de-9e8a7a3f4cc1';
+    const otherEventId = '4f86f8d9-a5ce-5dd0-9f67-5f4c02b0a789';
     const tickets = new TicketInMemoryRepository();
     const reservations = new TicketReservationInMemoryRepository({
       eventId,
@@ -128,10 +129,27 @@ describe('ReserveTicketUseCase', () => {
       reservations,
       unitOfWork,
     );
+    const otherReservations = new TicketReservationInMemoryRepository({
+      eventId: otherEventId,
+      capacity: 1,
+      priceCents: 10000,
+      tickets,
+    });
+    const reserveOther = new ReserveTicketUseCase(
+      tickets,
+      otherReservations,
+      unitOfWork,
+    );
     const first = await reserve.execute({
       channel: 'partner',
       eventId,
       buyerEmail: 'first@example.com',
+      cardNumber: '4000000000000001',
+    });
+    await reserveOther.execute({
+      channel: 'partner',
+      eventId: otherEventId,
+      buyerEmail: 'other@example.com',
       cardNumber: '4000000000000001',
     });
 
