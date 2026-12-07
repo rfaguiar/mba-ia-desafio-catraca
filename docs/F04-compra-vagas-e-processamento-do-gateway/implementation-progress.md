@@ -76,9 +76,9 @@
 
 - Status: fase 2 concluída preliminarmente e pronta para PR; as fases 3–5
   permanecem pendentes.
-- `npm run gates` verde: Prisma, lint, typecheck backend/web,
+- `npm run gates` verde após o step 11: Prisma, lint, typecheck backend/web,
   dependências/estrutura/ciclos/exports, build, audit, secret scan,
-  preparation/delivery/artifacts, smoke/runtime, 21/21 integrações e 22/22 E2E.
+  preparation/delivery/artifacts, smoke/runtime, 23/23 integrações e 22/22 E2E.
 - PostgreSQL comprovou migrações de ingressos/jobs, vínculo único, lease e
   recuperação, reserva transacional, sold out sem estado parcial e snapshot
   histórico após alteração do preço do evento.
@@ -98,8 +98,8 @@
   `lease_expires_at`, recupera jobs legados por `locked_at`, renova o lease no
   claim e limpa-o em complete/fail. `0628061` foi revisado com Standards 0 /
   Spec 0; a integração PostgreSQL passa 2/2.
-- Após `0628061`, `npm run gates` foi repetido integralmente: Prisma,
-  lint/typecheck/architecture/build/audit/secrets, 22/22 integrações e 22/22
+- Após o step 11, `npm run gates` foi repetido integralmente: Prisma,
+  lint/typecheck/architecture/build/audit/secrets, 23/23 integrações e 22/22
   E2E verdes, com teardown limpo.
 
 ## Correções da revisão do PR #17
