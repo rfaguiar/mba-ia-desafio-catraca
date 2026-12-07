@@ -22,6 +22,7 @@ import { GetOwnerEventHandler } from './infra/http/event/get-owner-event.handler
 import { UpdateEventHandler } from './infra/http/event/update-event.handler.js';
 import { PublishEventHandler } from './infra/http/event/publish-event.handler.js';
 import { ListPublicEventsHandler } from './infra/http/event/list-public-events.handler.js';
+import { ReserveWebTicketHandler } from './infra/http/ticket/reserve-web-ticket.handler.js';
 import {
   F02AuthorizationProbeHandler,
 } from './infra/http/authorization/f02-authorization-probe.handler.js';
@@ -61,6 +62,7 @@ import { TicketReservationPrismaRepository } from './infra/repository/ticket/tic
 import { ReserveTicketUseCase } from './usecase/ticket/reserve-ticket.usecase.js';
 import { ApplyGatewayDecisionUseCase } from './usecase/ticket/apply-gateway-decision.usecase.js';
 import { ProcessPaymentJobUseCase as ProcessTicketPaymentJobUseCase } from './usecase/ticket/process-payment-job.usecase.js';
+import { AuthorizeTicketPurchaseUseCase } from './usecase/ticket/authorize-ticket-purchase.usecase.js';
 
 export type BootstrapDependencies = {
   databaseHealth?: DatabaseHealthGateway;
@@ -92,6 +94,14 @@ export async function bootstrap(
       ? { authorizationProbeHandler: runtime.authorizationProbeHandler }
       : {}),
     ...(runtime.eventHandlers ?? {}),
+    ...(runtime.reserveTicket
+      ? {
+          reserveWebTicketHandler: new ReserveWebTicketHandler(
+            runtime.reserveTicket,
+            new AuthorizeTicketPurchaseUseCase(),
+          ),
+        }
+      : {}),
   });
   const app = buildFastifyServer({
     routes,

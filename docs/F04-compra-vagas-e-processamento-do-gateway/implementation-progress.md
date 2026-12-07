@@ -3,9 +3,9 @@
 ## Estado atual
 
 - Status: em implementação
-- Branch: `feature/F04-compra-vagas-e-processamento-do-gateway-fase-03`
+- Branch: `feature/F04-compra-vagas-e-processamento-do-gateway-fase-04-impl`
 - Início: 2026-12-07T12:22:59Z
-- Escopo: fase 3 — gateway, worker e transições
+- Escopo: fase 4 — HTTP, BFF e experiência web
 - Baseline: `b326888` (`master`, PRs #17 e #18 mergeados)
 - Dependências: F01, F02 e F03 concluídas na baseline
 
@@ -32,6 +32,7 @@
 | 16 | Recuperação de falhas | concluído | `25fad79`; correção `e060f53` | red no caso de uso F04 e na sanitização do erro do worker; 9/9 focados e 30/30 integrações, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-RECOVERY-01, WRK-PRIVACY-01 e idempotência após reexecução | re-revisão: Standards 0 / Spec 0 | o main agora compõe workers F01 e F04 separados; a fila real aplica a decisão antes de completar e falhas reprogramam sem alterar ticket |
 | 17 | Timings do desafio | concluído | `e49e176`; correções `ef3f00c` e `9ac50dc` | red com 4 loops porque o quinto curto terminou em 6359 ms; após paralelismo 8 e deadline desde `job.createdAt`, 15/15 focados e 3/3 runtime verdes | WRK-GATEWAY-01 a WRK-GATEWAY-05, WRK-PARALLELISM-01 | re-revisão final: Standards 0 / Spec 0 | `0003/0004` permanecem longos enquanto `0001/0002/outro` terminam dentro de 2–5 s; a espera desconta fila e reserva 1,5 s para poll/persistência |
 | PR19 | Correções da revisão da fase 3 | concluído | `5203745`; correção `4ba8bbb` | red no timestamp ausente do job e no conflito da ocupação in-memory; 11/11 focados, 8/8 integrações direcionadas e gates finais verdes | WRK-GATEWAY-01 a WRK-GATEWAY-05, WRK-IDEMPOTENCE-02 e SVC-RESERVE-03 | revisão final: Standards 0 / Spec 0 | job recebe `createdAt` do ticket após o lock; ocupação in-memory é compartilhada por evento e libera vaga somente na primeira recusa |
+| 18 | Compra web HTTP | concluído | commit deste boundary | red pelo handler/rota F04 ausentes; 8/8 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes | API-WEB-01 a API-WEB-05; SVC-RESERVE-01 no boundary web | pendente de revisão isolada deste boundary | a identidade do participante é extraída do principal confiável; campos adicionais de identidade no corpo são ignorados |
 
 ## Evidências de validação
 
@@ -66,6 +67,10 @@
 - Step 17 cria os cinco jobs no runtime padrão e mede a diferença entre
   `created_at` e `gateway_completed_at`: dois longos ficam em 30–40 s, três
   curtos em 2–5 s, e um curto termina antes dos longos sem bloquear a fila.
+- Step 18 registra a compra em `POST /api/events/:eventId/purchases`,
+  autoriza somente participantes, exige origem permitida e cartão de 16
+  dígitos, encaminha apenas o ID do principal da sessão e preserva os erros
+  estáveis `invalid_request`, `event_not_available` e `sold_out`.
 
 ## Bloqueios e soft-fails
 
