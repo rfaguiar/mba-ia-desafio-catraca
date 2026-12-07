@@ -1,7 +1,7 @@
 import type {
   PaymentDecision,
   PaymentGateway,
-} from '../../domain/foundation/payment-gateway.gateway.js';
+} from '../../domain/ticket/payment-gateway.gateway.js';
 
 const SHORT_RANGE_MS = [2_000, 5_000] as const;
 const LONG_RANGE_MS = [30_000, 40_000] as const;

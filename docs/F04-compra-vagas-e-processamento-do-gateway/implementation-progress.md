@@ -3,10 +3,10 @@
 ## Estado atual
 
 - Status: em implementação
-- Branch: `feature/F04-compra-vagas-e-processamento-do-gateway-fase-02`
+- Branch: `feature/F04-compra-vagas-e-processamento-do-gateway-fase-03`
 - Início: 2026-12-07T12:22:59Z
-- Escopo: fase 2 — reserva atômica e modelo persistido
-- Baseline: `d8dbe42` (`master`, PR #16 mergeado)
+- Escopo: fase 3 — gateway, worker e transições
+- Baseline: `b326888` (`master`, PRs #17 e #18 mergeados)
 - Dependências: F01, F02 e F03 concluídas na baseline
 
 ## Slices auditáveis
@@ -25,6 +25,7 @@
 | 9 | Conflito sold out | concluído | `b5193b2`; auditoria `562ad93` | red por `ReservationConflictError`; depois 2/2 testes de reserva, lint, typecheck, dependências/estrutura/ciclos/exports, build e `git diff --check` verdes; nenhum ticket/job parcial e ocupação preservada | SVC-RESERVE-02, API-WEB-03, API-PROBE-03 e E2E-PURCHASE-02 no boundary comum | primeira revisão: Standards 1 documental / Spec 0; re-revisão final Standards 0 / Spec 0 | `sold_out` aparece somente quando contagem e contador reconciliados atingem capacidade |
 | 10 | Persistência de histórico | concluído | `8403d1e`; correção `3bfc95a` | red por `findById`/mapper inexistentes; 3/3 integrações, lint, typecheck, arquitetura, build e `git diff --check` verdes, provando preço antigo imutável, novo snapshot e códigos distintos | SVC-HISTORY-01, API-OBSERVE-01 e E2E-HISTORY-01 | primeira revisão: Standards 2 / Spec 0; re-revisão final Standards 0 / Spec 0 | o repository reidrata o agregado sem acoplar a leitura ao preço atual do evento |
 | 11 | Concorrência de vagas | concluído | `7404d0e`; correção `f2bf0f1` | 1/1 primeira execução e 3/3 repetições verdes; duas rodadas com 30 reservas, 5 aceites `pending`, 25 `SoldOutError`, códigos distintos, 5 tickets/jobs e ocupação 5; lint, typecheck e `git diff --check` verdes | SVC-RESERVE-02 | primeira revisão: Standards 2 / Spec 1; re-revisão de `f2bf0f1`: Spec 0 e achado documental corrigido em commit seguinte | teste usa dois eventos novos no banco real; probe/HTTP/E2E concorrente permanece nas fases seguintes |
+| 12 | Integração do gateway | concluído | pendente | red no typecheck pelo boundary F04 ausente; 6/6 focados, lint, typecheck, arquitetura, build, fixture JSON e `git diff --check` verdes | WRK-GATEWAY-01 a WRK-GATEWAY-05, WRK-PRIVACY-01 | pendente | o gateway F01 permanece estruturalmente compatível, mas a porta pública consumida por F04 fica no domínio de ticket |
 
 ## Evidências de validação
 
@@ -41,6 +42,8 @@
   reconciliada, incremento, ingresso e job no mesmo commit.
 - A prontidão desta fase é preliminar e não substitui o evaluator canônico do
   contrato.
+- Step 12 explicita a porta F04 no domínio de ticket e materializa a tabela
+  sanitizada dos cinco finais, sem cartões completos.
 
 ## Bloqueios e soft-fails
 
@@ -52,6 +55,7 @@
 ## Pendências
 
 - Não há pendência de revisão nos steps 1–5 da fase 1.
+- O step 12 aguarda gates e revisão isolada antes do início do step 13.
 
 ## Verificação da fase 1
 
