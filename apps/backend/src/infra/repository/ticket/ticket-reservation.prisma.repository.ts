@@ -77,6 +77,8 @@ implements TicketReservationRepository {
         kind: 'process_payment',
         ticketId: job.ticketId,
         payload: { cardSuffix: job.cardSuffix },
+        availableAt: job.createdAt,
+        createdAt: job.createdAt,
       },
     });
   }

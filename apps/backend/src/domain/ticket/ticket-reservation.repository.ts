@@ -9,6 +9,7 @@ export type LockedPurchaseEvent = Readonly<{
 export type PaymentJobReservation = Readonly<{
   ticketId: string;
   cardSuffix: string;
+  createdAt: Date;
 }>;
 
 export interface TicketReservationRepository {

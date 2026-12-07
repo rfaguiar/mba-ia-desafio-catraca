@@ -9,6 +9,7 @@ import {
   TicketReservationInMemoryRepository,
 } from '../../../tests/_shared/ticket-repository.fake.js';
 import { ReserveTicketUseCase } from './reserve-ticket.usecase.js';
+import { ApplyGatewayDecisionUseCase } from './apply-gateway-decision.usecase.js';
 
 const unitOfWork: UnitOfWork = {
   run: async (work) => work(),
@@ -56,6 +57,8 @@ describe('ReserveTicketUseCase', () => {
       '0001',
       '0002',
     ]);
+    expect(reservations.savedJobs.map((job) => job.createdAt.toISOString()))
+      .toEqual([web.createdAt, partner.createdAt]);
     expect(web).toMatchObject({ status: 'pending', checkedIn: false });
     expect(partner).toMatchObject({ status: 'pending', checkedIn: false });
     expect(web).not.toHaveProperty('cardSuffix');
@@ -109,5 +112,45 @@ describe('ReserveTicketUseCase', () => {
     })).rejects.toBeInstanceOf(ReservationConflictError);
     expect(tickets.savedTickets).toHaveLength(0);
     expect(reservations.savedJobs).toHaveLength(0);
+  });
+
+  test('reuses a released seat only once after an in-memory decline', async () => {
+    const eventId = '3f75f8d8-f3d4-4c6a-a7de-9e8a7a3f4cc1';
+    const tickets = new TicketInMemoryRepository();
+    const reservations = new TicketReservationInMemoryRepository({
+      eventId,
+      capacity: 1,
+      priceCents: 10000,
+      tickets,
+    });
+    const reserve = new ReserveTicketUseCase(
+      tickets,
+      reservations,
+      unitOfWork,
+    );
+    const first = await reserve.execute({
+      channel: 'partner',
+      eventId,
+      buyerEmail: 'first@example.com',
+      cardNumber: '4000000000000001',
+    });
+
+    const decide = new ApplyGatewayDecisionUseCase(tickets);
+    await expect(decide.execute({
+      ticketId: first.ticketId,
+      decision: 'declined',
+      decidedAt: new Date(),
+    })).resolves.toEqual({ applied: true });
+    await expect(decide.execute({
+      ticketId: first.ticketId,
+      decision: 'declined',
+      decidedAt: new Date(),
+    })).resolves.toEqual({ applied: false });
+    await expect(reserve.execute({
+      channel: 'partner',
+      eventId,
+      buyerEmail: 'replacement@example.com',
+      cardNumber: '4000000000000001',
+    })).resolves.toMatchObject({ eventId, status: 'pending' });
   });
 });

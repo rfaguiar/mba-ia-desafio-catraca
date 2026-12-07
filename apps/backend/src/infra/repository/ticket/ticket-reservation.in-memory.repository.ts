@@ -31,6 +31,11 @@ implements TicketReservationRepository {
       occupiedSeats: this.occupiedSeats,
       priceCents: options.priceCents,
     });
+    this.tickets.observeSeatReleases((eventId) => {
+      if (eventId === this.event.eventId && this.occupiedSeats > 0) {
+        this.occupiedSeats -= 1;
+      }
+    });
   }
 
   get savedJobs(): readonly PaymentJobReservation[] {
