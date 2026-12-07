@@ -92,6 +92,7 @@ test.describe('F03 public event catalog', () => {
         has: page.getByRole('heading', { name: longName }),
       });
       await expect(card).toBeVisible();
+      await expect(card).toContainText(longLocation);
       const dimensions = await card.evaluate((element) => ({
         clientWidth: element.clientWidth,
         scrollWidth: element.scrollWidth,
