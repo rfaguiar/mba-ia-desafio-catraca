@@ -28,15 +28,19 @@ export class TicketPrismaRepository implements TicketRepository {
   }
 
   async confirmPending(id: string, decidedAt: Date): Promise<boolean> {
-    const result = await activePrismaClient(this.prisma).ticket.updateMany({
+    const client = activePrismaClient(this.prisma);
+    const row = await client.ticket.findUnique({ where: { id } });
+    if (!row) return false;
+
+    const ticket = TicketMapper.toDomain(row);
+    if (!ticket.confirm(decidedAt)) return false;
+
+    const result = await client.ticket.updateMany({
       where: {
         id,
         status: 'pending',
       },
-      data: {
-        status: 'confirmed',
-        updatedAt: decidedAt,
-      },
+      data: TicketMapper.toPersistence(ticket),
     });
     return result.count === 1;
   }
