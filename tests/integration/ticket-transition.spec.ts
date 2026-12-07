@@ -97,10 +97,13 @@ test('releases exactly one seat so a new reservation is accepted', async () => {
   const tickets = new TicketPrismaRepository(prisma);
   const declined = createTicket(ticketIds[3], 'pending', declinedEventId);
   await tickets.save(declined);
+  const unitOfWork = new PrismaUnitOfWork(prisma);
 
   const results = await Promise.all([
-    tickets.declinePending(declined.id, new Date()),
-    tickets.declinePending(declined.id, new Date()),
+    unitOfWork.run(() =>
+      tickets.declinePending(declined.id, new Date())),
+    unitOfWork.run(() =>
+      tickets.declinePending(declined.id, new Date())),
   ]);
 
   expect(results.filter(Boolean)).toHaveLength(1);
@@ -111,7 +114,7 @@ test('releases exactly one seat so a new reservation is accepted', async () => {
   const reserve = new ReserveTicketUseCase(
     tickets,
     new TicketReservationPrismaRepository(),
-    new PrismaUnitOfWork(prisma),
+    unitOfWork,
   );
   await expect(reserve.execute({
     channel: 'partner',

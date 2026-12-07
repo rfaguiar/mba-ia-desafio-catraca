@@ -1,7 +1,13 @@
-import type { PrismaClient } from '../../../../generated/client/client.js';
+import type {
+  Prisma,
+  PrismaClient,
+} from '../../../../generated/client/client.js';
 import type { Ticket } from '../../../domain/ticket/ticket.entity.js';
 import type { TicketRepository } from '../../../domain/ticket/ticket.repository.js';
-import { activePrismaClient } from '../../persistence/prisma-transaction-context.js';
+import {
+  activePrismaClient,
+  activePrismaTransaction,
+} from '../../persistence/prisma-transaction-context.js';
 import { TicketMapper } from './ticket.mapper.js';
 
 export class TicketPrismaRepository implements TicketRepository {
@@ -46,36 +52,48 @@ export class TicketPrismaRepository implements TicketRepository {
   }
 
   async declinePending(id: string, decidedAt: Date): Promise<boolean> {
-    return this.prisma.$transaction(async (transaction) => {
-      const row = await transaction.ticket.findUnique({ where: { id } });
-      if (!row) return false;
+    const activeTransaction = activePrismaTransaction();
+    if (activeTransaction) {
+      return this.declinePendingWithin(activeTransaction, id, decidedAt);
+    }
 
-      const ticket = TicketMapper.toDomain(row);
-      if (!ticket.decline(decidedAt)) return false;
+    return this.prisma.$transaction((transaction) =>
+      this.declinePendingWithin(transaction, id, decidedAt));
+  }
 
-      const transition = await transaction.ticket.updateMany({
-        where: {
-          id,
-          status: 'pending',
-        },
-        data: TicketMapper.toPersistence(ticket),
-      });
-      if (transition.count !== 1) return false;
+  private async declinePendingWithin(
+    transaction: Prisma.TransactionClient,
+    id: string,
+    decidedAt: Date,
+  ): Promise<boolean> {
+    const row = await transaction.ticket.findUnique({ where: { id } });
+    if (!row) return false;
 
-      const release = await transaction.event.updateMany({
-        where: {
-          id: ticket.eventId,
-          occupiedSeats: { gt: 0 },
-        },
-        data: {
-          occupiedSeats: { decrement: 1 },
-        },
-      });
-      if (release.count !== 1) {
-        throw new Error('Payment refusal could not release an occupied seat');
-      }
+    const ticket = TicketMapper.toDomain(row);
+    if (!ticket.decline(decidedAt)) return false;
 
-      return true;
+    const transition = await transaction.ticket.updateMany({
+      where: {
+        id,
+        status: 'pending',
+      },
+      data: TicketMapper.toPersistence(ticket),
     });
+    if (transition.count !== 1) return false;
+
+    const release = await transaction.event.updateMany({
+      where: {
+        id: ticket.eventId,
+        occupiedSeats: { gt: 0 },
+      },
+      data: {
+        occupiedSeats: { decrement: 1 },
+      },
+    });
+    if (release.count !== 1) {
+      throw new Error('Payment refusal could not release an occupied seat');
+    }
+
+    return true;
   }
 }
