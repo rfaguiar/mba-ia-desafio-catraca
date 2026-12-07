@@ -2,7 +2,10 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, expect, test } from 'vitest';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 import { config } from '../../apps/backend/src/config/env.js';
-import { ReservationConflictError } from '../../apps/backend/src/domain/ticket/errors.js';
+import {
+  ReservationConflictError,
+  SoldOutError,
+} from '../../apps/backend/src/domain/ticket/errors.js';
 import { TicketPrismaRepository } from '../../apps/backend/src/infra/repository/ticket/ticket.prisma.repository.js';
 import { ReserveTicketUseCase } from '../../apps/backend/src/usecase/ticket/reserve-ticket.usecase.js';
 
@@ -10,11 +13,18 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: config.databaseUrl }),
 });
 const eventId = '00000000-0000-4000-8000-000000000801';
+const soldOutEventId = '00000000-0000-4000-8000-000000000901';
 
 afterAll(async () => {
-  await prisma.foundationJob.deleteMany({ where: { ticket: { eventId } } });
-  await prisma.ticket.deleteMany({ where: { eventId } });
-  await prisma.event.deleteMany({ where: { id: eventId } });
+  await prisma.foundationJob.deleteMany({
+    where: { ticket: { eventId: { in: [eventId, soldOutEventId] } } },
+  });
+  await prisma.ticket.deleteMany({
+    where: { eventId: { in: [eventId, soldOutEventId] } },
+  });
+  await prisma.event.deleteMany({
+    where: { id: { in: [eventId, soldOutEventId] } },
+  });
   await prisma.$disconnect();
 });
 
@@ -95,4 +105,49 @@ test('commits ticket and payment job with reconciled occupied seats', async () =
   await expect(prisma.foundationJob.count({
     where: { ticket: { eventId } },
   })).resolves.toBe(1);
+});
+
+test('returns sold out without a partial ticket or payment job', async () => {
+  const owner = await prisma.user.findUniqueOrThrow({
+    where: { email: 'organizer-a@catraca.local' },
+  });
+  await prisma.event.create({
+    data: {
+      id: soldOutEventId,
+      ownerId: owner.id,
+      name: 'Reserva esgotada F04',
+      startsAt: new Date(Date.now() + 86_400_000),
+      location: 'Online',
+      capacity: 1,
+      occupiedSeats: 0,
+      priceCents: 9900,
+      status: 'published',
+    },
+  });
+  const reserve = new ReserveTicketUseCase(
+    new TicketPrismaRepository(prisma),
+  );
+  await reserve.execute({
+    channel: 'partner',
+    eventId: soldOutEventId,
+    buyerEmail: 'first@example.com',
+    cardNumber: '4000000000000001',
+  });
+
+  await expect(reserve.execute({
+    channel: 'partner',
+    eventId: soldOutEventId,
+    buyerEmail: 'second@example.com',
+    cardNumber: '4000000000000002',
+  })).rejects.toBeInstanceOf(SoldOutError);
+
+  await expect(prisma.ticket.count({
+    where: { eventId: soldOutEventId },
+  })).resolves.toBe(1);
+  await expect(prisma.foundationJob.count({
+    where: { ticket: { eventId: soldOutEventId } },
+  })).resolves.toBe(1);
+  await expect(prisma.event.findUniqueOrThrow({
+    where: { id: soldOutEventId },
+  })).resolves.toMatchObject({ occupiedSeats: 1 });
 });

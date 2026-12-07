@@ -2,6 +2,7 @@ import type { PrismaClient } from '../../../../generated/client/client.js';
 import {
   EventNotAvailableError,
   ReservationConflictError,
+  SoldOutError,
 } from '../../../domain/ticket/errors.js';
 import { Ticket } from '../../../domain/ticket/ticket.entity.js';
 import type {
@@ -53,7 +54,7 @@ export class TicketPrismaRepository implements TicketRepository {
       if (occupied !== event.occupied_seats) {
         throw new ReservationConflictError();
       }
-      if (occupied >= event.capacity) throw new ReservationConflictError();
+      if (occupied >= event.capacity) throw new SoldOutError();
 
       const incremented = await transaction.event.updateMany({
         where: {
