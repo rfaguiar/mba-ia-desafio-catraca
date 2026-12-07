@@ -17,7 +17,7 @@
 | 2 | Linguagem de ingresso | concluído | `948b8cd`; correção `6db88be` | red por módulos/VO faltantes; 45/45 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 403/500 linhas produtivas cumulativas | base de SVC-RESERVE-01, SVC-VALIDATION-01, SVC-HISTORY-01 e erros públicos de reserva; linguagem de status/canal dos demais itens | final Standards 0 / Spec 0 em `6db88be` | preço histórico pertence ao domínio de ticket; contato existe somente no canal partner; web não inventa contato por corpo |
 | 3 | Contextos de reserva | concluído | `b8842f0` | red no typecheck por boundary ausente; 2/2 focados e 47/47 ticket verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 23/500 linhas produtivas | SVC-RESERVE-01; identidade web e contato partner sem duplicar o boundary comum | Standards 0 / Spec 0 | `reserve-ticket.input.ts` é admitido pelo gate estrutural como contrato de domínio discrimado |
 | 4 | Sanitização de cartão | concluído | `477859c` | red por VO ausente; 8/8 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 28/500 linhas produtivas | SVC-VALIDATION-01 e SVC-PRIVACY-01 no boundary sensível | Standards 0 / Spec 0 | somente o sufixo tem getter; o número completo usa campo privado ECMAScript e serialização falha explicitamente |
-| 5 | Saída de ingresso | correção em revisão | `b1a5c85`; correção `ed100af` | red por DTO/query/use case ausentes e regressão com campos extras; 3/3 focados e 58/58 ticket verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 75/500 linhas produtivas cumulativas | API-WEB-01 e API-OBSERVE-01 no shape sanitizado; SVC-HISTORY-01 no snapshot de preço; preparação F05/F06/F07 | `b1a5c85`: Standards 0 / Spec 1; `ed100af` resolveu o Spec e aguarda o fechamento da auditoria de linha | query retorna snapshot serializável; a entidade e a resposta só copiam campos permitidos, nunca propriedades extras |
+| 5 | Saída de ingresso | concluído | `b1a5c85`; correções `ed100af` e `cb5843f` | red por DTO/query/use case ausentes e regressão com campos extras; 3/3 focados e 58/58 ticket verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 75/500 linhas produtivas cumulativas | API-WEB-01 e API-OBSERVE-01 no shape sanitizado; SVC-HISTORY-01 no snapshot de preço; preparação F05/F06/F07 | final Standards 0 / Spec 0 | query retorna snapshot serializável; a entidade e a resposta só copiam campos permitidos, nunca propriedades extras |
 
 ## Evidências de validação
 
@@ -38,5 +38,21 @@
 
 ## Pendências
 
-- A correção do step 5 deve receber Standards 0 / Spec 0 antes de abrir o PR da fase 1.
+- Não há pendência de revisão nos steps 1–5 da fase 1.
+
+## Verificação da fase 1
+
+- Status: fase concluída preliminarmente e pronta para PR; a feature F04
+  permanece `implementing` porque fases 2–5 ainda não foram executadas.
+- Gates oficiais: `npm run gates` verde em 2026-12-07, com Prisma, lint,
+  typecheck, dependências/estrutura/ciclos/exports, build, audit, secret scan,
+  preparation/delivery/artifacts, smoke/runtime, 12/12 integrações e 22/22 E2E.
+- Runtime: o harness completo subiu PostgreSQL, Fastify e Next.js, executou as
+  suítes cross-stack e encerrou containers, rede e portas sem resíduos.
+- Revisões: todos os dez commits e correções dos cinco steps foram revisados
+  isoladamente; as cadeias funcionais e documentais finais estão Standards
+  0 / Spec 0.
+- Prontidão: a linguagem, os contextos, a privacidade do cartão e a saída
+  sanitizada estão prontas para consumo pelas fases posteriores. Esta evidência
+  é preliminar e não substitui o evaluator canônico da feature completa.
 - Steps 2–5 da fase 1 aguardam implementação e revisão individual.
