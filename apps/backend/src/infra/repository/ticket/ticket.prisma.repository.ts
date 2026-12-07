@@ -1,0 +1,93 @@
+import type { PrismaClient } from '../../../../generated/client/client.js';
+import {
+  EventNotAvailableError,
+  ReservationConflictError,
+  SoldOutError,
+} from '../../../domain/ticket/errors.js';
+import { Ticket } from '../../../domain/ticket/ticket.entity.js';
+import type {
+  ReserveTicketCommand,
+  TicketRepository,
+} from '../../../domain/ticket/ticket.repository.js';
+import { toPersistence } from './ticket.mapper.js';
+
+type LockedEventRow = {
+  id: string;
+  status: string;
+  capacity: number;
+  occupied_seats: number;
+  price_cents: number;
+};
+
+type OccupiedCountRow = {
+  occupied: number;
+};
+
+export class TicketPrismaRepository implements TicketRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async reserve(command: ReserveTicketCommand): Promise<Ticket> {
+    return this.prisma.$transaction(async (transaction) => {
+      const eventRows = await transaction.$queryRaw<LockedEventRow[]>`
+        SELECT
+          "id",
+          "status",
+          "capacity",
+          "occupied_seats",
+          "price_cents"
+        FROM "events"
+        WHERE "id"::text = ${command.eventId}
+        FOR UPDATE
+      `;
+      const event = eventRows[0];
+      if (!event || event.status !== 'published') {
+        throw new EventNotAvailableError();
+      }
+
+      const countRows = await transaction.$queryRaw<OccupiedCountRow[]>`
+        SELECT count(*)::int AS "occupied"
+        FROM "tickets"
+        WHERE "event_id" = ${event.id}::uuid
+          AND "status" IN ('pending', 'confirmed')
+      `;
+      const occupied = countRows[0]?.occupied ?? 0;
+      if (occupied !== event.occupied_seats) {
+        throw new ReservationConflictError();
+      }
+      if (occupied >= event.capacity) throw new SoldOutError();
+
+      const incremented = await transaction.event.updateMany({
+        where: {
+          id: event.id,
+          status: 'published',
+          occupiedSeats: occupied,
+        },
+        data: {
+          occupiedSeats: { increment: 1 },
+        },
+      });
+      if (incremented.count !== 1) throw new ReservationConflictError();
+
+      const ticket = Ticket.create({
+        eventId: event.id,
+        channel: command.channel,
+        participantId:
+          command.channel === 'web' ? command.actorId : undefined,
+        buyerEmail:
+          command.channel === 'partner' ? command.buyerEmail : undefined,
+        priceCents: event.price_cents,
+        now: new Date(),
+      });
+      await transaction.ticket.create({ data: toPersistence(ticket) });
+      await transaction.foundationJob.create({
+        data: {
+          kind: 'process_payment',
+          ticketId: ticket.id,
+          payload: { cardSuffix: command.cardSuffix },
+        },
+      });
+
+      return ticket;
+    });
+  }
+}

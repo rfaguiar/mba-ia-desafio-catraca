@@ -56,6 +56,8 @@ import { ListPublicEventsUseCase } from './usecase/event/list-public-events.usec
 import { AuthorizeEventMutationUseCase } from './usecase/event/authorize-event-mutation.usecase.js';
 import { EventPrismaRepository } from './infra/repository/event/event.prisma.repository.js';
 import { EventPrismaQueries } from './infra/queries/event/event.prisma-queries.js';
+import { TicketPrismaRepository } from './infra/repository/ticket/ticket.prisma.repository.js';
+import { ReserveTicketUseCase } from './usecase/ticket/reserve-ticket.usecase.js';
 
 export type BootstrapDependencies = {
   databaseHealth?: DatabaseHealthGateway;
@@ -123,6 +125,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   };
   sessionAuthentication?: SessionAuthenticationMiddleware;
   sameOrigin?: SameOriginMiddleware;
+  reserveTicket?: ReserveTicketUseCase;
   close: () => Promise<void>;
 }> {
   if (dependencies.databaseHealth) {
@@ -161,6 +164,9 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   const unitOfWork = new PrismaUnitOfWork(prisma);
   const eventRepository = new EventPrismaRepository(prisma);
   const eventQueries = new EventPrismaQueries(prisma);
+  const reserveTicket = new ReserveTicketUseCase(
+    new TicketPrismaRepository(prisma),
+  );
   const registerParticipant = new RegisterParticipantUseCase(
     userRepository,
     sessionRepository,
@@ -249,6 +255,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
       sessionCookie.name,
     ),
     sameOrigin: new SameOriginMiddleware(config.webBaseUrl),
+    reserveTicket,
     eventHandlers: {
       createEventHandler: new CreateEventHandler(
         createEvent,
