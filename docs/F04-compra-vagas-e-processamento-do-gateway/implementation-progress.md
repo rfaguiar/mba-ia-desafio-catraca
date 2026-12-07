@@ -19,7 +19,8 @@
 | 4 | Sanitização de cartão | concluído | `477859c` | red por VO ausente; 8/8 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 28/500 linhas produtivas | SVC-VALIDATION-01 e SVC-PRIVACY-01 no boundary sensível | Standards 0 / Spec 0 | somente o sufixo tem getter; o número completo usa campo privado ECMAScript e serialização falha explicitamente |
 | 5 | Saída de ingresso | concluído | `b1a5c85`; correções `ed100af` e `cb5843f` | red por DTO/query/use case ausentes e regressão com campos extras; 3/3 focados e 58/58 ticket verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 75/500 linhas produtivas cumulativas | API-WEB-01 e API-OBSERVE-01 no shape sanitizado; SVC-HISTORY-01 no snapshot de preço; preparação F05/F06/F07 | final Standards 0 / Spec 0 | query retorna snapshot serializável; a entidade e a resposta só copiam campos permitidos, nunca propriedades extras |
 | PR16-1 | Correção ortográfica da revisão | concluído | `907e1f4` | Markdown inspecionado; `git diff --check` e scan de segredos verdes | registro documental de SVC-RESERVE-01; thread `discussion_r4826481249` | revisão pós-commit de `907e1f4` em dois contextos isolados: Standards 0 / Spec 0 antes desta auditoria | troca isolada de `discrimado` por `discriminado`, sem alteração de comportamento |
-| 6 | Migração de ingressos | concluído | `cf58788`; correção `5c00bdc` | red por tabela/colunas inexistentes; 2/2 integração PostgreSQL verdes após migração; Prisma generate/validate, lint, typecheck, arquitetura, build e `git diff --check` verdes | estrutura persistente de SVC-RESERVE-01 e SVC-HISTORY-01 | primeira revisão: Standards 2 / Spec 1; re-revisão de `5c00bdc`: Spec 0 e único achado documental corrigido no commit seguinte | `buyer_email` permanece nulo na web para preservar a identidade exclusiva já fechada na fase 1; parceiro continua sendo o único contexto com contato persistido |
+| 6 | Migração de ingressos | concluído | `cf58788`; correções `5c00bdc` e `7cb791a` | red por tabela/colunas inexistentes; 2/2 integração PostgreSQL verdes após migração; Prisma generate/validate, lint, typecheck, arquitetura, build e `git diff --check` verdes | estrutura persistente de SVC-RESERVE-01 e SVC-HISTORY-01 | primeira revisão: Standards 2 / Spec 1; correções revisadas com Standards 0 / Spec 0 | `buyer_email` permanece nulo na web para preservar a identidade exclusiva já fechada na fase 1; parceiro continua sendo o único contexto com contato persistido |
+| 7 | Evolução dos jobs | validado; revisão pendente | a registrar após commit | red por colunas/constraints de ticket ausentes; 3/3 integração PostgreSQL verdes após migração | vínculo único e recuperável de SVC-RESERVE-01, WRK-RECOVERY-01 e WRK-PARALLELISM-01 | pendente | jobs genéricos de F01 mantêm `ticket_id` opcional; apenas `process_payment` exige vínculo |
 
 ## Evidências de validação
 
@@ -30,6 +31,8 @@
   `implementing`; as demais features permanecem inalteradas.
 - O step 6 materializa somente `tickets` e suas constraints de
   identidade/estado/preço; a evolução dos jobs permanece no step 7.
+- O step 7 adiciona ao job opcionalmente vinculado o lease, o timestamp de
+  conclusão do gateway e a unicidade por ticket somente para pagamentos.
 - A prontidão desta fase é preliminar e não substitui o evaluator canônico do
   contrato.
 

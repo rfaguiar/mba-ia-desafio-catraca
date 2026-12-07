@@ -70,23 +70,29 @@ model Ticket {
   updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   event         Event     @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_tickets_event")
   participant   User?     @relation(fields: [participantId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_tickets_participant")
+  paymentJobs   FoundationJob[]
 
   @@index([eventId, status], map: "ix_tickets_event_status")
   @@map("tickets")
 }
 
 model FoundationJob {
-  id          String    @id(map: "pk_foundation_jobs") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  kind        String    @db.VarChar(80)
-  payload     Json      @default("{}") @db.JsonB
-  status      String    @default("pending") @db.VarChar(20)
-  attempts    Int       @default(0)
-  availableAt DateTime  @default(now()) @map("available_at") @db.Timestamptz
-  lockedAt    DateTime? @map("locked_at") @db.Timestamptz
-  completedAt DateTime? @map("completed_at") @db.Timestamptz
-  lastError   String?   @map("last_error")
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  id                 String    @id(map: "pk_foundation_jobs") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind               String    @db.VarChar(80)
+  payload            Json      @default("{}") @db.JsonB
+  ticketId           String?   @map("ticket_id") @db.Uuid
+  status             String    @default("pending") @db.VarChar(20)
+  attempts           Int       @default(0)
+  availableAt        DateTime  @default(now()) @map("available_at") @db.Timestamptz
+  lockedAt           DateTime? @map("locked_at") @db.Timestamptz
+  leaseExpiresAt     DateTime? @map("lease_expires_at") @db.Timestamptz
+  gatewayCompletedAt DateTime? @map("gateway_completed_at") @db.Timestamptz
+  completedAt        DateTime? @map("completed_at") @db.Timestamptz
+  lastError          String?   @map("last_error")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  ticket             Ticket?   @relation(fields: [ticketId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_foundation_jobs_ticket")
 
   @@index([status, availableAt], map: "ix_jobs_claim")
+  @@index([kind, status, availableAt, createdAt], map: "ix_jobs_payment_claim")
   @@map("foundation_jobs")
 }

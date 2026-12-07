@@ -70,3 +70,46 @@ test('enforces ticket identity, state, price and unique codes', async () => {
   `;
   expect(codeConstraint).toEqual([{ constraint_name: 'uq_tickets_code' }]);
 });
+
+test('links one recoverable payment job to a ticket', async () => {
+  const jobColumns = await prisma.$queryRaw<Array<{ column_name: string }>>`
+    SELECT "column_name"
+    FROM "information_schema"."columns"
+    WHERE "table_schema" = 'public'
+      AND "table_name" = 'foundation_jobs'
+      AND "column_name" IN (
+        'ticket_id',
+        'lease_expires_at',
+        'gateway_completed_at'
+      )
+  `;
+  expect(jobColumns.map(({ column_name }) => column_name).sort()).toEqual([
+    'gateway_completed_at',
+    'lease_expires_at',
+    'ticket_id',
+  ]);
+
+  const paymentConstraints = await prisma.$queryRaw<Array<{
+    constraint_name: string;
+  }>>`
+    SELECT "conname" AS "constraint_name"
+    FROM "pg_constraint"
+    WHERE "conrelid" = 'foundation_jobs'::regclass
+      AND "conname" = 'ck_jobs_payment_ticket'
+  `;
+  expect(paymentConstraints).toEqual([
+    { constraint_name: 'ck_jobs_payment_ticket' },
+  ]);
+
+  const paymentIndexes = await prisma.$queryRaw<Array<{ indexname: string }>>`
+    SELECT "indexname"
+    FROM "pg_indexes"
+    WHERE "schemaname" = 'public'
+      AND "tablename" = 'foundation_jobs'
+      AND "indexname" IN ('uq_jobs_ticket_payment', 'ix_jobs_stale_claim')
+  `;
+  expect(paymentIndexes.map(({ indexname }) => indexname).sort()).toEqual([
+    'ix_jobs_stale_claim',
+    'uq_jobs_ticket_payment',
+  ]);
+});
