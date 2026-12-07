@@ -7,6 +7,7 @@ import type {
 type FoundationJobRow = {
   id: string;
   kind: string;
+  ticket_id: string | null;
   payload: unknown;
   status: string;
   attempts: number;
@@ -68,6 +69,7 @@ export class JobPrismaRepository implements JobRepository {
         RETURNING
           "id",
           "kind",
+          "ticket_id",
           "payload",
           "status",
           "attempts",
@@ -136,6 +138,7 @@ function toFoundationJob(row: FoundationJobRow): FoundationJob {
   return {
     id: row.id,
     kind: row.kind,
+    ticketId: row.ticket_id,
     payload: parsePayload(row.payload),
     status: parseStatus(row.status),
     attempts: row.attempts,

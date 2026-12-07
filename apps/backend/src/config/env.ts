@@ -33,6 +33,22 @@ export const backendConfigSchema = z
     gatewayMode: z.literal('simulated').default('simulated'),
     gatewayShortDelayMs: z.coerce.number().int().positive().optional(),
     gatewayLongDelayMs: z.coerce.number().int().positive().optional(),
+    paymentWorkerConcurrency: z.coerce
+      .number()
+      .int()
+      .positive()
+      .max(64)
+      .default(4),
+    paymentWorkerPollIntervalMs: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(1_000),
+    paymentWorkerRetryDelayMs: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(5_000),
   })
   .refine(
     (value) =>
@@ -65,6 +81,9 @@ const parsed = backendConfigSchema.safeParse({
   gatewayMode: process.env['GATEWAY_MODE'],
   gatewayShortDelayMs: process.env['GATEWAY_SHORT_DELAY_MS'],
   gatewayLongDelayMs: process.env['GATEWAY_LONG_DELAY_MS'],
+  paymentWorkerConcurrency: process.env['PAYMENT_WORKER_CONCURRENCY'],
+  paymentWorkerPollIntervalMs: process.env['PAYMENT_WORKER_POLL_INTERVAL_MS'],
+  paymentWorkerRetryDelayMs: process.env['PAYMENT_WORKER_RETRY_DELAY_MS'],
 });
 
 if (!parsed.success) {

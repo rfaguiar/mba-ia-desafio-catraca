@@ -153,7 +153,11 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
       : { longDelayMs: config.gatewayLongDelayMs }),
   });
   const processPaymentJob = new ProcessPaymentJobUseCase(paymentGateway);
-  const worker = new PaymentJobWorker(jobRepository, processPaymentJob);
+  const worker = new PaymentJobWorker(jobRepository, processPaymentJob, {
+    concurrency: config.paymentWorkerConcurrency,
+    pollIntervalMs: config.paymentWorkerPollIntervalMs,
+    retryDelayMs: config.paymentWorkerRetryDelayMs,
+  });
   const userRepository = new UserPrismaRepository(prisma);
   const sessionRepository = new SessionPrismaRepository(prisma);
   const passwordHasher = await Argon2PasswordGateway.create({

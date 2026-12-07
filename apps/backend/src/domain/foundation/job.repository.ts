@@ -3,6 +3,7 @@ export type FoundationJobStatus = 'pending' | 'processing' | 'completed' | 'fail
 export type FoundationJob = {
   id: string;
   kind: string;
+  ticketId: string | null;
   payload: Record<string, unknown>;
   status: FoundationJobStatus;
   attempts: number;

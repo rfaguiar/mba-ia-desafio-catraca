@@ -26,6 +26,7 @@
 | 10 | Persistência de histórico | concluído | `8403d1e`; correção `3bfc95a` | red por `findById`/mapper inexistentes; 3/3 integrações, lint, typecheck, arquitetura, build e `git diff --check` verdes, provando preço antigo imutável, novo snapshot e códigos distintos | SVC-HISTORY-01, API-OBSERVE-01 e E2E-HISTORY-01 | primeira revisão: Standards 2 / Spec 0; re-revisão final Standards 0 / Spec 0 | o repository reidrata o agregado sem acoplar a leitura ao preço atual do evento |
 | 11 | Concorrência de vagas | concluído | `7404d0e`; correção `f2bf0f1` | 1/1 primeira execução e 3/3 repetições verdes; duas rodadas com 30 reservas, 5 aceites `pending`, 25 `SoldOutError`, códigos distintos, 5 tickets/jobs e ocupação 5; lint, typecheck e `git diff --check` verdes | SVC-RESERVE-02 | primeira revisão: Standards 2 / Spec 1; re-revisão de `f2bf0f1`: Spec 0 e achado documental corrigido em commit seguinte | teste usa dois eventos novos no banco real; probe/HTTP/E2E concorrente permanece nas fases seguintes |
 | 12 | Integração do gateway | concluído | `a44b54c`; correção `1d2672d` | red no typecheck pelo boundary F04 ausente; 6/6 focados, lint, typecheck, arquitetura, build, fixture JSON e `git diff --check` verdes | base técnica de WRK-GATEWAY-01 a WRK-GATEWAY-05 e WRK-PRIVACY-01; aplicação aos tickets permanece nos steps 14–15 | re-revisão: Standards 0 / Spec 0 após correção documental e da fixture | o gateway F01 permanece estruturalmente compatível; o contrato do sufixo mantém `string` porque payload e limites externos da spec o fixam como quatro dígitos serializáveis |
+| 13 | Claim paralelo persistido | concluído | pendente | red no typecheck pelo worker sem processador substituível/paralelismo; 1/1 worker e 4/4 integração PostgreSQL, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-PARALLELISM-01 e WRK-RECOVERY-01 na infraestrutura de claim/worker | pendente | o consumidor F04 ainda não é composto no runtime; a transição atômica dos steps 14–15 precede essa composição para evitar conclusão sem efeito |
 
 ## Evidências de validação
 
@@ -44,6 +45,9 @@
   contrato.
 - Step 12 explicita a porta F04 no domínio de ticket e materializa a tabela
   sanitizada dos cinco finais, sem cartões completos.
+- Step 13 mantém claims `SKIP LOCKED`, transporta o `ticketId`, cria loops
+  concorrentes configuráveis e preserva lease/retry; um job longo não bloqueia
+  o loop que reivindica o seguinte.
 
 ## Bloqueios e soft-fails
 
@@ -55,7 +59,7 @@
 ## Pendências
 
 - Não há pendência de revisão nos steps 1–5 da fase 1.
-- O step 12 terminou com revisão Standards 0 / Spec 0 antes do início do step 13.
+- O step 13 aguarda revisão isolada; sua auditoria será fechada antes do step 14.
 
 ## Verificação da fase 1
 
