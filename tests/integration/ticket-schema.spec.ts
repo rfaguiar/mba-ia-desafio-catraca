@@ -113,6 +113,20 @@ test('links one recoverable payment job to a ticket', async () => {
     'uq_jobs_ticket_payment',
   ]);
 
+  const paymentClaimIndex = await prisma.$queryRaw<Array<{
+    indexdef: string;
+  }>>`
+    SELECT "indexdef"
+    FROM "pg_indexes"
+    WHERE "schemaname" = 'public'
+      AND "tablename" = 'foundation_jobs'
+      AND "indexname" = 'ix_jobs_payment_claim'
+  `;
+  expect(paymentClaimIndex).toHaveLength(1);
+  expect(paymentClaimIndex[0]?.indexdef).toContain(
+    '(kind, status, available_at, created_at)',
+  );
+
   const foreignKeyIndex = await prisma.$queryRaw<Array<{ indexname: string }>>`
     SELECT "indexname"
     FROM "pg_indexes"
