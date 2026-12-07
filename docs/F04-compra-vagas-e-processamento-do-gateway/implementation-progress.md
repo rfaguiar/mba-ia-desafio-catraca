@@ -13,11 +13,13 @@
 
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
-| 1 | Diário de implementação | concluído | este boundary | `prd_progress.json` parseável; Markdown inspecionado; `git diff --check` pendente na validação do slice | `plan.md` step 1; P-SLICE | pendente no contexto isolado pós-commit | Nenhum |
+| 1 | Diário de implementação | correção em revisão | `164f24a` — iniciar rastreamento; correção neste boundary | JSON parseado; Markdown inspecionado; `git diff --check` verde; scan de segredos sem achados antes do commit | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 2 / Spec 2; achados corrigidos neste boundary e aguardando re-review | desvio aprovado: a branch literal do plano está ocupada por outro worktree; esta execução usa sufixo de fase |
 
 ## Evidências de validação
 
-- O diário cobre slices, commits, gates, IDs de contrato, revisão e desvios.
+- O diário cobre slices, commits, gates, IDs de contrato/critério, revisão e
+  desvios. O step 1 ainda não possui AC observável próprio; sua rastreabilidade
+  é o próprio `plan.md`.
 - O estado de F04 em `docs/prd_progress.json` foi movido de `pending` para
   `implementing`; as demais features permanecem inalteradas.
 - A prontidão desta fase é preliminar e não substitui o evaluator canônico do
@@ -25,5 +27,7 @@
 
 ## Pendências
 
+- A correção da revisão inicial do step 1 deve receber uma revisão isolada limpa
+  antes de iniciar o step 2.
 - Steps 2–5 da fase 1 aguardam implementação e revisão individual.
-- O hash deste boundary será registrado no próximo slice auditável.
+- O hash da correção será registrado no próximo slice auditável.
