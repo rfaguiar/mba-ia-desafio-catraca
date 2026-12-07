@@ -141,7 +141,7 @@
 - Falhas inesperadas mantêm ticket `pending`, incrementam tentativa, limpam
   lease e reprogramam com erro sanitizado; lease expirado é retomado.
 - Gates finais em 2026-12-07: Prisma, lint, typecheck, arquitetura, build,
-  audit, segredos, preparation/delivery/artifacts, 31/31 integrações e 22/22
+  audit, segredos, preparation/delivery/artifacts, 32/32 integrações e 22/22
   E2E verdes, com teardown limpo.
 - Runtime real comprovou `0001/0002/outro` em 2–5 s e `0003/0004` em 30–40 s,
   além da conclusão curta enquanto jobs longos continuam em processamento.
@@ -154,8 +154,11 @@
 - Thread `r4833016978`: ticket e reserva compartilham um mapa de ocupação
   in-memory por evento; a primeira recusa libera uma vaga, reexecuções não
   liberam de novo e o mesmo repositório suporta eventos independentes.
-- Commits da correção: `5203745` e `4ba8bbb`; ambas as cadeias foram re-revisadas
-  com Standards 0 / Spec 0.
+- Commits da correção: `5203745` e `4ba8bbb`; revisões isoladas posteriores aos
+  respectivos HEADs terminaram Standards 0 / Spec 0.
+- O `updated_at` da entrada F04 foi renovado porque houve correção auditável;
+  o `status` permanece `implementing`, pois as fases 4–5 ainda não foram
+  entregues.
 
 ## Correções da revisão do PR #17
 
