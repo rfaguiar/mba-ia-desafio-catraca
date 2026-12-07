@@ -1,6 +1,6 @@
 export type ApplyGatewayDecisionInput = {
   ticketId: string;
-  decision: 'approved';
+  decision: 'approved' | 'declined';
   decidedAt: Date;
 };
 

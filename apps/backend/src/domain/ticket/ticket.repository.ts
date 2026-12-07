@@ -5,4 +5,5 @@ export interface TicketRepository {
   save(ticket: Ticket): Promise<void>;
   delete(id: string): Promise<void>;
   confirmPending(id: string, decidedAt: Date): Promise<boolean>;
+  declinePending(id: string, decidedAt: Date): Promise<boolean>;
 }

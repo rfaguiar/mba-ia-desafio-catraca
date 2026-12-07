@@ -10,10 +10,10 @@ export class ApplyGatewayDecisionUseCase {
   async execute(
     input: ApplyGatewayDecisionInput,
   ): Promise<ApplyGatewayDecisionOutput> {
-    const applied = await this.tickets.confirmPending(
-      input.ticketId,
-      input.decidedAt,
-    );
+    const applied =
+      input.decision === 'approved'
+        ? await this.tickets.confirmPending(input.ticketId, input.decidedAt)
+        : await this.tickets.declinePending(input.ticketId, input.decidedAt);
     return { applied };
   }
 }

@@ -24,4 +24,9 @@ export class TicketInMemoryRepository implements TicketRepository {
     const ticket = this.tickets.get(id);
     return ticket?.confirm(decidedAt) ?? false;
   }
+
+  async declinePending(id: string, decidedAt: Date): Promise<boolean> {
+    const ticket = this.tickets.get(id);
+    return ticket?.decline(decidedAt) ?? false;
+  }
 }

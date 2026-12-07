@@ -44,4 +44,38 @@ export class TicketPrismaRepository implements TicketRepository {
     });
     return result.count === 1;
   }
+
+  async declinePending(id: string, decidedAt: Date): Promise<boolean> {
+    return this.prisma.$transaction(async (transaction) => {
+      const row = await transaction.ticket.findUnique({ where: { id } });
+      if (!row) return false;
+
+      const ticket = TicketMapper.toDomain(row);
+      if (!ticket.decline(decidedAt)) return false;
+
+      const transition = await transaction.ticket.updateMany({
+        where: {
+          id,
+          status: 'pending',
+        },
+        data: TicketMapper.toPersistence(ticket),
+      });
+      if (transition.count !== 1) return false;
+
+      const release = await transaction.event.updateMany({
+        where: {
+          id: ticket.eventId,
+          occupiedSeats: { gt: 0 },
+        },
+        data: {
+          occupiedSeats: { decrement: 1 },
+        },
+      });
+      if (release.count !== 1) {
+        throw new Error('Payment refusal could not release an occupied seat');
+      }
+
+      return true;
+    });
+  }
 }

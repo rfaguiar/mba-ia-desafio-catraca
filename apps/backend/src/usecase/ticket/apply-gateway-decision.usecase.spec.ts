@@ -31,6 +31,32 @@ test('applies an approval only while the ticket is pending', async () => {
   });
 });
 
+test('applies a decline only while the ticket is pending', async () => {
+  const tickets = new TicketInMemoryRepository();
+  const ticket = createTicket('pending');
+  await tickets.save(ticket);
+  const useCase = new ApplyGatewayDecisionUseCase(tickets);
+
+  await expect(
+    useCase.execute({
+      ticketId: ticket.id,
+      decision: 'declined',
+      decidedAt,
+    }),
+  ).resolves.toEqual({ applied: true });
+  await expect(
+    useCase.execute({
+      ticketId: ticket.id,
+      decision: 'declined',
+      decidedAt,
+    }),
+  ).resolves.toEqual({ applied: false });
+  await expect(tickets.findById(ticket.id)).resolves.toMatchObject({
+    status: 'declined',
+    updatedAt: decidedAt,
+  });
+});
+
 test.each(['confirmed', 'declined', 'cancelled', 'refunded'] as const)(
   'does not change a terminal %s ticket',
   async (status) => {
@@ -39,19 +65,35 @@ test.each(['confirmed', 'declined', 'cancelled', 'refunded'] as const)(
     await tickets.save(ticket);
     const useCase = new ApplyGatewayDecisionUseCase(tickets);
 
-    await expect(
-      useCase.execute({
-        ticketId: ticket.id,
-        decision: 'approved',
-        decidedAt,
-      }),
-    ).resolves.toEqual({ applied: false });
+    for (const decision of ['approved', 'declined'] as const) {
+      await expect(
+        useCase.execute({
+          ticketId: ticket.id,
+          decision,
+          decidedAt,
+        }),
+      ).resolves.toEqual({ applied: false });
+    }
     await expect(tickets.findById(ticket.id)).resolves.toMatchObject({
       status,
       updatedAt: ticket.updatedAt,
     });
   },
 );
+
+test('does nothing for a missing ticket', async () => {
+  const useCase = new ApplyGatewayDecisionUseCase(
+    new TicketInMemoryRepository(),
+  );
+
+  await expect(
+    useCase.execute({
+      ticketId: 'missing',
+      decision: 'declined',
+      decidedAt,
+    }),
+  ).resolves.toEqual({ applied: false });
+});
 
 function createTicket(status: string): Ticket {
   return Ticket.restore({

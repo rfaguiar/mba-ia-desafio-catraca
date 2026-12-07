@@ -28,6 +28,10 @@ export class TicketStatus {
     return new TicketStatus('confirmed');
   }
 
+  static declined(): TicketStatus {
+    return new TicketStatus('declined');
+  }
+
   equals(other: TicketStatus): boolean {
     return this.value === other.value;
   }

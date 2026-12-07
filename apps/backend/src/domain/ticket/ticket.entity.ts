@@ -173,6 +173,14 @@ export class Ticket {
     return true;
   }
 
+  decline(now: Date): boolean {
+    if (!this._status.equals(TicketStatus.pending())) return false;
+
+    this._status = TicketStatus.declined();
+    this._updatedAt = new Date(now);
+    return true;
+  }
+
   toJSON(): never {
     throw new Error('Do not serialize Ticket directly. Use an application DTO.');
   }
