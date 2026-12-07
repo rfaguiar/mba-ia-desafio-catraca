@@ -13,7 +13,8 @@
 
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
-| 1 | Diário de implementação | correção documentada | `164f24a` — iniciar rastreamento; `434b31e` — correção, pai `164f24a` | JSON parseado; Markdown inspecionado; `git diff --check` verde; scan de segredos sem achados antes dos commits | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 2 / Spec 2; `434b31e`: Standards 0 / Spec 1, resolvido neste fechamento documental | desvio aprovado: a branch literal do plano está ocupada por outro worktree; esta execução usa sufixo de fase |
+| 1 | Diário de implementação | concluído | `164f24a`; correções `434b31e` e `5d99ad3` | JSON parseado; Markdown inspecionado; `git diff --check` e scan de segredos verdes | `plan.md` step 1; P-SLICE; sem AC observável próprio | final Standards 0 / Spec 0 | desvio aprovado: a branch literal do plano está ocupada por outro worktree; esta execução usa sufixo de fase |
+| 2 | Linguagem de ingresso | em revisão pós-commit | este boundary | red por módulos ausentes; 6/6 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; 274/500 linhas produtivas | base de SVC-RESERVE-01, SVC-HISTORY-01 e linguagem de status/canal de todos os itens | aguardando contexto isolado pós-commit | o contato de e-mail existe somente no canal partner; o ingresso web mantém participante sem inventar contato por corpo |
 
 ## Evidências de validação
 
@@ -25,8 +26,14 @@
 - A prontidão desta fase é preliminar e não substitui o evaluator canônico do
   contrato.
 
+## Bloqueios e soft-fails
+
+- A suíte backend completa executou 230 testes verdes e 23 skipped, mas quatro
+  suites Prisma não alcançaram setup porque PostgreSQL não está acessível em
+  `127.0.0.1:5433`. O teste focado do domínio passou integralmente; o bloqueio é
+  ambiental e anterior ao comportamento deste slice.
+
 ## Pendências
 
-- O fechamento documental do step 1 deve receber uma revisão isolada limpa antes
-  de iniciar o step 2; somente essa revisão libera a linguagem de ingresso.
+- O step 2 deve receber Standards 0 / Spec 0 antes de iniciar o step 3.
 - Steps 2–5 da fase 1 aguardam implementação e revisão individual.
