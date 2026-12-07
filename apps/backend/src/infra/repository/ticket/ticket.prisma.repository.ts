@@ -2,7 +2,6 @@ import type { PrismaClient } from '../../../../generated/client/client.js';
 import {
   EventNotAvailableError,
   ReservationConflictError,
-  SoldOutError,
 } from '../../../domain/ticket/errors.js';
 import { Ticket } from '../../../domain/ticket/ticket.entity.js';
 import type {
@@ -36,7 +35,7 @@ export class TicketPrismaRepository implements TicketRepository {
           "occupied_seats",
           "price_cents"
         FROM "events"
-        WHERE "id"::text = ${command.eventId}
+        WHERE "id" = ${command.eventId}::uuid
         FOR UPDATE
       `;
       const event = eventRows[0];
@@ -54,7 +53,7 @@ export class TicketPrismaRepository implements TicketRepository {
       if (occupied !== event.occupied_seats) {
         throw new ReservationConflictError();
       }
-      if (occupied >= event.capacity) throw new SoldOutError();
+      if (occupied >= event.capacity) throw new ReservationConflictError();
 
       const incremented = await transaction.event.updateMany({
         where: {
