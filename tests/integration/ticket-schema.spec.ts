@@ -112,4 +112,88 @@ test('links one recoverable payment job to a ticket', async () => {
     'ix_jobs_stale_claim',
     'uq_jobs_ticket_payment',
   ]);
+
+  const foreignKeyIndex = await prisma.$queryRaw<Array<{ indexname: string }>>`
+    SELECT "indexname"
+    FROM "pg_indexes"
+    WHERE "schemaname" = 'public'
+      AND "tablename" = 'foundation_jobs'
+      AND "indexname" = 'ix_jobs_ticket_id'
+  `;
+  expect(foreignKeyIndex).toEqual([{ indexname: 'ix_jobs_ticket_id' }]);
+});
+
+test('preserves generic jobs and requires one linked payment job', async () => {
+  const ticketId = '00000000-0000-4000-8000-000000000701';
+  const genericJobId = '00000000-0000-4000-8000-000000000702';
+  const paymentJobId = '00000000-0000-4000-8000-000000000703';
+  const duplicateJobId = '00000000-0000-4000-8000-000000000704';
+  const unlinkedPaymentJobId = '00000000-0000-4000-8000-000000000705';
+
+  try {
+    await prisma.$executeRaw`
+      INSERT INTO "tickets" (
+        "id", "event_id", "channel", "buyer_email", "price_cents",
+        "code", "status"
+      )
+      VALUES (
+        ${ticketId}::uuid,
+        '00000000-0000-4000-8000-000000000101'::uuid,
+        'partner',
+        'ticket-schema@catraca.local',
+        10000,
+        'SCHEMA701',
+        'pending'
+      )
+    `;
+    await prisma.$executeRaw`
+      INSERT INTO "foundation_jobs" ("id", "kind", "payload")
+      VALUES (${genericJobId}::uuid, 'foundation_preparation', '{}'::jsonb)
+    `;
+    await expect(prisma.$executeRaw`
+      INSERT INTO "foundation_jobs" ("id", "kind", "payload")
+      VALUES (
+        ${unlinkedPaymentJobId}::uuid,
+        'process_payment',
+        '{"cardSuffix":"0001"}'::jsonb
+      )
+    `).rejects.toThrow();
+
+    await prisma.$executeRaw`
+      INSERT INTO "foundation_jobs" (
+        "id", "kind", "payload", "ticket_id"
+      )
+      VALUES (
+        ${paymentJobId}::uuid,
+        'process_payment',
+        '{"cardSuffix":"0001"}'::jsonb,
+        ${ticketId}::uuid
+      )
+    `;
+    await expect(prisma.$executeRaw`
+      INSERT INTO "foundation_jobs" (
+        "id", "kind", "payload", "ticket_id"
+      )
+      VALUES (
+        ${duplicateJobId}::uuid,
+        'process_payment',
+        '{"cardSuffix":"0002"}'::jsonb,
+        ${ticketId}::uuid
+      )
+    `).rejects.toThrow();
+  } finally {
+    await prisma.foundationJob.deleteMany({
+      where: {
+        id: {
+          in: [
+            genericJobId,
+            paymentJobId,
+            duplicateJobId,
+            unlinkedPaymentJobId,
+          ],
+        },
+      },
+    });
+    await prisma.ticket.deleteMany({ where: { id: ticketId } });
+  }
 });

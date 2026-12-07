@@ -94,5 +94,6 @@ model FoundationJob {
 
   @@index([status, availableAt], map: "ix_jobs_claim")
   @@index([kind, status, availableAt, createdAt], map: "ix_jobs_payment_claim")
+  @@index([ticketId], map: "ix_jobs_ticket_id")
   @@map("foundation_jobs")
 }

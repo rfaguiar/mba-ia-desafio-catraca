@@ -20,6 +20,9 @@ CREATE UNIQUE INDEX "uq_jobs_ticket_payment"
 CREATE INDEX "ix_jobs_payment_claim"
   ON "foundation_jobs" ("kind", "status", "available_at", "created_at");
 
+CREATE INDEX "ix_jobs_ticket_id"
+  ON "foundation_jobs" ("ticket_id");
+
 CREATE INDEX "ix_jobs_stale_claim"
   ON "foundation_jobs" ("lease_expires_at")
   WHERE "status" = 'processing';
