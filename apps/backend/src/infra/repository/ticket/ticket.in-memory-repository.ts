@@ -19,4 +19,9 @@ export class TicketInMemoryRepository implements TicketRepository {
   async delete(id: string): Promise<void> {
     this.tickets.delete(id);
   }
+
+  async confirmPending(id: string, decidedAt: Date): Promise<boolean> {
+    const ticket = this.tickets.get(id);
+    return ticket?.confirm(decidedAt) ?? false;
+  }
 }

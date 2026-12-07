@@ -24,6 +24,10 @@ export class TicketStatus {
     return new TicketStatus('pending');
   }
 
+  static confirmed(): TicketStatus {
+    return new TicketStatus('confirmed');
+  }
+
   equals(other: TicketStatus): boolean {
     return this.value === other.value;
   }

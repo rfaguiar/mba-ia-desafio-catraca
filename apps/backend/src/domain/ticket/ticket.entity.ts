@@ -46,12 +46,12 @@ export class Ticket {
     private readonly _participantId: UserId | null,
     private readonly _buyerEmail: BuyerEmail | null,
     private readonly _channel: SaleChannel,
-    private readonly _status: TicketStatus,
+    private _status: TicketStatus,
     private readonly _checkedIn: boolean,
     private readonly _checkedInAt: Date | null,
     private readonly _price: TicketPrice,
     private readonly _createdAt: Date,
-    private readonly _updatedAt: Date,
+    private _updatedAt: Date,
   ) {}
 
   static create(input: CreateTicketInput): Ticket {
@@ -163,6 +163,14 @@ export class Ticket {
 
   get updatedAt(): Date {
     return new Date(this._updatedAt);
+  }
+
+  confirm(now: Date): boolean {
+    if (!this._status.equals(TicketStatus.pending())) return false;
+
+    this._status = TicketStatus.confirmed();
+    this._updatedAt = new Date(now);
+    return true;
   }
 
   toJSON(): never {

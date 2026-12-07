@@ -26,4 +26,18 @@ export class TicketPrismaRepository implements TicketRepository {
   async delete(id: string): Promise<void> {
     await activePrismaClient(this.prisma).ticket.deleteMany({ where: { id } });
   }
+
+  async confirmPending(id: string, decidedAt: Date): Promise<boolean> {
+    const result = await activePrismaClient(this.prisma).ticket.updateMany({
+      where: {
+        id,
+        status: 'pending',
+      },
+      data: {
+        status: 'confirmed',
+        updatedAt: decidedAt,
+      },
+    });
+    return result.count === 1;
+  }
 }

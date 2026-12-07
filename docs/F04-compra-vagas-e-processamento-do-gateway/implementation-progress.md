@@ -27,6 +27,7 @@
 | 11 | Concorrência de vagas | concluído | `7404d0e`; correção `f2bf0f1` | 1/1 primeira execução e 3/3 repetições verdes; duas rodadas com 30 reservas, 5 aceites `pending`, 25 `SoldOutError`, códigos distintos, 5 tickets/jobs e ocupação 5; lint, typecheck e `git diff --check` verdes | SVC-RESERVE-02 | primeira revisão: Standards 2 / Spec 1; re-revisão de `f2bf0f1`: Spec 0 e achado documental corrigido em commit seguinte | teste usa dois eventos novos no banco real; probe/HTTP/E2E concorrente permanece nas fases seguintes |
 | 12 | Integração do gateway | concluído | `a44b54c`; correção `1d2672d` | red no typecheck pelo boundary F04 ausente; 6/6 focados, lint, typecheck, arquitetura, build, fixture JSON e `git diff --check` verdes | base técnica de WRK-GATEWAY-01 a WRK-GATEWAY-05 e WRK-PRIVACY-01; aplicação aos tickets permanece nos steps 14–15 | re-revisão: Standards 0 / Spec 0 após correção documental e da fixture | o gateway F01 permanece estruturalmente compatível; o contrato do sufixo mantém `string` porque payload e limites externos da spec o fixam como quatro dígitos serializáveis |
 | 13 | Claim paralelo persistido | concluído | `dd5f65d` | red no typecheck pelo worker sem processador substituível/paralelismo; 1/1 worker e 4/4 integração PostgreSQL, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-PARALLELISM-01 e WRK-RECOVERY-01 na infraestrutura de claim/worker | Standards 0 / Spec 0 | o consumidor F04 ainda não é composto no runtime; a transição atômica dos steps 14–15 precede essa composição para evitar conclusão sem efeito |
+| 14 | Aprovação idempotente | concluído | pendente | red pelo caso de uso de decisão ausente; 5/5 focados e 3/3 integração PostgreSQL, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-IDEMPOTENCE-01 e WRK-IDEMPOTENCE-03 para aprovações/estados terminais | pendente | o boundary desta etapa aceita somente a decisão de aprovação; a recusa será acrescentada no step 15 com liberação atômica |
 
 ## Evidências de validação
 
@@ -48,6 +49,9 @@
 - Step 13 mantém claims `SKIP LOCKED`, transporta o `ticketId`, cria loops
   concorrentes configuráveis e preserva lease/retry; um job longo não bloqueia
   o loop que reivindica o seguinte.
+- Step 14 condiciona a confirmação a `pending` tanto no domínio/in-memory
+  quanto no `UPDATE ... WHERE status='pending'` Prisma; reexecuções concorrentes
+  produzem um único efeito e não alteram ocupação ou estados terminais.
 
 ## Bloqueios e soft-fails
 
@@ -59,7 +63,7 @@
 ## Pendências
 
 - Não há pendência de revisão nos steps 1–5 da fase 1.
-- O step 13 terminou com revisão Standards 0 / Spec 0 antes do início do step 14.
+- O step 14 aguarda revisão isolada antes do início do step 15.
 
 ## Verificação da fase 1
 
