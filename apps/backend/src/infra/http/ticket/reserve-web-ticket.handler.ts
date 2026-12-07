@@ -21,7 +21,7 @@ export class ReserveWebTicketHandler implements Handler {
   ) {}
 
   async handle(request: HttpRequest): Promise<HttpResponse> {
-    const principal = this.authorizeTicketPurchase.execute({
+    const principal = await this.authorizeTicketPurchase.execute({
       principal: request.principal ?? null,
     });
     const { eventId } = paramsSchema.parse(request.params);

@@ -5,9 +5,9 @@ import type {
 } from './authorize-ticket-purchase.dto.js';
 
 export class AuthorizeTicketPurchaseUseCase {
-  execute(
+  async execute(
     input: AuthorizeTicketPurchaseInput,
-  ): AuthorizeTicketPurchaseOutput {
+  ): Promise<AuthorizeTicketPurchaseOutput> {
     if (input.principal?.role !== 'participant') throw new ForbiddenError();
     return {
       ...input.principal,
