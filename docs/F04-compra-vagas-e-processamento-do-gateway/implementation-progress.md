@@ -55,4 +55,5 @@
 - Prontidão: a linguagem, os contextos, a privacidade do cartão e a saída
   sanitizada estão prontas para consumo pelas fases posteriores. Esta evidência
   é preliminar e não substitui o evaluator canônico da feature completa.
-- Steps 2–5 da fase 1 aguardam implementação e revisão individual.
+- As fases 2–5 da feature F04 ainda não foram iniciadas; não devem ser
+  confundidas com os steps 2–5 concluídos nesta fase 1.
