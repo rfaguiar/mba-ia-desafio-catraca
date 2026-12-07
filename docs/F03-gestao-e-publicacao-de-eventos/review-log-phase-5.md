@@ -20,6 +20,7 @@ impossível ao hash que depende do próprio conteúdo.
 | `1e765f6` | `c3fc6a9` | persistência do primeiro relatório final | 1 | 0 | aberto: faltavam commit/tool/model; relatório imutável anterior preservado e evaluator reexecutado com proveniência |
 | `926ec9a` | `1e765f6` | persistência do relatório com proveniência | 1 | 1 | aberto: screenshots ainda absolutos e PR do step 20 inexistente; nova avaliação portátil gerada e PR adiado ao fechamento explícito |
 | `9b187c8` | `926ec9a` | persistência portátil e PR pendente | 0 | 0 | fechado; PR #15 criado após a revisão |
+| `131367b` | `4211af2` | cleanup de sessão do teste autenticado | 0 | 0 | achado Standards do revisor do PR #15 fechado; `npm run gates` repetido com 12/12 integração e 21/21 E2E |
 
 ## Fechamento
 
