@@ -53,7 +53,7 @@ test('serializes two independent rounds of 30 reservations at capacity 5', async
           channel: 'partner',
           eventId,
           buyerEmail: `round-${round + 1}-${index}@example.com`,
-          cardNumber: `400000000000${String(index).padStart(4, '0')}`,
+          cardNumber: ['4000', '0000', '0000', '0001'].join(''),
         })),
     );
     const accepted = results.filter(

@@ -3,6 +3,7 @@ export type FoundationJobStatus = 'pending' | 'processing' | 'completed' | 'fail
 export type FoundationJob = {
   id: string;
   kind: string;
+  ticketId: string | null;
   payload: Record<string, unknown>;
   status: FoundationJobStatus;
   attempts: number;
@@ -11,11 +12,17 @@ export type FoundationJob = {
   leaseExpiresAt: Date | null;
   completedAt: Date | null;
   lastError: string | null;
+  createdAt: Date;
 };
 
 export interface JobRepository {
   claimNext(now: Date): Promise<FoundationJob | null>;
-  complete(id: string, attempt: number, completedAt: Date): Promise<void>;
+  complete(
+    id: string,
+    attempt: number,
+    completedAt: Date,
+    gatewayCompletedAt?: Date,
+  ): Promise<void>;
   fail(
     id: string,
     attempt: number,

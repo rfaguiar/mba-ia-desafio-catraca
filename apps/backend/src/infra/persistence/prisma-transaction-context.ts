@@ -3,6 +3,10 @@ import type { Prisma, PrismaClient } from '../../../generated/client/client.js';
 
 const transactionContext = new AsyncLocalStorage<Prisma.TransactionClient>();
 
+export function activePrismaTransaction(): Prisma.TransactionClient | null {
+  return transactionContext.getStore() ?? null;
+}
+
 export function activePrismaClient(
   fallback: PrismaClient,
 ): PrismaClient | Prisma.TransactionClient {

@@ -18,17 +18,19 @@ export class TicketReservationInMemoryRepository
 implements TicketReservationRepository {
   private readonly event: LockedPurchaseEvent;
   private readonly tickets: TicketInMemoryRepository;
-  private occupiedSeats: number;
   private readonly jobs: PaymentJobReservation[] = [];
 
   constructor(options: TicketReservationInMemoryRepositoryOptions) {
     this.tickets = options.tickets;
-    this.occupiedSeats = options.occupiedSeats ?? 0;
+    this.tickets.registerOccupiedSeats(
+      options.eventId,
+      options.occupiedSeats ?? 0,
+    );
     this.event = Object.freeze({
       eventId: options.eventId,
       status: options.status ?? 'published',
       capacity: options.capacity,
-      occupiedSeats: this.occupiedSeats,
+      occupiedSeats: this.tickets.getOccupiedSeats(options.eventId),
       priceCents: options.priceCents,
     });
   }
@@ -41,7 +43,7 @@ implements TicketReservationRepository {
     return eventId === this.event.eventId
       ? {
           ...this.event,
-          occupiedSeats: this.occupiedSeats,
+          occupiedSeats: this.tickets.getOccupiedSeats(eventId),
         }
       : null;
   }
@@ -58,14 +60,10 @@ implements TicketReservationRepository {
     eventId: string,
     expectedOccupiedSeats: number,
   ): Promise<boolean> {
-    if (
-      eventId !== this.event.eventId ||
-      this.occupiedSeats !== expectedOccupiedSeats
-    ) {
+    if (eventId !== this.event.eventId) {
       return false;
     }
-    this.occupiedSeats += 1;
-    return true;
+    return this.tickets.occupySeat(eventId, expectedOccupiedSeats);
   }
 
   async savePaymentJob(job: PaymentJobReservation): Promise<void> {

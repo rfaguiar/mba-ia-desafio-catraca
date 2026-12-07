@@ -7,6 +7,7 @@ import type {
 type FoundationJobRow = {
   id: string;
   kind: string;
+  ticket_id: string | null;
   payload: unknown;
   status: string;
   attempts: number;
@@ -15,6 +16,7 @@ type FoundationJobRow = {
   lease_expires_at: Date | null;
   completed_at: Date | null;
   last_error: string | null;
+  created_at: Date;
 };
 
 const DEFAULT_LOCK_TIMEOUT_MS = 5 * 60 * 1000;
@@ -68,6 +70,7 @@ export class JobPrismaRepository implements JobRepository {
         RETURNING
           "id",
           "kind",
+          "ticket_id",
           "payload",
           "status",
           "attempts",
@@ -75,7 +78,8 @@ export class JobPrismaRepository implements JobRepository {
           "locked_at",
           "lease_expires_at",
           "completed_at",
-          "last_error"
+          "last_error",
+          "created_at"
       `;
     });
 
@@ -87,6 +91,7 @@ export class JobPrismaRepository implements JobRepository {
     id: string,
     attempt: number,
     completedAt: Date,
+    gatewayCompletedAt?: Date,
   ): Promise<void> {
     const result = await this.prisma.foundationJob.updateMany({
       where: {
@@ -99,6 +104,9 @@ export class JobPrismaRepository implements JobRepository {
         lockedAt: null,
         leaseExpiresAt: null,
         completedAt,
+        ...(gatewayCompletedAt
+          ? { gatewayCompletedAt }
+          : {}),
       },
     });
     if (result.count !== 1) {
@@ -136,6 +144,7 @@ function toFoundationJob(row: FoundationJobRow): FoundationJob {
   return {
     id: row.id,
     kind: row.kind,
+    ticketId: row.ticket_id,
     payload: parsePayload(row.payload),
     status: parseStatus(row.status),
     attempts: row.attempts,
@@ -144,6 +153,7 @@ function toFoundationJob(row: FoundationJobRow): FoundationJob {
     leaseExpiresAt: row.lease_expires_at,
     completedAt: row.completed_at,
     lastError: row.last_error,
+    createdAt: row.created_at,
   };
 }
 

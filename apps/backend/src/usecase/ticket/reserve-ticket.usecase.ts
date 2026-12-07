@@ -61,6 +61,7 @@ export class ReserveTicketUseCase {
       await this.reservations.savePaymentJob({
         ticketId: ticket.id,
         cardSuffix,
+        createdAt: ticket.createdAt,
       });
       return ticket;
     });

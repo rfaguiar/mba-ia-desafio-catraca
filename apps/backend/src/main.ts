@@ -59,6 +59,8 @@ import { EventPrismaQueries } from './infra/queries/event/event.prisma-queries.j
 import { TicketPrismaRepository } from './infra/repository/ticket/ticket.prisma.repository.js';
 import { TicketReservationPrismaRepository } from './infra/repository/ticket/ticket-reservation.prisma.repository.js';
 import { ReserveTicketUseCase } from './usecase/ticket/reserve-ticket.usecase.js';
+import { ApplyGatewayDecisionUseCase } from './usecase/ticket/apply-gateway-decision.usecase.js';
+import { ProcessPaymentJobUseCase as ProcessTicketPaymentJobUseCase } from './usecase/ticket/process-payment-job.usecase.js';
 
 export type BootstrapDependencies = {
   databaseHealth?: DatabaseHealthGateway;
@@ -144,6 +146,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   const adapter = new PrismaPg({ connectionString: config.databaseUrl });
   const prisma = new PrismaClient({ adapter });
   const jobRepository = new JobPrismaRepository(prisma);
+  const paymentJobRepository = new JobPrismaRepository(prisma, undefined, true);
   const paymentGateway = new SimulatedPaymentGateway({
     ...(config.gatewayShortDelayMs === undefined
       ? {}
@@ -153,7 +156,37 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
       : { longDelayMs: config.gatewayLongDelayMs }),
   });
   const processPaymentJob = new ProcessPaymentJobUseCase(paymentGateway);
-  const worker = new PaymentJobWorker(jobRepository, processPaymentJob);
+  const ticketRepository = new TicketPrismaRepository(prisma);
+  const processTicketPaymentJob = new ProcessTicketPaymentJobUseCase(
+    paymentGateway,
+    new ApplyGatewayDecisionUseCase(ticketRepository),
+  );
+  const workerOptions = {
+    concurrency: config.paymentWorkerConcurrency,
+    pollIntervalMs: config.paymentWorkerPollIntervalMs,
+    retryDelayMs: config.paymentWorkerRetryDelayMs,
+  };
+  const legacyWorker = new PaymentJobWorker(
+    jobRepository,
+    processPaymentJob,
+    workerOptions,
+  );
+  const paymentWorker = new PaymentJobWorker(
+    paymentJobRepository,
+    processTicketPaymentJob,
+    workerOptions,
+  );
+  const worker = {
+    start: (): void => {
+      legacyWorker.start();
+      paymentWorker.start();
+    },
+    stop: async (): Promise<void> => {
+      await Promise.all([legacyWorker.stop(), paymentWorker.stop()]);
+    },
+    isRunning: (): boolean =>
+      legacyWorker.isRunning() && paymentWorker.isRunning(),
+  };
   const userRepository = new UserPrismaRepository(prisma);
   const sessionRepository = new SessionPrismaRepository(prisma);
   const passwordHasher = await Argon2PasswordGateway.create({
@@ -166,7 +199,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   const eventRepository = new EventPrismaRepository(prisma);
   const eventQueries = new EventPrismaQueries(prisma);
   const reserveTicket = new ReserveTicketUseCase(
-    new TicketPrismaRepository(prisma),
+    ticketRepository,
     new TicketReservationPrismaRepository(),
     unitOfWork,
   );

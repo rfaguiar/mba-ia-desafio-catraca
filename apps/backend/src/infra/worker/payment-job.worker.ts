@@ -1,13 +1,21 @@
-import type { JobRepository } from '../../domain/foundation/job.repository.js';
-import type { ProcessPaymentJobUseCase } from '../../usecase/foundation/process-payment-job.usecase.js';
+import type {
+  FoundationJob,
+  JobRepository,
+} from '../../domain/foundation/job.repository.js';
 
-type PaymentJobWorkerOptions = {
+export type PaymentJobWorkerOptions = {
+  concurrency: number;
   pollIntervalMs: number;
   retryDelayMs: number;
   reportError: (message: string) => void;
 };
 
+type PaymentJobProcessor = {
+  execute(input: { job: FoundationJob }): Promise<unknown>;
+};
+
 const DEFAULT_OPTIONS: PaymentJobWorkerOptions = {
+  concurrency: 8,
   pollIntervalMs: 1_000,
   retryDelayMs: 5_000,
   reportError: (message) => console.error(`[payment-job-worker] ${message}`),
@@ -15,25 +23,31 @@ const DEFAULT_OPTIONS: PaymentJobWorkerOptions = {
 
 export class PaymentJobWorker {
   private running = false;
-  private loop: Promise<void> | null = null;
+  private loops: Promise<void>[] = [];
+  private readonly options: PaymentJobWorkerOptions;
 
   constructor(
     private readonly jobs: JobRepository,
-    private readonly processPaymentJob: ProcessPaymentJobUseCase,
-    private readonly options: PaymentJobWorkerOptions = DEFAULT_OPTIONS,
-  ) {}
+    private readonly processor: PaymentJobProcessor,
+    options: Partial<PaymentJobWorkerOptions> = {},
+  ) {
+    this.options = { ...DEFAULT_OPTIONS, ...options };
+  }
 
   start(): void {
     if (this.running) return;
 
     this.running = true;
-    this.loop = this.run();
+    this.loops = Array.from(
+      { length: this.options.concurrency },
+      () => this.run(),
+    );
   }
 
   async stop(): Promise<void> {
     this.running = false;
-    await this.loop;
-    this.loop = null;
+    await Promise.all(this.loops);
+    this.loops = [];
   }
 
   isRunning(): boolean {
@@ -59,8 +73,14 @@ export class PaymentJobWorker {
     if (!job) return false;
 
     try {
-      await this.processPaymentJob.execute({ job });
-      await this.jobs.complete(job.id, job.attempts, new Date());
+      await this.processor.execute({ job });
+      const completedAt = new Date();
+      await this.jobs.complete(
+        job.id,
+        job.attempts,
+        completedAt,
+        job.kind === 'process_payment' ? completedAt : undefined,
+      );
       return true;
     } catch (error) {
       this.options.reportError(sanitizeError(error));
@@ -77,7 +97,10 @@ export class PaymentJobWorker {
 
 function sanitizeError(error: unknown): string {
   if (error instanceof Error) {
-    return error.message.replaceAll(/\s+/g, ' ').slice(0, 500);
+    return error.message
+      .replaceAll(/\b\d{16}\b/gu, '[REDACTED_CARD]')
+      .replaceAll(/\s+/gu, ' ')
+      .slice(0, 500);
   }
 
   return 'unknown_worker_error';

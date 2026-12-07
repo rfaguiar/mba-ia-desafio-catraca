@@ -3,10 +3,10 @@
 ## Estado atual
 
 - Status: em implementação
-- Branch: `feature/F04-compra-vagas-e-processamento-do-gateway-fase-02`
+- Branch: `feature/F04-compra-vagas-e-processamento-do-gateway-fase-03`
 - Início: 2026-12-07T12:22:59Z
-- Escopo: fase 2 — reserva atômica e modelo persistido
-- Baseline: `d8dbe42` (`master`, PR #16 mergeado)
+- Escopo: fase 3 — gateway, worker e transições
+- Baseline: `b326888` (`master`, PRs #17 e #18 mergeados)
 - Dependências: F01, F02 e F03 concluídas na baseline
 
 ## Slices auditáveis
@@ -25,6 +25,13 @@
 | 9 | Conflito sold out | concluído | `b5193b2`; auditoria `562ad93` | red por `ReservationConflictError`; depois 2/2 testes de reserva, lint, typecheck, dependências/estrutura/ciclos/exports, build e `git diff --check` verdes; nenhum ticket/job parcial e ocupação preservada | SVC-RESERVE-02, API-WEB-03, API-PROBE-03 e E2E-PURCHASE-02 no boundary comum | primeira revisão: Standards 1 documental / Spec 0; re-revisão final Standards 0 / Spec 0 | `sold_out` aparece somente quando contagem e contador reconciliados atingem capacidade |
 | 10 | Persistência de histórico | concluído | `8403d1e`; correção `3bfc95a` | red por `findById`/mapper inexistentes; 3/3 integrações, lint, typecheck, arquitetura, build e `git diff --check` verdes, provando preço antigo imutável, novo snapshot e códigos distintos | SVC-HISTORY-01, API-OBSERVE-01 e E2E-HISTORY-01 | primeira revisão: Standards 2 / Spec 0; re-revisão final Standards 0 / Spec 0 | o repository reidrata o agregado sem acoplar a leitura ao preço atual do evento |
 | 11 | Concorrência de vagas | concluído | `7404d0e`; correção `f2bf0f1` | 1/1 primeira execução e 3/3 repetições verdes; duas rodadas com 30 reservas, 5 aceites `pending`, 25 `SoldOutError`, códigos distintos, 5 tickets/jobs e ocupação 5; lint, typecheck e `git diff --check` verdes | SVC-RESERVE-02 | primeira revisão: Standards 2 / Spec 1; re-revisão de `f2bf0f1`: Spec 0 e achado documental corrigido em commit seguinte | teste usa dois eventos novos no banco real; probe/HTTP/E2E concorrente permanece nas fases seguintes |
+| 12 | Integração do gateway | concluído | `a44b54c`; correção `1d2672d` | red no typecheck pelo boundary F04 ausente; 6/6 focados, lint, typecheck, arquitetura, build, fixture JSON e `git diff --check` verdes | base técnica de WRK-GATEWAY-01 a WRK-GATEWAY-05 e WRK-PRIVACY-01; aplicação aos tickets permanece nos steps 14–15 | re-revisão: Standards 0 / Spec 0 após correção documental e da fixture | o gateway F01 permanece estruturalmente compatível; o contrato do sufixo mantém `string` porque payload e limites externos da spec o fixam como quatro dígitos serializáveis |
+| 13 | Claim paralelo persistido | concluído | `dd5f65d` | red no typecheck pelo worker sem processador substituível/paralelismo; 1/1 worker e 4/4 integração PostgreSQL, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-PARALLELISM-01 e WRK-RECOVERY-01 na infraestrutura de claim/worker | Standards 0 / Spec 0 | o consumidor F04 ainda não é composto no runtime; a transição atômica dos steps 14–15 precede essa composição para evitar conclusão sem efeito |
+| 14 | Aprovação idempotente | concluído | `745657a`; correção `eb9e411` | red pelo caso de uso de decisão ausente; 5/5 focados e 3/3 integração PostgreSQL, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-IDEMPOTENCE-01 e WRK-IDEMPOTENCE-03 para aprovações/estados terminais | re-revisão: Standards 0 / Spec 0 | o boundary desta etapa aceita somente a decisão de aprovação; a recusa será acrescentada no step 15 com liberação atômica |
+| 15 | Recusa e liberação | concluído | `0eb6dbb`; correção `17c0255` | red pelo tipo de decisão sem `declined`; 7/7 focados e 4/4 integração PostgreSQL, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-IDEMPOTENCE-02, WRK-IDEMPOTENCE-03 e SVC-RESERVE-03 | re-revisão: Standards 0 / Spec 0 | a transação recusa o ticket e decrementa a ocupação sob a mesma unidade; inconsistência sem vaga lança erro para rollback/retry |
+| 16 | Recuperação de falhas | concluído | `25fad79`; correção `e060f53` | red no caso de uso F04 e na sanitização do erro do worker; 9/9 focados e 30/30 integrações, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-RECOVERY-01, WRK-PRIVACY-01 e idempotência após reexecução | re-revisão: Standards 0 / Spec 0 | o main agora compõe workers F01 e F04 separados; a fila real aplica a decisão antes de completar e falhas reprogramam sem alterar ticket |
+| 17 | Timings do desafio | concluído | `e49e176`; correções `ef3f00c` e `9ac50dc` | red com 4 loops porque o quinto curto terminou em 6359 ms; após paralelismo 8 e deadline desde `job.createdAt`, 15/15 focados e 3/3 runtime verdes | WRK-GATEWAY-01 a WRK-GATEWAY-05, WRK-PARALLELISM-01 | re-revisão final: Standards 0 / Spec 0 | `0003/0004` permanecem longos enquanto `0001/0002/outro` terminam dentro de 2–5 s; a espera desconta fila e reserva 1,5 s para poll/persistência |
+| PR19 | Correções da revisão da fase 3 | concluído | `5203745`; correção `4ba8bbb` | red no timestamp ausente do job e no conflito da ocupação in-memory; 11/11 focados, 8/8 integrações direcionadas e gates finais verdes | WRK-GATEWAY-01 a WRK-GATEWAY-05, WRK-IDEMPOTENCE-02 e SVC-RESERVE-03 | revisão final: Standards 0 / Spec 0 | job recebe `createdAt` do ticket após o lock; ocupação in-memory é compartilhada por evento e libera vaga somente na primeira recusa |
 
 ## Evidências de validação
 
@@ -41,6 +48,24 @@
   reconciliada, incremento, ingresso e job no mesmo commit.
 - A prontidão desta fase é preliminar e não substitui o evaluator canônico do
   contrato.
+- Step 12 explicita a porta F04 no domínio de ticket e materializa a tabela
+  sanitizada dos cinco finais, sem cartões completos.
+- Step 13 mantém claims `SKIP LOCKED`, transporta o `ticketId`, cria loops
+  concorrentes configuráveis e preserva lease/retry; um job longo não bloqueia
+  o loop que reivindica o seguinte.
+- Step 14 condiciona a confirmação a `pending` tanto no domínio/in-memory
+  quanto no `UPDATE ... WHERE status='pending'` Prisma; reexecuções concorrentes
+  produzem um único efeito e não alteram ocupação ou estados terminais.
+- Step 15 aplica a recusa no agregado, transiciona o ticket e libera exatamente
+  uma vaga na mesma transação; duas recusas concorrentes têm somente uma
+  vencedora e uma nova reserva volta a ser aceita.
+- Step 16 valida `kind`, `ticketId` e payload de apenas quatro dígitos antes do
+  gateway, aplica a decisão, registra `gateway_completed_at` no completion,
+  redige cartões de erros e recupera jobs por lease/backoff sem tocar no ticket
+  quando o gateway falha.
+- Step 17 cria os cinco jobs no runtime padrão e mede a diferença entre
+  `created_at` e `gateway_completed_at`: dois longos ficam em 30–40 s, três
+  curtos em 2–5 s, e um curto termina antes dos longos sem bloquear a fila.
 
 ## Bloqueios e soft-fails
 
@@ -52,6 +77,8 @@
 ## Pendências
 
 - Não há pendência de revisão nos steps 1–5 da fase 1.
+- A fase 3 terminou com revisão Standards 0 / Spec 0 em todos os steps e sem
+  achado pendente.
 
 ## Verificação da fase 1
 
@@ -101,6 +128,37 @@
 - Após o step 11, `npm run gates` foi repetido integralmente: Prisma,
   lint/typecheck/architecture/build/audit/secrets, 23/23 integrações e 22/22
   E2E verdes, com teardown limpo.
+
+## Verificação preliminar da fase 3 (steps 12–17)
+
+- Status: fase 3 concluída preliminarmente com revisão e gates finais verdes;
+  aguarda somente o PR desta fase. As fases 4–5 permanecem pendentes.
+- Gateway F04 recebe somente o sufixo, produz os cinco resultados oficiais e
+  rejeita material com 16 dígitos ou payload adicional.
+- Worker persistido usa claims `SKIP LOCKED`, lease e paralelismo 8; aprovações
+  e recusas são condicionais e idempotentes, e a recusa libera vaga na mesma
+  transação.
+- Falhas inesperadas mantêm ticket `pending`, incrementam tentativa, limpam
+  lease e reprogramam com erro sanitizado; lease expirado é retomado.
+- Gates finais em 2026-12-07: Prisma, lint, typecheck, arquitetura, build,
+  audit, segredos, preparation/delivery/artifacts, 32/32 integrações e 22/22
+  E2E verdes, com teardown limpo.
+- Runtime real comprovou `0001/0002/outro` em 2–5 s e `0003/0004` em 30–40 s,
+  além da conclusão curta enquanto jobs longos continuam em processamento.
+
+## Correções da revisão do PR #19
+
+- Thread `r4833016910`: o job recebe explicitamente o `createdAt` do ticket e
+  usa o mesmo marco em `available_at`; a integração segura o lock do evento por
+  1,25 s e comprova que ambos os marcos começam somente depois da espera.
+- Thread `r4833016978`: ticket e reserva compartilham um mapa de ocupação
+  in-memory por evento; a primeira recusa libera uma vaga, reexecuções não
+  liberam de novo e o mesmo repositório suporta eventos independentes.
+- Commits da correção: `5203745` e `4ba8bbb`; revisões isoladas posteriores aos
+  respectivos HEADs terminaram Standards 0 / Spec 0.
+- O `updated_at` da entrada F04 foi renovado porque houve correção auditável;
+  o `status` permanece `implementing`, pois as fases 4–5 ainda não foram
+  entregues.
 
 ## Correções da revisão do PR #17
 
