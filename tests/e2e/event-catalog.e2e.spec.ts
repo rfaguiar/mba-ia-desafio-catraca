@@ -9,6 +9,15 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
 
+test.afterEach(async ({ context }) => {
+  const tokenHashes = (await context.cookies())
+    .filter((cookie) => cookie.name === 'catraca_session')
+    .map((cookie) => hashSessionToken(cookie.value));
+  if (tokenHashes.length > 0) {
+    await prisma.session.deleteMany({ where: { tokenHash: { in: tokenHashes } } });
+  }
+});
+
 test.afterAll(async () => {
   await prisma.$disconnect();
 });
