@@ -30,7 +30,7 @@
 | 14 | Aprovação idempotente | concluído | `745657a`; correção `eb9e411` | red pelo caso de uso de decisão ausente; 5/5 focados e 3/3 integração PostgreSQL, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-IDEMPOTENCE-01 e WRK-IDEMPOTENCE-03 para aprovações/estados terminais | re-revisão: Standards 0 / Spec 0 | o boundary desta etapa aceita somente a decisão de aprovação; a recusa será acrescentada no step 15 com liberação atômica |
 | 15 | Recusa e liberação | concluído | `0eb6dbb`; correção `17c0255` | red pelo tipo de decisão sem `declined`; 7/7 focados e 4/4 integração PostgreSQL, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-IDEMPOTENCE-02, WRK-IDEMPOTENCE-03 e SVC-RESERVE-03 | re-revisão: Standards 0 / Spec 0 | a transação recusa o ticket e decrementa a ocupação sob a mesma unidade; inconsistência sem vaga lança erro para rollback/retry |
 | 16 | Recuperação de falhas | concluído | `25fad79`; correção `e060f53` | red no caso de uso F04 e na sanitização do erro do worker; 9/9 focados e 30/30 integrações, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-RECOVERY-01, WRK-PRIVACY-01 e idempotência após reexecução | re-revisão: Standards 0 / Spec 0 | o main agora compõe workers F01 e F04 separados; a fila real aplica a decisão antes de completar e falhas reprogramam sem alterar ticket |
-| 17 | Timings do desafio | concluído | `e49e176`; correções `ef3f00c` e pendente | red com 4 loops porque o quinto curto terminou em 6359 ms; após paralelismo 8 e deadline desde `job.createdAt`, 15/15 focados e 3/3 runtime verdes | WRK-GATEWAY-01 a WRK-GATEWAY-05, WRK-PARALLELISM-01 | correção de timing re-revisada: Standards 1 / Spec 0; ajuste de carga em revisão | `0003/0004` permanecem longos enquanto `0001/0002/outro` terminam dentro de 2–5 s; a espera desconta fila e reserva 1,5 s para poll/persistência |
+| 17 | Timings do desafio | concluído | `e49e176`; correções `ef3f00c` e `9ac50dc` | red com 4 loops porque o quinto curto terminou em 6359 ms; após paralelismo 8 e deadline desde `job.createdAt`, 15/15 focados e 3/3 runtime verdes | WRK-GATEWAY-01 a WRK-GATEWAY-05, WRK-PARALLELISM-01 | re-revisão final: Standards 0 / Spec 0 | `0003/0004` permanecem longos enquanto `0001/0002/outro` terminam dentro de 2–5 s; a espera desconta fila e reserva 1,5 s para poll/persistência |
 
 ## Evidências de validação
 
@@ -76,7 +76,8 @@
 ## Pendências
 
 - Não há pendência de revisão nos steps 1–5 da fase 1.
-- O step 17 aguarda revisão isolada antes do fechamento da fase 3.
+- A fase 3 terminou com revisão Standards 0 / Spec 0 em todos os steps e sem
+  achado pendente.
 
 ## Verificação da fase 1
 
@@ -138,6 +139,9 @@
   transação.
 - Falhas inesperadas mantêm ticket `pending`, incrementam tentativa, limpam
   lease e reprogramam com erro sanitizado; lease expirado é retomado.
+- Gates finais em 2026-12-07: Prisma, lint, typecheck, arquitetura, build,
+  audit, segredos, preparation/delivery/artifacts, 31/31 integrações e 22/22
+  E2E verdes, com teardown limpo.
 - Runtime real comprovou `0001/0002/outro` em 2–5 s e `0003/0004` em 30–40 s,
   além da conclusão curta enquanto jobs longos continuam em processamento.
 
