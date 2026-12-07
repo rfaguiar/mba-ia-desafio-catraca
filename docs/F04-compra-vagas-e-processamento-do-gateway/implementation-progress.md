@@ -31,6 +31,7 @@
 | 15 | Recusa e liberação | concluído | `0eb6dbb`; correção `17c0255` | red pelo tipo de decisão sem `declined`; 7/7 focados e 4/4 integração PostgreSQL, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-IDEMPOTENCE-02, WRK-IDEMPOTENCE-03 e SVC-RESERVE-03 | re-revisão: Standards 0 / Spec 0 | a transação recusa o ticket e decrementa a ocupação sob a mesma unidade; inconsistência sem vaga lança erro para rollback/retry |
 | 16 | Recuperação de falhas | concluído | `25fad79`; correção `e060f53` | red no caso de uso F04 e na sanitização do erro do worker; 9/9 focados e 30/30 integrações, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-RECOVERY-01, WRK-PRIVACY-01 e idempotência após reexecução | re-revisão: Standards 0 / Spec 0 | o main agora compõe workers F01 e F04 separados; a fila real aplica a decisão antes de completar e falhas reprogramam sem alterar ticket |
 | 17 | Timings do desafio | concluído | `e49e176`; correções `ef3f00c` e `9ac50dc` | red com 4 loops porque o quinto curto terminou em 6359 ms; após paralelismo 8 e deadline desde `job.createdAt`, 15/15 focados e 3/3 runtime verdes | WRK-GATEWAY-01 a WRK-GATEWAY-05, WRK-PARALLELISM-01 | re-revisão final: Standards 0 / Spec 0 | `0003/0004` permanecem longos enquanto `0001/0002/outro` terminam dentro de 2–5 s; a espera desconta fila e reserva 1,5 s para poll/persistência |
+| PR19 | Correções da revisão da fase 3 | concluído | `5203745`; correção `4ba8bbb` | red no timestamp ausente do job e no conflito da ocupação in-memory; 11/11 focados, 8/8 integrações direcionadas e gates finais verdes | WRK-GATEWAY-01 a WRK-GATEWAY-05, WRK-IDEMPOTENCE-02 e SVC-RESERVE-03 | revisão final: Standards 0 / Spec 0 | job recebe `createdAt` do ticket após o lock; ocupação in-memory é compartilhada por evento e libera vaga somente na primeira recusa |
 
 ## Evidências de validação
 
@@ -144,6 +145,17 @@
   E2E verdes, com teardown limpo.
 - Runtime real comprovou `0001/0002/outro` em 2–5 s e `0003/0004` em 30–40 s,
   além da conclusão curta enquanto jobs longos continuam em processamento.
+
+## Correções da revisão do PR #19
+
+- Thread `r4833016910`: o job recebe explicitamente o `createdAt` do ticket e
+  usa o mesmo marco em `available_at`; a integração segura o lock do evento por
+  1,25 s e comprova que ambos os marcos começam somente depois da espera.
+- Thread `r4833016978`: ticket e reserva compartilham um mapa de ocupação
+  in-memory por evento; a primeira recusa libera uma vaga, reexecuções não
+  liberam de novo e o mesmo repositório suporta eventos independentes.
+- Commits da correção: `5203745` e `4ba8bbb`; ambas as cadeias foram re-revisadas
+  com Standards 0 / Spec 0.
 
 ## Correções da revisão do PR #17
 
