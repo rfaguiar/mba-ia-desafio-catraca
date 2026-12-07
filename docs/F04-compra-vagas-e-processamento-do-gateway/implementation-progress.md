@@ -93,6 +93,9 @@
   `UnitOfWork`; adapters Prisma/in-memory expõem somente capacidades
   transacionais estreitas. O commit `86e551b` foi re-revisado com Standards 0 /
   Spec 0.
+- Bloqueio do revisor do PR #17 corrigido: `claimNext` usa
+  `lease_expires_at`, recupera jobs legados por `locked_at`, renova o lease no
+  claim e limpa-o em complete/fail. A integração PostgreSQL passa 2/2.
 - Override aplicado: `final_step=10` encerra este PR após o step 10; o step 11
   de concorrência 5/25 permanece explicitamente fora do escopo desta entrega.
 - Após `86e551b`, `npm run gates` foi repetido integralmente: Prisma,

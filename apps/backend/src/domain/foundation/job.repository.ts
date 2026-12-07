@@ -8,6 +8,7 @@ export type FoundationJob = {
   attempts: number;
   availableAt: Date;
   lockedAt: Date | null;
+  leaseExpiresAt: Date | null;
   completedAt: Date | null;
   lastError: string | null;
 };

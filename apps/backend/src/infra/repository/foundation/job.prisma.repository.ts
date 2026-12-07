@@ -12,6 +12,7 @@ type FoundationJobRow = {
   attempts: number;
   available_at: Date;
   locked_at: Date | null;
+  lease_expires_at: Date | null;
   completed_at: Date | null;
   last_error: string | null;
 };
@@ -26,6 +27,7 @@ export class JobPrismaRepository implements JobRepository {
 
   async claimNext(now: Date): Promise<FoundationJob | null> {
     const staleBefore = new Date(now.getTime() - this.lockTimeoutMs);
+    const leaseExpiresAt = new Date(now.getTime() + this.lockTimeoutMs);
     const rows = await this.prisma.$transaction(async (transaction) => {
       return transaction.$queryRaw<FoundationJobRow[]>`
         UPDATE "foundation_jobs"
@@ -33,6 +35,7 @@ export class JobPrismaRepository implements JobRepository {
           "status" = 'processing',
           "attempts" = "attempts" + 1,
           "locked_at" = ${now},
+          "lease_expires_at" = ${leaseExpiresAt},
           "completed_at" = NULL,
           "last_error" = NULL
         WHERE "id" = (
@@ -42,7 +45,13 @@ export class JobPrismaRepository implements JobRepository {
             ("status" = 'pending' AND "available_at" <= ${now})
             OR (
               "status" = 'processing'
-              AND "locked_at" <= ${staleBefore}
+              AND (
+                "lease_expires_at" <= ${now}
+                OR (
+                  "lease_expires_at" IS NULL
+                  AND "locked_at" <= ${staleBefore}
+                )
+              )
             )
           ORDER BY "available_at", "id"
           FOR UPDATE SKIP LOCKED
@@ -56,6 +65,7 @@ export class JobPrismaRepository implements JobRepository {
           "attempts",
           "available_at",
           "locked_at",
+          "lease_expires_at",
           "completed_at",
           "last_error"
       `;
@@ -79,6 +89,7 @@ export class JobPrismaRepository implements JobRepository {
       data: {
         status: 'completed',
         lockedAt: null,
+        leaseExpiresAt: null,
         completedAt,
       },
     });
@@ -102,6 +113,7 @@ export class JobPrismaRepository implements JobRepository {
       data: {
         status: 'pending',
         lockedAt: null,
+        leaseExpiresAt: null,
         lastError: error.slice(0, 500),
         availableAt,
       },
@@ -121,6 +133,7 @@ function toFoundationJob(row: FoundationJobRow): FoundationJob {
     attempts: row.attempts,
     availableAt: row.available_at,
     lockedAt: row.locked_at,
+    leaseExpiresAt: row.lease_expires_at,
     completedAt: row.completed_at,
     lastError: row.last_error,
   };
