@@ -18,8 +18,14 @@ const summary: TicketSummarySnapshot = {
 
 describe('GetTicketSummaryUseCase', () => {
   test('returns the minimal sanitized ticket query result', async () => {
+    const queryResult = Object.assign({}, summary, {
+      participantId: '123e4567-e89b-42d3-a456-426614174000',
+      buyerEmail: 'carga@example.com',
+      cardSuffix: '0001',
+      jobId: '72f2fb4a-3dd1-4ca1-ae66-83c0e7d2d4f4',
+    });
     const queries: TicketQueries = {
-      getById: vi.fn().mockResolvedValue(summary),
+      getById: vi.fn().mockResolvedValue(queryResult),
     };
     const useCase = new GetTicketSummaryUseCase(queries);
 

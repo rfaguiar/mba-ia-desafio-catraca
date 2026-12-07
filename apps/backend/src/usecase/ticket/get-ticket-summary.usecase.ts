@@ -11,6 +11,15 @@ export class GetTicketSummaryUseCase {
   async execute(input: GetTicketSummaryInput): Promise<GetTicketSummaryOutput> {
     const ticket = await this.ticketQueries.getById(input.ticketId);
     if (ticket === null) throw new TicketNotFoundError();
-    return ticket;
+
+    return {
+      ticketId: ticket.ticketId,
+      code: ticket.code,
+      eventId: ticket.eventId,
+      status: ticket.status,
+      checkedIn: ticket.checkedIn,
+      priceCents: ticket.priceCents,
+      createdAt: ticket.createdAt,
+    };
   }
 }
