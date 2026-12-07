@@ -1,4 +1,4 @@
-import type { Ticket } from '../../../domain/ticket/ticket.entity.js';
+import { Ticket } from '../../../domain/ticket/ticket.entity.js';
 
 type TicketPersistence = {
   id: string;
@@ -14,6 +14,28 @@ type TicketPersistence = {
   createdAt: Date;
   updatedAt: Date;
 };
+
+type TicketRow = Omit<TicketPersistence, 'channel' | 'status'> & {
+  channel: string;
+  status: string;
+};
+
+export function toDomain(row: TicketRow): Ticket {
+  return Ticket.restore({
+    id: row.id,
+    code: row.code,
+    eventId: row.eventId,
+    participantId: row.participantId,
+    buyerEmail: row.buyerEmail,
+    channel: row.channel,
+    status: row.status,
+    checkedIn: row.checkedIn,
+    checkedInAt: row.checkedInAt,
+    priceCents: row.priceCents,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  });
+}
 
 export function toPersistence(ticket: Ticket): TicketPersistence {
   return {

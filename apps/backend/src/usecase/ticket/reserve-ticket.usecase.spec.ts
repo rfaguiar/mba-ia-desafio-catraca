@@ -11,6 +11,7 @@ describe('ReserveTicketUseCase', () => {
   test('uses the same atomic boundary for web and partner purchases', async () => {
     const commands: ReserveTicketCommand[] = [];
     const repository: TicketRepository = {
+      findById: async () => null,
       reserve: async (command) => {
         commands.push(command);
         return Ticket.create({
@@ -63,6 +64,7 @@ describe('ReserveTicketUseCase', () => {
   test('rejects an invalid card before calling the reservation boundary', async () => {
     let called = false;
     const repository: TicketRepository = {
+      findById: async () => null,
       reserve: async () => {
         called = true;
         throw new Error('unreachable');

@@ -14,16 +14,21 @@ const prisma = new PrismaClient({
 });
 const eventId = '00000000-0000-4000-8000-000000000801';
 const soldOutEventId = '00000000-0000-4000-8000-000000000901';
+const historicalEventId = '00000000-0000-4000-8000-000000001001';
 
 afterAll(async () => {
   await prisma.foundationJob.deleteMany({
-    where: { ticket: { eventId: { in: [eventId, soldOutEventId] } } },
+    where: {
+      ticket: {
+        eventId: { in: [eventId, soldOutEventId, historicalEventId] },
+      },
+    },
   });
   await prisma.ticket.deleteMany({
-    where: { eventId: { in: [eventId, soldOutEventId] } },
+    where: { eventId: { in: [eventId, soldOutEventId, historicalEventId] } },
   });
   await prisma.event.deleteMany({
-    where: { id: { in: [eventId, soldOutEventId] } },
+    where: { id: { in: [eventId, soldOutEventId, historicalEventId] } },
   });
   await prisma.$disconnect();
 });
@@ -150,4 +155,46 @@ test('returns sold out without a partial ticket or payment job', async () => {
   await expect(prisma.event.findUniqueOrThrow({
     where: { id: soldOutEventId },
   })).resolves.toMatchObject({ occupiedSeats: 1 });
+});
+
+test('preserves the historical price after the event price changes', async () => {
+  const owner = await prisma.user.findUniqueOrThrow({
+    where: { email: 'organizer-a@catraca.local' },
+  });
+  await prisma.event.create({
+    data: {
+      id: historicalEventId,
+      ownerId: owner.id,
+      name: 'Preço histórico F04',
+      startsAt: new Date(Date.now() + 86_400_000),
+      location: 'Online',
+      capacity: 2,
+      occupiedSeats: 0,
+      priceCents: 10000,
+      status: 'published',
+    },
+  });
+  const repository = new TicketPrismaRepository(prisma);
+  const reserve = new ReserveTicketUseCase(repository);
+  const original = await reserve.execute({
+    channel: 'partner',
+    eventId: historicalEventId,
+    buyerEmail: 'original@example.com',
+    cardNumber: '4000000000000001',
+  });
+  await prisma.event.update({
+    where: { id: historicalEventId },
+    data: { priceCents: 12000 },
+  });
+  const current = await reserve.execute({
+    channel: 'partner',
+    eventId: historicalEventId,
+    buyerEmail: 'current@example.com',
+    cardNumber: '4000000000000002',
+  });
+
+  const restored = await repository.findById(original.ticketId);
+  expect(restored?.priceCents).toBe(10000);
+  expect(current.priceCents).toBe(12000);
+  expect(current.code).not.toBe(original.code);
 });

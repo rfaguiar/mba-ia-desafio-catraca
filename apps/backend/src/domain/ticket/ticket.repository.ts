@@ -20,5 +20,6 @@ export type ReserveTicketCommand =
       }>);
 
 export interface TicketRepository {
+  findById(id: string): Promise<Ticket | null>;
   reserve(command: ReserveTicketCommand): Promise<Ticket>;
 }

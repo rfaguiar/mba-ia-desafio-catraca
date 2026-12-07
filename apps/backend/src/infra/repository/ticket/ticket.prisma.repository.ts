@@ -9,7 +9,8 @@ import type {
   ReserveTicketCommand,
   TicketRepository,
 } from '../../../domain/ticket/ticket.repository.js';
-import { toPersistence } from './ticket.mapper.js';
+import { activePrismaClient } from '../../persistence/prisma-transaction-context.js';
+import { toDomain, toPersistence } from './ticket.mapper.js';
 
 type LockedEventRow = {
   id: string;
@@ -25,6 +26,13 @@ type OccupiedCountRow = {
 
 export class TicketPrismaRepository implements TicketRepository {
   constructor(private readonly prisma: PrismaClient) {}
+
+  async findById(id: string): Promise<Ticket | null> {
+    const row = await activePrismaClient(this.prisma).ticket.findUnique({
+      where: { id },
+    });
+    return row ? toDomain(row) : null;
+  }
 
   async reserve(command: ReserveTicketCommand): Promise<Ticket> {
     return this.prisma.$transaction(async (transaction) => {
