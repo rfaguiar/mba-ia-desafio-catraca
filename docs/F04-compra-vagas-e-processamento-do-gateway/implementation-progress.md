@@ -130,8 +130,8 @@
 
 ## Verificação preliminar da fase 3 (steps 12–17)
 
-- Status: implementação concluída preliminarmente, aguardando revisão do step
-  17, gates integrais e PR; as fases 4–5 permanecem pendentes.
+- Status: fase 3 concluída preliminarmente com revisão e gates finais verdes;
+  aguarda somente o PR desta fase. As fases 4–5 permanecem pendentes.
 - Gateway F04 recebe somente o sufixo, produz os cinco resultados oficiais e
   rejeita material com 16 dígitos ou payload adicional.
 - Worker persistido usa claims `SKIP LOCKED`, lease e paralelismo 8; aprovações
