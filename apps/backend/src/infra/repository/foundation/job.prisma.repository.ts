@@ -23,6 +23,7 @@ export class JobPrismaRepository implements JobRepository {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly lockTimeoutMs = DEFAULT_LOCK_TIMEOUT_MS,
+    private readonly claimPaymentJobs = false,
   ) {}
 
   async claimNext(now: Date): Promise<FoundationJob | null> {
@@ -42,14 +43,21 @@ export class JobPrismaRepository implements JobRepository {
           SELECT "id"
           FROM "foundation_jobs"
           WHERE
-            ("status" = 'pending' AND "available_at" <= ${now})
-            OR (
-              "status" = 'processing'
-              AND (
-                "lease_expires_at" <= ${now}
-                OR (
-                  "lease_expires_at" IS NULL
-                  AND "locked_at" <= ${staleBefore}
+            (
+              (${this.claimPaymentJobs} = true AND "kind" = 'process_payment')
+              OR
+              (${this.claimPaymentJobs} = false AND "kind" <> 'process_payment')
+            )
+            AND (
+              ("status" = 'pending' AND "available_at" <= ${now})
+              OR (
+                "status" = 'processing'
+                AND (
+                  "lease_expires_at" <= ${now}
+                  OR (
+                    "lease_expires_at" IS NULL
+                    AND "locked_at" <= ${staleBefore}
+                  )
                 )
               )
             )

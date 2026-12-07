@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import type { UnitOfWork } from '../../domain/_shared/unit-of-work.js';
-import { InvalidCardError } from '../../domain/ticket/errors.js';
+import {
+  InvalidCardError,
+  ReservationConflictError,
+} from '../../domain/ticket/errors.js';
 import {
   TicketInMemoryRepository,
   TicketReservationInMemoryRepository,
@@ -18,6 +21,7 @@ describe('ReserveTicketUseCase', () => {
       eventId: '3f75f8d8-f3d4-4c6a-a7de-9e8a7a3f4cc1',
       capacity: 2,
       priceCents: 10000,
+      tickets,
     });
     const useCase = new ReserveTicketUseCase(
       tickets,
@@ -64,6 +68,7 @@ describe('ReserveTicketUseCase', () => {
       eventId: '3f75f8d8-f3d4-4c6a-a7de-9e8a7a3f4cc1',
       capacity: 1,
       priceCents: 10000,
+      tickets,
     });
     const useCase = new ReserveTicketUseCase(
       tickets,
@@ -77,6 +82,31 @@ describe('ReserveTicketUseCase', () => {
       buyerEmail: 'buyer@example.com',
       cardNumber: '400000000000001',
     })).rejects.toBeInstanceOf(InvalidCardError);
+    expect(tickets.savedTickets).toHaveLength(0);
+    expect(reservations.savedJobs).toHaveLength(0);
+  });
+
+  test('rejects a counter that is not reconciled with persisted tickets', async () => {
+    const tickets = new TicketInMemoryRepository();
+    const reservations = new TicketReservationInMemoryRepository({
+      eventId: '3f75f8d8-f3d4-4c6a-a7de-9e8a7a3f4cc1',
+      capacity: 1,
+      occupiedSeats: 1,
+      priceCents: 10000,
+      tickets,
+    });
+    const useCase = new ReserveTicketUseCase(
+      tickets,
+      reservations,
+      unitOfWork,
+    );
+
+    await expect(useCase.execute({
+      channel: 'partner',
+      eventId: '3f75f8d8-f3d4-4c6a-a7de-9e8a7a3f4cc1',
+      buyerEmail: 'buyer@example.com',
+      cardNumber: '4000000000000001',
+    })).rejects.toBeInstanceOf(ReservationConflictError);
     expect(tickets.savedTickets).toHaveLength(0);
     expect(reservations.savedJobs).toHaveLength(0);
   });

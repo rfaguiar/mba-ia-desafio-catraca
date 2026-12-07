@@ -3,6 +3,7 @@ import type {
   PaymentJobReservation,
   TicketReservationRepository,
 } from '../../../domain/ticket/ticket-reservation.repository.js';
+import type { TicketInMemoryRepository } from './ticket.in-memory-repository.js';
 
 type TicketReservationInMemoryRepositoryOptions = {
   eventId: string;
@@ -10,15 +11,18 @@ type TicketReservationInMemoryRepositoryOptions = {
   occupiedSeats?: number;
   priceCents: number;
   status?: string;
+  tickets: TicketInMemoryRepository;
 };
 
 export class TicketReservationInMemoryRepository
 implements TicketReservationRepository {
   private readonly event: LockedPurchaseEvent;
+  private readonly tickets: TicketInMemoryRepository;
   private occupiedSeats: number;
   private readonly jobs: PaymentJobReservation[] = [];
 
   constructor(options: TicketReservationInMemoryRepositoryOptions) {
+    this.tickets = options.tickets;
     this.occupiedSeats = options.occupiedSeats ?? 0;
     this.event = Object.freeze({
       eventId: options.eventId,
@@ -43,7 +47,11 @@ implements TicketReservationRepository {
   }
 
   async countOccupiedTickets(eventId: string): Promise<number> {
-    return eventId === this.event.eventId ? this.occupiedSeats : 0;
+    return this.tickets.savedTickets.filter(
+      (ticket) =>
+        ticket.eventId === eventId &&
+        (ticket.status === 'pending' || ticket.status === 'confirmed'),
+    ).length;
   }
 
   async occupySeat(

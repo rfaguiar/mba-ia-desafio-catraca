@@ -100,8 +100,20 @@
 - Override aplicado: `final_step=10` encerra este PR após o step 10; o step 11
   de concorrência 5/25 permanece explicitamente fora do escopo desta entrega.
 - Após `0628061`, `npm run gates` foi repetido integralmente: Prisma,
-  lint/typecheck/architecture/build/audit/secrets, 21/21 integrações e 22/22
+  lint/typecheck/architecture/build/audit/secrets, 22/22 integrações e 22/22
   E2E verdes, com teardown limpo.
+
+## Correções da revisão do PR #17
+
+- Thread `r4829163790`: o worker legado continua responsável somente por jobs
+  diferentes de `process_payment`; o consumidor de pagamentos é selecionado
+  explicitamente e pode usar o mesmo claim/lease sem atravessar a fila legada.
+- Thread `r4829163912`: a reserva in-memory compartilha o armazenamento real
+  dos tickets e conta somente `pending`/`confirmed`, preservando a detecção de
+  divergência entre contador e persistência.
+- Thread `r4829164000`: fixtures de recuperação usam jobs `process_payment`,
+  selecionados apenas pelo consumidor de teste; o worker legado não disputa
+  essas linhas, e o cenário passou 3/3 execuções consecutivas com o stack ativo.
 - Prontidão: SVC-RESERVE-01, parte base de SVC-RESERVE-02 e SVC-RESERVE-04,
   SVC-VALIDATION-01, SVC-PRIVACY-01 e
   SVC-HISTORY-01 estão preparados no boundary persistido. A verificação
