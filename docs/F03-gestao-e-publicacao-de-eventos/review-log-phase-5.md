@@ -22,14 +22,14 @@ impossível ao hash que depende do próprio conteúdo.
 | `9b187c8` | `926ec9a` | persistência portátil e PR pendente | 0 | 0 | fechado; PR #15 criado após a revisão |
 | `131367b` | `4211af2` | cleanup de sessão do teste autenticado | 0 | 0 | achado Standards do revisor do PR #15 fechado; `npm run gates` repetido com 12/12 integração e 21/21 E2E |
 | `dee3e3f` | `51bb3e0` | quebra de textos longos no card | 0 | 1 | thread `PRRT_kwDOWDNCes7Al00z`: CSS e overflow fechados; faltava provar renderização completa do local |
-| `1b05bb7` | `dee3e3f` | asserção do local longo | 0 | 0 | thread fechado funcionalmente; `npm run gates` verde com 12/12 integração e 22/22 E2E |
+| `1b05bb7` | `dee3e3f` | asserção do local longo | 0 | 0 | thread `PRRT_kwDOWDNCes7Al00z` resolvido remotamente; `npm run gates` verde com 12/12 integração e 22/22 E2E |
 
 ## Fechamento
 
 - `npm run gates` foi reexecutado sequencialmente após o último commit, sem
-  reviewers concorrentes usando o mesmo harness: 12/12 integração e 21/21 E2E.
+  reviewers concorrentes usando o mesmo harness: 12/12 integração e 22/22 E2E.
 - A flutuação anterior reproduziu `ECONNREFUSED` em 4000/5433 quando outra
   revisão concorrente executou o mesmo teardown; não houve correção de produção
   para mascarar o conflito de runtime.
-- Nenhum achado funcional da fase permaneceu aberto. Este log não substitui o
-  evaluator canônico do step 20.
+- Nenhum achado funcional da fase ou thread de revisão do PR #15 permaneceu
+  aberto. Este log não substitui o evaluator canônico do step 20.
