@@ -30,6 +30,7 @@
 | 14 | Aprovação idempotente | concluído | `745657a`; correção `eb9e411` | red pelo caso de uso de decisão ausente; 5/5 focados e 3/3 integração PostgreSQL, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-IDEMPOTENCE-01 e WRK-IDEMPOTENCE-03 para aprovações/estados terminais | re-revisão: Standards 0 / Spec 0 | o boundary desta etapa aceita somente a decisão de aprovação; a recusa será acrescentada no step 15 com liberação atômica |
 | 15 | Recusa e liberação | concluído | `0eb6dbb`; correção `17c0255` | red pelo tipo de decisão sem `declined`; 7/7 focados e 4/4 integração PostgreSQL, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-IDEMPOTENCE-02, WRK-IDEMPOTENCE-03 e SVC-RESERVE-03 | re-revisão: Standards 0 / Spec 0 | a transação recusa o ticket e decrementa a ocupação sob a mesma unidade; inconsistência sem vaga lança erro para rollback/retry |
 | 16 | Recuperação de falhas | concluído | `25fad79`; correção `e060f53` | red no caso de uso F04 e na sanitização do erro do worker; 9/9 focados e 30/30 integrações, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-RECOVERY-01, WRK-PRIVACY-01 e idempotência após reexecução | re-revisão: Standards 0 / Spec 0 | o main agora compõe workers F01 e F04 separados; a fila real aplica a decisão antes de completar e falhas reprogramam sem alterar ticket |
+| 17 | Timings do desafio | concluído | pendente | red com 4 loops porque o quinto curto terminou em 6359 ms; após paralelismo 8, 3/3 runtime, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-GATEWAY-01 a WRK-GATEWAY-05, WRK-PARALLELISM-01 | pendente | `0003/0004` permanecem longos enquanto `0001/0002/outro` terminam dentro de 2–5 s; as cinco decisões e ocupação final são observadas no runtime real |
 
 ## Evidências de validação
 
@@ -61,6 +62,9 @@
   gateway, aplica a decisão, registra `gateway_completed_at` no completion,
   redige cartões de erros e recupera jobs por lease/backoff sem tocar no ticket
   quando o gateway falha.
+- Step 17 cria os cinco jobs no runtime padrão e mede a diferença entre
+  `created_at` e `gateway_completed_at`: dois longos ficam em 30–40 s, três
+  curtos em 2–5 s, e um curto termina antes dos longos sem bloquear a fila.
 
 ## Bloqueios e soft-fails
 
@@ -72,7 +76,7 @@
 ## Pendências
 
 - Não há pendência de revisão nos steps 1–5 da fase 1.
-- O step 16 terminou com revisão Standards 0 / Spec 0 antes do início do step 17.
+- O step 17 aguarda revisão isolada antes do fechamento da fase 3.
 
 ## Verificação da fase 1
 
@@ -122,6 +126,20 @@
 - Após o step 11, `npm run gates` foi repetido integralmente: Prisma,
   lint/typecheck/architecture/build/audit/secrets, 23/23 integrações e 22/22
   E2E verdes, com teardown limpo.
+
+## Verificação preliminar da fase 3 (steps 12–17)
+
+- Status: implementação concluída preliminarmente, aguardando revisão do step
+  17, gates integrais e PR; as fases 4–5 permanecem pendentes.
+- Gateway F04 recebe somente o sufixo, produz os cinco resultados oficiais e
+  rejeita material com 16 dígitos ou payload adicional.
+- Worker persistido usa claims `SKIP LOCKED`, lease e paralelismo 8; aprovações
+  e recusas são condicionais e idempotentes, e a recusa libera vaga na mesma
+  transação.
+- Falhas inesperadas mantêm ticket `pending`, incrementam tentativa, limpam
+  lease e reprogramam com erro sanitizado; lease expirado é retomado.
+- Runtime real comprovou `0001/0002/outro` em 2–5 s e `0003/0004` em 30–40 s,
+  além da conclusão curta enquanto jobs longos continuam em processamento.
 
 ## Correções da revisão do PR #17
 

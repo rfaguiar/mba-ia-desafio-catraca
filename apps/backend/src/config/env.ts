@@ -38,7 +38,7 @@ export const backendConfigSchema = z
       .int()
       .positive()
       .max(64)
-      .default(4),
+      .default(8),
     paymentWorkerPollIntervalMs: z.coerce
       .number()
       .int()
