@@ -5,7 +5,7 @@ import type {
 
 const SHORT_RANGE_MS = [2_000, 5_000] as const;
 const LONG_RANGE_MS = [30_000, 40_000] as const;
-const PERSISTENCE_HEADROOM_MS = 250;
+const PERSISTENCE_HEADROOM_MS = 1_500;
 
 type SimulatedPaymentGatewayOptions = {
   shortDelayMs?: number;

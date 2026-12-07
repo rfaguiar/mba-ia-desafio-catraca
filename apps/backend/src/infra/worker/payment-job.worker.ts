@@ -16,7 +16,7 @@ type PaymentJobProcessor = {
 
 const DEFAULT_OPTIONS: PaymentJobWorkerOptions = {
   concurrency: 8,
-  pollIntervalMs: 5,
+  pollIntervalMs: 1_000,
   retryDelayMs: 5_000,
   reportError: (message) => console.error(`[payment-job-worker] ${message}`),
 };
