@@ -17,6 +17,7 @@ model User {
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   sessions     Session[]
   events       Event[]
+  tickets      Ticket[]
 
   @@map("users")
 }
@@ -47,24 +48,51 @@ model Event {
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   owner         User     @relation(fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_events_owner")
+  tickets       Ticket[]
 
   @@index([ownerId, startsAt, id], map: "ix_events_owner_starts_at")
   @@index([ownerId], map: "ix_events_owner_id")
   @@map("events")
 }
 
+model Ticket {
+  id            String    @id(map: "pk_tickets") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId       String    @map("event_id") @db.Uuid
+  participantId String?   @map("participant_id") @db.Uuid
+  channel       String    @db.VarChar(16)
+  buyerEmail    String?   @map("buyer_email") @db.VarChar(320)
+  priceCents    Int       @map("price_cents")
+  code          String    @unique(map: "uq_tickets_code") @db.VarChar(32)
+  status        String    @default("pending") @db.VarChar(16)
+  checkedIn     Boolean   @default(false) @map("checked_in")
+  checkedInAt   DateTime? @map("checked_in_at") @db.Timestamptz
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  event         Event     @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_tickets_event")
+  participant   User?     @relation(fields: [participantId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_tickets_participant")
+  paymentJobs   FoundationJob[]
+
+  @@index([eventId, status], map: "ix_tickets_event_status")
+  @@map("tickets")
+}
+
 model FoundationJob {
-  id          String    @id(map: "pk_foundation_jobs") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  kind        String    @db.VarChar(80)
-  payload     Json      @default("{}") @db.JsonB
-  status      String    @default("pending") @db.VarChar(20)
-  attempts    Int       @default(0)
-  availableAt DateTime  @default(now()) @map("available_at") @db.Timestamptz
-  lockedAt    DateTime? @map("locked_at") @db.Timestamptz
-  completedAt DateTime? @map("completed_at") @db.Timestamptz
-  lastError   String?   @map("last_error")
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  id                 String    @id(map: "pk_foundation_jobs") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind               String    @db.VarChar(80)
+  payload            Json      @default("{}") @db.JsonB
+  ticketId           String?   @map("ticket_id") @db.Uuid
+  status             String    @default("pending") @db.VarChar(20)
+  attempts           Int       @default(0)
+  availableAt        DateTime  @default(now()) @map("available_at") @db.Timestamptz
+  lockedAt           DateTime? @map("locked_at") @db.Timestamptz
+  leaseExpiresAt     DateTime? @map("lease_expires_at") @db.Timestamptz
+  gatewayCompletedAt DateTime? @map("gateway_completed_at") @db.Timestamptz
+  completedAt        DateTime? @map("completed_at") @db.Timestamptz
+  lastError          String?   @map("last_error")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  ticket             Ticket?   @relation(fields: [ticketId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_foundation_jobs_ticket")
 
   @@index([status, availableAt], map: "ix_jobs_claim")
+  @@index([kind, status, availableAt, createdAt], map: "ix_jobs_payment_claim")
   @@map("foundation_jobs")
 }
