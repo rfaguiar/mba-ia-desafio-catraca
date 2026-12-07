@@ -1,15 +1,29 @@
 import { describe, expect, test } from 'vitest';
+import type { UnitOfWork } from '../../domain/_shared/unit-of-work.js';
 import { InvalidCardError } from '../../domain/ticket/errors.js';
-import { TicketInMemoryRepository } from '../../../tests/_shared/ticket-repository.fake.js';
+import {
+  TicketInMemoryRepository,
+  TicketReservationInMemoryRepository,
+} from '../../../tests/_shared/ticket-repository.fake.js';
 import { ReserveTicketUseCase } from './reserve-ticket.usecase.js';
+
+const unitOfWork: UnitOfWork = {
+  run: async (work) => work(),
+};
 
 describe('ReserveTicketUseCase', () => {
   test('uses the same atomic boundary for web and partner purchases', async () => {
-    const repository = new TicketInMemoryRepository({
+    const tickets = new TicketInMemoryRepository();
+    const reservations = new TicketReservationInMemoryRepository({
+      eventId: '3f75f8d8-f3d4-4c6a-a7de-9e8a7a3f4cc1',
+      capacity: 2,
       priceCents: 10000,
-      clock: () => new Date('2026-12-07T15:00:00.000Z'),
     });
-    const useCase = new ReserveTicketUseCase(repository);
+    const useCase = new ReserveTicketUseCase(
+      tickets,
+      reservations,
+      unitOfWork,
+    );
 
     const web = await useCase.execute({
       channel: 'web',
@@ -24,19 +38,19 @@ describe('ReserveTicketUseCase', () => {
       cardNumber: '4000000000000002',
     });
 
-    expect(repository.reservedCommands).toEqual([
-      {
-        channel: 'web',
-        eventId: '3f75f8d8-f3d4-4c6a-a7de-9e8a7a3f4cc1',
-        actorId: '123e4567-e89b-42d3-a456-426614174000',
-        cardSuffix: '0001',
-      },
-      {
-        channel: 'partner',
-        eventId: '3f75f8d8-f3d4-4c6a-a7de-9e8a7a3f4cc1',
-        buyerEmail: 'buyer@example.com',
-        cardSuffix: '0002',
-      },
+    expect(tickets.savedTickets[0]).toMatchObject({
+      participantId: '123e4567-e89b-42d3-a456-426614174000',
+      buyerEmail: null,
+      channel: 'web',
+    });
+    expect(tickets.savedTickets[1]).toMatchObject({
+      participantId: null,
+      buyerEmail: 'buyer@example.com',
+      channel: 'partner',
+    });
+    expect(reservations.savedJobs.map((job) => job.cardSuffix)).toEqual([
+      '0001',
+      '0002',
     ]);
     expect(web).toMatchObject({ status: 'pending', checkedIn: false });
     expect(partner).toMatchObject({ status: 'pending', checkedIn: false });
@@ -45,11 +59,17 @@ describe('ReserveTicketUseCase', () => {
   });
 
   test('rejects an invalid card before calling the reservation boundary', async () => {
-    const repository = new TicketInMemoryRepository({
+    const tickets = new TicketInMemoryRepository();
+    const reservations = new TicketReservationInMemoryRepository({
+      eventId: '3f75f8d8-f3d4-4c6a-a7de-9e8a7a3f4cc1',
+      capacity: 1,
       priceCents: 10000,
-      clock: () => new Date('2026-12-07T15:00:00.000Z'),
     });
-    const useCase = new ReserveTicketUseCase(repository);
+    const useCase = new ReserveTicketUseCase(
+      tickets,
+      reservations,
+      unitOfWork,
+    );
 
     await expect(useCase.execute({
       channel: 'partner',
@@ -57,6 +77,7 @@ describe('ReserveTicketUseCase', () => {
       buyerEmail: 'buyer@example.com',
       cardNumber: '400000000000001',
     })).rejects.toBeInstanceOf(InvalidCardError);
-    expect(repository.reservedCommands).toHaveLength(0);
+    expect(tickets.savedTickets).toHaveLength(0);
+    expect(reservations.savedJobs).toHaveLength(0);
   });
 });

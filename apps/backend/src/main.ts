@@ -57,6 +57,7 @@ import { AuthorizeEventMutationUseCase } from './usecase/event/authorize-event-m
 import { EventPrismaRepository } from './infra/repository/event/event.prisma.repository.js';
 import { EventPrismaQueries } from './infra/queries/event/event.prisma-queries.js';
 import { TicketPrismaRepository } from './infra/repository/ticket/ticket.prisma.repository.js';
+import { TicketReservationPrismaRepository } from './infra/repository/ticket/ticket-reservation.prisma.repository.js';
 import { ReserveTicketUseCase } from './usecase/ticket/reserve-ticket.usecase.js';
 
 export type BootstrapDependencies = {
@@ -166,6 +167,8 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   const eventQueries = new EventPrismaQueries(prisma);
   const reserveTicket = new ReserveTicketUseCase(
     new TicketPrismaRepository(prisma),
+    new TicketReservationPrismaRepository(),
+    unitOfWork,
   );
   const registerParticipant = new RegisterParticipantUseCase(
     userRepository,

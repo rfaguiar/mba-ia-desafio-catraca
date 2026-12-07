@@ -6,7 +6,9 @@ import {
   ReservationConflictError,
   SoldOutError,
 } from '../../apps/backend/src/domain/ticket/errors.js';
+import { PrismaUnitOfWork } from '../../apps/backend/src/infra/persistence/prisma-unit-of-work.js';
 import { TicketPrismaRepository } from '../../apps/backend/src/infra/repository/ticket/ticket.prisma.repository.js';
+import { TicketReservationPrismaRepository } from '../../apps/backend/src/infra/repository/ticket/ticket-reservation.prisma.repository.js';
 import { ReserveTicketUseCase } from '../../apps/backend/src/usecase/ticket/reserve-ticket.usecase.js';
 
 const prisma = new PrismaClient({
@@ -53,9 +55,7 @@ test('commits ticket and payment job with reconciled occupied seats', async () =
       status: 'published',
     },
   });
-  const reserve = new ReserveTicketUseCase(
-    new TicketPrismaRepository(prisma),
-  );
+  const reserve = createReservationUseCase();
 
   const output = await reserve.execute({
     channel: 'web',
@@ -129,9 +129,7 @@ test('returns sold out without a partial ticket or payment job', async () => {
       status: 'published',
     },
   });
-  const reserve = new ReserveTicketUseCase(
-    new TicketPrismaRepository(prisma),
-  );
+  const reserve = createReservationUseCase();
   await reserve.execute({
     channel: 'partner',
     eventId: soldOutEventId,
@@ -175,7 +173,11 @@ test('preserves the historical price after the event price changes', async () =>
     },
   });
   const repository = new TicketPrismaRepository(prisma);
-  const reserve = new ReserveTicketUseCase(repository);
+  const reserve = new ReserveTicketUseCase(
+    repository,
+    new TicketReservationPrismaRepository(),
+    new PrismaUnitOfWork(prisma),
+  );
   const original = await reserve.execute({
     channel: 'partner',
     eventId: historicalEventId,
@@ -198,3 +200,11 @@ test('preserves the historical price after the event price changes', async () =>
   expect(current.priceCents).toBe(12000);
   expect(current.code).not.toBe(original.code);
 });
+
+function createReservationUseCase(): ReserveTicketUseCase {
+  return new ReserveTicketUseCase(
+    new TicketPrismaRepository(prisma),
+    new TicketReservationPrismaRepository(),
+    new PrismaUnitOfWork(prisma),
+  );
+}

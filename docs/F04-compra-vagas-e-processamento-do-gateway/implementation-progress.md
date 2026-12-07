@@ -88,6 +88,10 @@
   canônico (`findById`/`save`/`delete`) e ganhou contraparte in-memory
   substituível, sem importar infra diretamente no teste do use case. A revisão
   global posterior a `793d7ac` terminou com Standards 0 / Spec 0.
+- Re-revisão arquitetural final: disponibilidade, reconciliação,
+  sold-out e a sequência ticket/job passaram para o use case sob
+  `UnitOfWork`; adapters Prisma/in-memory expõem somente capacidades
+  transacionais estreitas.
 - Override aplicado: `final_step=10` encerra este PR após o step 10; o step 11
   de concorrência 5/25 permanece explicitamente fora do escopo desta entrega.
 - Após `793d7ac`, `npm run gates` foi repetido integralmente: Prisma,

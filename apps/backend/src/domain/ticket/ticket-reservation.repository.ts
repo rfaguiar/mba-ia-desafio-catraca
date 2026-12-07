@@ -1,6 +1,19 @@
-import type { Ticket } from './ticket.entity.js';
-import type { ReserveTicketCommand } from './ticket.repository.js';
+export type LockedPurchaseEvent = Readonly<{
+  eventId: string;
+  status: string;
+  capacity: number;
+  occupiedSeats: number;
+  priceCents: number;
+}>;
+
+export type PaymentJobReservation = Readonly<{
+  ticketId: string;
+  cardSuffix: string;
+}>;
 
 export interface TicketReservationRepository {
-  reserve(command: ReserveTicketCommand): Promise<Ticket>;
+  lockEvent(eventId: string): Promise<LockedPurchaseEvent | null>;
+  countOccupiedTickets(eventId: string): Promise<number>;
+  occupySeat(eventId: string, expectedOccupiedSeats: number): Promise<boolean>;
+  savePaymentJob(job: PaymentJobReservation): Promise<void>;
 }
