@@ -1,5 +1,4 @@
 import { EventId } from '../event/event-id.vo.js';
-import { EventPrice } from '../event/event-price.vo.js';
 import { UserId } from '../identity/user-id.vo.js';
 import { BuyerEmail } from './buyer-email.vo.js';
 import { InvalidTicketIdentityError } from './errors.js';
@@ -9,6 +8,7 @@ import {
 } from './sale-channel.vo.js';
 import { TicketCode } from './ticket-code.vo.js';
 import { TicketId } from './ticket-id.vo.js';
+import { TicketPrice } from './ticket-price.vo.js';
 import {
   TicketStatus,
   type TicketStatusValue,
@@ -49,7 +49,7 @@ export class Ticket {
     private readonly _status: TicketStatus,
     private readonly _checkedIn: boolean,
     private readonly _checkedInAt: Date | null,
-    private readonly _price: EventPrice,
+    private readonly _price: TicketPrice,
     private readonly _createdAt: Date,
     private readonly _updatedAt: Date,
   ) {}
@@ -68,7 +68,7 @@ export class Ticket {
       TicketStatus.pending(),
       false,
       null,
-      EventPrice.create(input.priceCents),
+      TicketPrice.create(input.priceCents),
       new Date(input.now),
       new Date(input.now),
     );
@@ -87,7 +87,7 @@ export class Ticket {
       TicketStatus.create(input.status),
       input.checkedIn,
       input.checkedInAt === null ? null : new Date(input.checkedInAt),
-      EventPrice.fromTrusted(input.priceCents),
+      TicketPrice.fromTrusted(input.priceCents),
       new Date(input.createdAt),
       new Date(input.updatedAt),
     );

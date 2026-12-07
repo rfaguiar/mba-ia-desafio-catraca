@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { InvalidTicketIdentityError } from './errors.js';
+import {
+  InvalidSaleChannelError,
+  InvalidTicketIdentityError,
+} from './errors.js';
 import { Ticket } from './ticket.entity.js';
 
 const eventId = '3f75f8d8-f3d4-4c6a-a7de-9e8a7a3f4cc1';
@@ -69,6 +72,17 @@ describe('Ticket', () => {
         now,
       }),
     ).toThrow(InvalidTicketIdentityError);
+  });
+
+  test('rejects an invalid sale channel', () => {
+    expect(() =>
+      Ticket.create({
+        channel: 'retail',
+        eventId,
+        priceCents: 10000,
+        now,
+      }),
+    ).toThrow(InvalidSaleChannelError);
   });
 
   test('restores trusted persisted state without rerunning creation rules', () => {
