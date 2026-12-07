@@ -9,6 +9,7 @@ import type {
   ReserveTicketCommand,
   TicketRepository,
 } from '../../../domain/ticket/ticket.repository.js';
+import type { TicketReservationRepository } from '../../../domain/ticket/ticket-reservation.repository.js';
 import { activePrismaClient } from '../../persistence/prisma-transaction-context.js';
 import { TicketMapper } from './ticket.mapper.js';
 
@@ -24,7 +25,8 @@ type OccupiedCountRow = {
   occupied: number;
 };
 
-export class TicketPrismaRepository implements TicketRepository {
+export class TicketPrismaRepository
+implements TicketRepository, TicketReservationRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   async findById(id: string): Promise<Ticket | null> {
@@ -32,6 +34,19 @@ export class TicketPrismaRepository implements TicketRepository {
       where: { id },
     });
     return row ? TicketMapper.toDomain(row) : null;
+  }
+
+  async save(ticket: Ticket): Promise<void> {
+    const data = TicketMapper.toPersistence(ticket);
+    await activePrismaClient(this.prisma).ticket.upsert({
+      where: { id: ticket.id },
+      create: data,
+      update: data,
+    });
+  }
+
+  async delete(id: string): Promise<void> {
+    await activePrismaClient(this.prisma).ticket.deleteMany({ where: { id } });
   }
 
   async reserve(command: ReserveTicketCommand): Promise<Ticket> {

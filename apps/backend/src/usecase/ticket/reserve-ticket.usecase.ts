@@ -2,8 +2,8 @@ import { BuyerEmail } from '../../domain/ticket/buyer-email.vo.js';
 import { CardNumber } from '../../domain/ticket/card-number.vo.js';
 import type {
   ReserveTicketCommand,
-  TicketRepository,
 } from '../../domain/ticket/ticket.repository.js';
+import type { TicketReservationRepository } from '../../domain/ticket/ticket-reservation.repository.js';
 import {
   type ReserveTicketInput,
   type ReserveTicketOutput,
@@ -11,7 +11,7 @@ import {
 } from './reserve-ticket.dto.js';
 
 export class ReserveTicketUseCase {
-  constructor(private readonly tickets: TicketRepository) {}
+  constructor(private readonly tickets: TicketReservationRepository) {}
 
   async execute(input: ReserveTicketInput): Promise<ReserveTicketOutput> {
     const cardNumber = CardNumber.create(input.cardNumber);

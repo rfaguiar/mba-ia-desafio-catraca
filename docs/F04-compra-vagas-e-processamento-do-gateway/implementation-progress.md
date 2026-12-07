@@ -71,10 +71,10 @@
   confundidas com os steps 2–5 concluídos nesta fase 1.
 - A fase 2 foi iniciada após o merge do PR #16, começando pelo step 6.
 
-## Verificação da fase 2
+## Verificação do recorte da fase 2 (steps 6–10)
 
-- Status: fase concluída preliminarmente e pronta para PR; a feature F04
-  permanece `implementing` porque as fases 3–5 ainda não foram executadas.
+- Status: recorte concluído preliminarmente e pronto para PR por override
+  explícito `final_step=10`; o step 11 e as fases 3–5 permanecem pendentes.
 - `npm run gates` verde após o step 10: Prisma, lint, typecheck backend/web,
   dependências/estrutura/ciclos/exports, build, audit, secret scan,
   preparation/delivery/artifacts, smoke/runtime, 19/19 integrações e 22/22 E2E.
@@ -84,7 +84,13 @@
 - Revisões: todos os commits funcionais dos steps 6–10 terminaram com
   Standards 0 / Spec 0 após as correções registradas; o diário contém hashes,
   gates, itens, correções e desvios.
-- Prontidão: SVC-RESERVE-01/02/04, SVC-VALIDATION-01, SVC-PRIVACY-01 e
+- Revisão global: o boundary de reserva foi separado do `TicketRepository`
+  canônico (`findById`/`save`/`delete`) e ganhou contraparte in-memory
+  substituível, sem importar infra diretamente no teste do use case.
+- Override aplicado: `final_step=10` encerra este PR após o step 10; o step 11
+  de concorrência 5/25 permanece explicitamente fora do escopo desta entrega.
+- Prontidão: SVC-RESERVE-01, parte base de SVC-RESERVE-02 e SVC-RESERVE-04,
+  SVC-VALIDATION-01, SVC-PRIVACY-01 e
   SVC-HISTORY-01 estão preparados no boundary persistido. A verificação
-  canônica HTTP/worker/UI e da feature completa pertence às fases seguintes e
-  ao evaluator final.
+  concorrente 5/25, HTTP, worker/UI e da feature completa pertence ao step 11,
+  às fases seguintes e ao evaluator final.

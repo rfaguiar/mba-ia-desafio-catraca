@@ -1,31 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import type {
-  ReserveTicketCommand,
-  TicketRepository,
-} from '../../domain/ticket/ticket.repository.js';
-import { Ticket } from '../../domain/ticket/ticket.entity.js';
 import { InvalidCardError } from '../../domain/ticket/errors.js';
+import { TicketInMemoryRepository } from '../../../tests/_shared/ticket-repository.fake.js';
 import { ReserveTicketUseCase } from './reserve-ticket.usecase.js';
 
 describe('ReserveTicketUseCase', () => {
   test('uses the same atomic boundary for web and partner purchases', async () => {
-    const commands: ReserveTicketCommand[] = [];
-    const repository: TicketRepository = {
-      findById: async () => null,
-      reserve: async (command) => {
-        commands.push(command);
-        return Ticket.create({
-          eventId: command.eventId,
-          channel: command.channel,
-          participantId:
-            command.channel === 'web' ? command.actorId : undefined,
-          buyerEmail:
-            command.channel === 'partner' ? command.buyerEmail : undefined,
-          priceCents: 10000,
-          now: new Date('2026-12-07T15:00:00.000Z'),
-        });
-      },
-    };
+    const repository = new TicketInMemoryRepository({
+      priceCents: 10000,
+      clock: () => new Date('2026-12-07T15:00:00.000Z'),
+    });
     const useCase = new ReserveTicketUseCase(repository);
 
     const web = await useCase.execute({
@@ -41,7 +24,7 @@ describe('ReserveTicketUseCase', () => {
       cardNumber: '4000000000000002',
     });
 
-    expect(commands).toEqual([
+    expect(repository.reservedCommands).toEqual([
       {
         channel: 'web',
         eventId: '3f75f8d8-f3d4-4c6a-a7de-9e8a7a3f4cc1',
@@ -62,14 +45,10 @@ describe('ReserveTicketUseCase', () => {
   });
 
   test('rejects an invalid card before calling the reservation boundary', async () => {
-    let called = false;
-    const repository: TicketRepository = {
-      findById: async () => null,
-      reserve: async () => {
-        called = true;
-        throw new Error('unreachable');
-      },
-    };
+    const repository = new TicketInMemoryRepository({
+      priceCents: 10000,
+      clock: () => new Date('2026-12-07T15:00:00.000Z'),
+    });
     const useCase = new ReserveTicketUseCase(repository);
 
     await expect(useCase.execute({
@@ -78,6 +57,6 @@ describe('ReserveTicketUseCase', () => {
       buyerEmail: 'buyer@example.com',
       cardNumber: '400000000000001',
     })).rejects.toBeInstanceOf(InvalidCardError);
-    expect(called).toBe(false);
+    expect(repository.reservedCommands).toHaveLength(0);
   });
 });
