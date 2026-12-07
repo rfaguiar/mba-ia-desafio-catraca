@@ -114,6 +114,10 @@
 - Thread `r4829164000`: fixtures de recuperação usam jobs `process_payment`,
   selecionados apenas pelo consumidor de teste; o worker legado não disputa
   essas linhas, e o cenário passou 3/3 execuções consecutivas com o stack ativo.
+- A sugestão de selecionar `process_payment` no worker já composto em
+  `main.ts` foi recusada como correção desta revisão: isso restauraria o
+  consumo precoce descrito em `r4829163790`. O consumidor real de pagamentos
+  será composto na fase 3; até lá os jobs permanecem pendentes e recuperáveis.
 - Prontidão: SVC-RESERVE-01, parte base de SVC-RESERVE-02 e SVC-RESERVE-04,
   SVC-VALIDATION-01, SVC-PRIVACY-01 e
   SVC-HISTORY-01 estão preparados no boundary persistido. A verificação
