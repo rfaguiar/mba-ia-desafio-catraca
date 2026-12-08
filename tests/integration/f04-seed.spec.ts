@@ -2,7 +2,6 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, expect, test } from 'vitest';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 import { config } from '../../apps/backend/src/config/env.js';
-import { runSeed } from './helpers/run-seed.js';
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: config.databaseUrl }),
@@ -118,51 +117,4 @@ test('materializes every F04 persistent-state prerequisite', async () => {
     ),
   ).toBe(true);
   expect(tickets[7]).toMatchObject({ priceCents: 10000, status: 'confirmed' });
-});
-
-test('reconciles F04 fixtures when the seed runs again', async () => {
-  const eventId = '00000000-0000-4000-8000-000000000201';
-  const ticketId = '00000000-0000-4000-8000-000000000299';
-  const jobId = '00000000-0000-4000-8000-000000001299';
-
-  try {
-    await prisma.ticket.create({
-      data: {
-        id: ticketId,
-        eventId,
-        channel: 'partner',
-        buyerEmail: 'seed-reconciliation@example.com',
-        priceCents: 10000,
-        code: 'F04-SEED-RECONCILIATION',
-        status: 'pending',
-      },
-    });
-    await prisma.foundationJob.create({
-      data: {
-        id: jobId,
-        kind: 'process_payment',
-        ticketId,
-        payload: { cardSuffix: '0001' },
-      },
-    });
-    await prisma.event.update({
-      where: { id: eventId },
-      data: { occupiedSeats: 1 },
-    });
-
-    await runSeed();
-
-    await expect(
-      prisma.foundationJob.findUnique({ where: { id: jobId } }),
-    ).resolves.toBeNull();
-    await expect(
-      prisma.ticket.findUnique({ where: { id: ticketId } }),
-    ).resolves.toBeNull();
-    await expect(
-      prisma.event.findUniqueOrThrow({ where: { id: eventId } }),
-    ).resolves.toMatchObject({ occupiedSeats: 0 });
-  } finally {
-    await prisma.foundationJob.deleteMany({ where: { id: jobId } });
-    await prisma.ticket.deleteMany({ where: { id: ticketId } });
-  }
 });

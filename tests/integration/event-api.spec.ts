@@ -137,6 +137,12 @@ describe('event creation and owner list API', () => {
     const expiredId = fixtureIds[0]!;
     const futureId = fixtureIds[1]!;
     const customFuture = new Date(Date.now() + 20 * 86_400_000);
+    const reconciliationEventId =
+      '00000000-0000-4000-8000-000000000201';
+    const reconciliationTicketId =
+      '00000000-0000-4000-8000-000000000299';
+    const reconciliationJobId =
+      '00000000-0000-4000-8000-000000001299';
     let runFailed = false;
     let runError: unknown;
     try {
@@ -158,6 +164,30 @@ describe('event creation and owner list API', () => {
           startsAt: customFuture,
         },
       });
+      await prisma.ticket.create({
+        data: {
+          id: reconciliationTicketId,
+          eventId: reconciliationEventId,
+          channel: 'partner',
+          buyerEmail: 'seed-reconciliation@example.com',
+          priceCents: 10000,
+          code: 'F04-SEED-RECONCILIATION',
+          status: 'pending',
+        },
+      });
+      await prisma.foundationJob.create({
+        data: {
+          id: reconciliationJobId,
+          kind: 'process_payment',
+          ticketId: reconciliationTicketId,
+          payload: { cardSuffix: '0001' },
+          availableAt: new Date(Date.now() + 86_400_000),
+        },
+      });
+      await prisma.event.update({
+        where: { id: reconciliationEventId },
+        data: { occupiedSeats: 1 },
+      });
       await runSeed();
       const refreshed = await prisma.event.findUniqueOrThrow({
         where: { id: expiredId },
@@ -176,12 +206,33 @@ describe('event creation and owner list API', () => {
         status: 'draft',
         startsAt: customFuture,
       });
+      await expect(
+        prisma.foundationJob.findUnique({
+          where: { id: reconciliationJobId },
+        }),
+      ).resolves.toBeNull();
+      await expect(
+        prisma.ticket.findUnique({
+          where: { id: reconciliationTicketId },
+        }),
+      ).resolves.toBeNull();
+      await expect(
+        prisma.event.findUniqueOrThrow({
+          where: { id: reconciliationEventId },
+        }),
+      ).resolves.toMatchObject({ occupiedSeats: 0 });
     } catch (error) {
       runFailed = true;
       runError = error;
     }
 
     const cleanupErrors: unknown[] = [];
+    await prisma.foundationJob.deleteMany({
+      where: { id: reconciliationJobId },
+    });
+    await prisma.ticket.deleteMany({
+      where: { id: reconciliationTicketId },
+    });
     for (const original of originals) {
       try {
         await prisma.event.update({
@@ -211,7 +262,7 @@ describe('event creation and owner list API', () => {
       );
     }
     if (runFailed) throw runError;
-  });
+  }, 15_000);
 
   test('rejects every invalid creation invariant without persistence', async () => {
     const organizer = await login('organizer-a@catraca.local');
