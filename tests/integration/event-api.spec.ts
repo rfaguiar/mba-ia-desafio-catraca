@@ -683,6 +683,16 @@ async function assertF04SeedPrerequisites(): Promise<void> {
     orderBy: { id: 'asc' },
   });
   expect(tickets).toHaveLength(8);
+  expect(tickets.map(({ eventId }) => eventId)).toEqual([
+    '00000000-0000-4000-8000-000000000204',
+    '00000000-0000-4000-8000-000000000204',
+    '00000000-0000-4000-8000-000000000206',
+    '00000000-0000-4000-8000-000000000207',
+    '00000000-0000-4000-8000-000000000208',
+    '00000000-0000-4000-8000-000000000209',
+    '00000000-0000-4000-8000-000000000210',
+    '00000000-0000-4000-8000-000000000205',
+  ]);
   expect(tickets.map(({ status }) => status)).toEqual([
     'cancelled',
     'refunded',
