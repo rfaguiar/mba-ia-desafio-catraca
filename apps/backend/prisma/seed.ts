@@ -52,7 +52,10 @@ if (!databaseUrl) {
   throw new Error('DATABASE_URL is required to seed the foundation');
 }
 
-const adapter = new PrismaPg({ connectionString: databaseUrl });
+const adapter = new PrismaPg(
+  databaseUrl,
+  { schema: databaseSchema(databaseUrl) },
+);
 const prisma = new PrismaClient({ adapter });
 
 async function seed(): Promise<void> {
@@ -271,6 +274,10 @@ function f04PaymentAvailableAt(
 
 function futureStart(days: number, from: Date): Date {
   return new Date(from.getTime() + days * 86_400_000);
+}
+
+function databaseSchema(url: string): string | undefined {
+  return new URL(url).searchParams.get('schema') ?? undefined;
 }
 
 try {

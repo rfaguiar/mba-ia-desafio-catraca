@@ -657,8 +657,9 @@ async function assertF04Activation(): Promise<void> {
   const databaseUrl = configDatabaseUrl(schema);
   await prisma.$executeRawUnsafe(`CREATE SCHEMA "${schema}"`);
   const activationPrisma = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: databaseUrl }),
+    adapter: new PrismaPg(databaseUrl, { schema }),
   });
+  let operationError: unknown;
   try {
     await runMigrations(databaseUrl);
     await runSeed({ databaseUrl });
@@ -693,10 +694,32 @@ async function assertF04Activation(): Promise<void> {
           job.ticket.createdAt.getTime() === job.createdAt.getTime(),
       ),
     ).toBe(true);
+  } catch (error) {
+    operationError = error;
   } finally {
-    await activationPrisma.$disconnect();
-    await prisma.$executeRawUnsafe(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+    const cleanupErrors: unknown[] = [];
+    try {
+      await activationPrisma.$disconnect();
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+    try {
+      await prisma.$executeRawUnsafe(
+        `DROP SCHEMA IF EXISTS "${schema}" CASCADE`,
+      );
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+    if (cleanupErrors.length > 0) {
+      operationError = operationError
+        ? new AggregateError(
+            [operationError, ...cleanupErrors],
+            'F04 activation and cleanup failed',
+          )
+        : new AggregateError(cleanupErrors, 'F04 activation cleanup failed');
+    }
   }
+  if (operationError) throw operationError;
 }
 
 function configDatabaseUrl(schema: string): string {

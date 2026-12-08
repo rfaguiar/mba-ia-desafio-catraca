@@ -125,7 +125,8 @@
   `availableAt=9999-12-31`, inclusive ao reaplicar a seed sobre volume existente;
   somente o comando explícito de ativação os traz para `now()`, sem vencimento
   automático em 24 horas. A ativação é provada em schema PostgreSQL efêmero,
-  para os cinco jobs, com timestamps iguais entre ticket, job e `availableAt`.
+  para os cinco jobs, com `PrismaPg({ schema })`, cleanup independente e
+  timestamps iguais entre ticket, job e `availableAt`.
 - A avaliação canônica final `eval-report-2026-12-08T15-21-13Z.md` terminou
   `clean`, com 40/40 itens PASS, 13/13 critérios verificados e teardown limpo.
   `prd_progress.json` foi movido para `done` somente por esse contexto
