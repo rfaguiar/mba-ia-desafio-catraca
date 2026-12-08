@@ -218,6 +218,13 @@ const stepScopes = new Map([
       /^apps\/backend\/src\/main\.ts$/u,
     ],
   ],
+  [
+    6,
+    [
+      /^tests\/integration\/participant-tickets-api\.spec\.ts$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+    ],
+  ],
 ]);
 for (const line of diary.split(/\r?\n/u)) {
   const stepMatch = line.match(/^\|\s*(\d+)\s*\|/u);
