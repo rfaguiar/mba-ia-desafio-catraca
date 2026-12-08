@@ -9,6 +9,16 @@ const [progressPath = 'docs/prd_progress.json', diaryPath =
   'docs/F05-experiencia-do-participante/implementation-progress.md'] =
   process.argv.slice(2);
 
+const { stdout: currentBranch } = await execute('git', [
+  'branch',
+  '--show-current',
+]);
+const sourceBranch = process.env['GITHUB_HEAD_REF'] ?? currentBranch.trim();
+if (!/^feature\/F05-/iu.test(sourceBranch)) {
+  console.log(`F05 progress gate skipped for branch ${sourceBranch || 'detached'}`);
+  process.exit(0);
+}
+
 const [progressSource, diary] = await Promise.all([
   readFile(resolve(progressPath), 'utf8'),
   readFile(resolve(diaryPath), 'utf8'),

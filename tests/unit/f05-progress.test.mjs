@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +12,10 @@ const root = new URL('../../', import.meta.url);
 const validator = fileURLToPath(
   new URL('scripts/validate-f05-progress.mjs', root),
 );
+
+async function git(cwd, args) {
+  return execute('git', args, { cwd });
+}
 
 test('F05 phase 1 starts with auditable implementation tracking', async () => {
   await execute(process.execPath, [validator], { cwd: root });
@@ -92,6 +96,89 @@ test('F05 tracking validator rejects unresolved audit placeholders', async () =>
         diaryPath,
       ]),
       /unresolved commit/u,
+    );
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+});
+
+test('F05 validator resolves the pull request head of a synthetic merge', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'f05-merge-'));
+
+  try {
+    await git(directory, ['init', '-b', 'master']);
+    await git(directory, ['config', 'user.email', 'f05@example.com']);
+    await git(directory, ['config', 'user.name', 'F05 Validator']);
+    await writeFile(join(directory, 'baseline.txt'), 'baseline\n');
+    await git(directory, ['add', 'baseline.txt']);
+    await git(directory, ['commit', '-m', 'baseline']);
+    const { stdout: base } = await git(directory, ['rev-parse', 'HEAD']);
+    await git(directory, [
+      'update-ref',
+      'refs/remotes/origin/master',
+      base.trim(),
+    ]);
+    await git(directory, ['checkout', '-b', 'feature/F05-merge-fixture']);
+    await writeFile(join(directory, 'feature.txt'), 'feature\n');
+    await git(directory, ['add', 'feature.txt']);
+    await git(directory, ['commit', '-m', 'feature work']);
+    const { stdout: featureCommit } = await git(directory, [
+      'rev-parse',
+      '--short=7',
+      'HEAD',
+    ]);
+    await mkdir(join(directory, 'docs', 'F05-feature'), { recursive: true });
+    await writeFile(
+      join(directory, 'docs', 'progress.json'),
+      JSON.stringify({
+        features: {
+          F05: {
+            status: 'implementing',
+            started_at: '2026-12-08T17:00:00.000Z',
+            updated_at: '2026-12-08T17:01:00.000Z',
+          },
+        },
+      }),
+    );
+    const commit = featureCommit.trim();
+    await writeFile(
+      join(directory, 'docs', 'F05-feature', 'implementation-progress.md'),
+      [1, 2, 3, 4]
+        .map(
+          (step) =>
+            `| ${step} | Boundary | concluído | \`${commit}\` |`,
+        )
+        .join('\n'),
+    );
+    await git(directory, ['add', 'docs']);
+    await git(directory, ['commit', '-m', 'audit feature']);
+    await git(directory, ['checkout', 'master']);
+    await git(directory, [
+      'merge',
+      '--no-ff',
+      '--no-edit',
+      'feature/F05-merge-fixture',
+    ]);
+
+    await execute(
+      process.execPath,
+      [
+        validator,
+        join(directory, 'docs', 'progress.json'),
+        join(
+          directory,
+          'docs',
+          'F05-feature',
+          'implementation-progress.md',
+        ),
+      ],
+      {
+        cwd: directory,
+        env: {
+          ...process.env,
+          GITHUB_HEAD_REF: 'feature/F05-merge-fixture',
+        },
+      },
     );
   } finally {
     await rm(directory, { recursive: true });
