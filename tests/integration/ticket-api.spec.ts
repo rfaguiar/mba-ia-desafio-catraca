@@ -11,8 +11,8 @@ if (!databaseUrl) throw new Error('DATABASE_URL is required for ticket API');
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
-const publishedEventId = '00000000-0000-4000-8000-000000001101';
-const draftEventId = '00000000-0000-4000-8000-000000001102';
+const publishedEventId = '00000000-0000-4000-8000-000000001401';
+const draftEventId = '00000000-0000-4000-8000-000000001402';
 const createdTicketIds = new Set<string>();
 const issuedCookies = new Set<string>();
 
