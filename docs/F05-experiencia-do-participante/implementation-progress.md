@@ -48,5 +48,5 @@
 - Implementação funcional concluída preliminarmente após os steps 1–4.
 - A query, o DTO, o caso de uso e a integração PostgreSQL foram exercitados;
   o endpoint HTTP, BFF e UI pertencem às fases seguintes.
-- Pendente somente a revisão final do step 4, os gates oficiais integrais e o PR
-  desta fase.
+- O step 4 está revisado sem achado funcional pendente; restam os gates
+  oficiais integrais e o PR desta fase.
