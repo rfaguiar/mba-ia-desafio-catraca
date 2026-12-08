@@ -3,6 +3,11 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { hash } from 'argon2';
 import { PrismaClient } from '../generated/client/client.js';
 import { eventFixtures } from './event-fixtures.js';
+import {
+  f04EventFixtures,
+  f04TicketFixtures,
+  paymentJobIdFor,
+} from './f04-fixtures.js';
 
 const DEFAULT_SEED_PASSWORD = 'Catraca123!';
 
@@ -109,6 +114,101 @@ async function seed(): Promise<void> {
           status: fixture.status,
         },
         update,
+      });
+    }
+
+    for (const fixture of f04EventFixtures) {
+      const owner = await transaction.user.findUniqueOrThrow({
+        where: { email: fixture.ownerEmail },
+      });
+      await transaction.event.upsert({
+        where: { id: fixture.id },
+        create: {
+          id: fixture.id,
+          ownerId: owner.id,
+          name: fixture.handle,
+          startsAt: futureStart(fixture.startsInDays, seedStartedAt),
+          location: fixture.location,
+          capacity: fixture.capacity,
+          occupiedSeats: fixture.occupiedSeats,
+          priceCents: fixture.priceCents,
+          status: fixture.status,
+        },
+        update: {
+          ownerId: owner.id,
+          name: fixture.handle,
+          startsAt: futureStart(fixture.startsInDays, seedStartedAt),
+          location: fixture.location,
+          capacity: fixture.capacity,
+          occupiedSeats: fixture.occupiedSeats,
+          priceCents: fixture.priceCents,
+          status: fixture.status,
+        },
+      });
+    }
+
+    for (const fixture of f04TicketFixtures) {
+      const isPending = fixture.status === 'pending';
+      const completedAt = isPending ? null : seedStartedAt;
+      await transaction.ticket.upsert({
+        where: { id: fixture.id },
+        create: {
+          id: fixture.id,
+          eventId: fixture.eventId,
+          channel: 'partner',
+          buyerEmail: `${fixture.handle}@example.com`,
+          priceCents: fixture.priceCents,
+          code: fixture.code,
+          status: fixture.status,
+          checkedIn: false,
+          checkedInAt: null,
+          createdAt: seedStartedAt,
+        },
+        update: {
+          eventId: fixture.eventId,
+          participantId: null,
+          channel: 'partner',
+          buyerEmail: `${fixture.handle}@example.com`,
+          priceCents: fixture.priceCents,
+          code: fixture.code,
+          status: fixture.status,
+          checkedIn: false,
+          checkedInAt: null,
+          createdAt: seedStartedAt,
+        },
+      });
+      await transaction.foundationJob.upsert({
+        where: { id: paymentJobIdFor(fixture.id) },
+        create: {
+          id: paymentJobIdFor(fixture.id),
+          kind: 'process_payment',
+          payload: { cardSuffix: fixture.cardSuffix },
+          ticketId: fixture.id,
+          status: isPending ? 'pending' : 'completed',
+          attempts: 0,
+          availableAt: isPending
+            ? new Date(seedStartedAt.getTime() + 86_400_000)
+            : seedStartedAt,
+          gatewayCompletedAt: completedAt,
+          completedAt,
+          createdAt: seedStartedAt,
+        },
+        update: {
+          kind: 'process_payment',
+          payload: { cardSuffix: fixture.cardSuffix },
+          ticketId: fixture.id,
+          status: isPending ? 'pending' : 'completed',
+          attempts: 0,
+          availableAt: isPending
+            ? new Date(seedStartedAt.getTime() + 86_400_000)
+            : seedStartedAt,
+          lockedAt: null,
+          leaseExpiresAt: null,
+          gatewayCompletedAt: completedAt,
+          completedAt,
+          lastError: null,
+          createdAt: seedStartedAt,
+        },
       });
     }
   });
