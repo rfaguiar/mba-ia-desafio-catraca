@@ -125,6 +125,7 @@ describe('event creation and owner list API', () => {
   });
 
   test('preserves fixture mutations across seed reruns', async () => {
+    await runSeed({ resetF04Fixtures: true });
     await assertF04SeedPrerequisites();
     const fixtureIds = [
       '00000000-0000-4000-8000-000000000101',
@@ -189,6 +190,12 @@ describe('event creation and owner list API', () => {
         where: { id: reconciliationEventId },
         data: { occupiedSeats: 1 },
       });
+      await prisma.foundationJob.update({
+        where: {
+          id: '00000000-0000-4000-8000-000000001213',
+        },
+        data: { availableAt: new Date(Date.now() + 86_400_000) },
+      });
       await runSeed();
       await expect(
         prisma.foundationJob.findUnique({
@@ -211,6 +218,15 @@ describe('event creation and owner list API', () => {
           where: { id: reconciliationEventId },
         }),
       ).resolves.toMatchObject({ occupiedSeats: 1 });
+      await expect(
+        prisma.foundationJob.findUniqueOrThrow({
+          where: {
+            id: '00000000-0000-4000-8000-000000001213',
+          },
+        }),
+      ).resolves.toMatchObject({
+        availableAt: new Date('9999-12-31T00:00:00.000Z'),
+      });
       await runSeed({ resetF04Fixtures: true });
       const refreshed = await prisma.event.findUniqueOrThrow({
         where: { id: expiredId },

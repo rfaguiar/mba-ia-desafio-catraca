@@ -121,6 +121,10 @@
   aos comandos opt-in `prisma:reset:f04-fixtures` e
   `prisma:seed:f04-payment-jobs`; a integração prova preservação no startup e
   reconciliação somente no reset explícito.
+- Correção do PR #21 `discussion_r4843873422`: jobs dormentes usam
+  `availableAt=9999-12-31`, inclusive ao reaplicar a seed sobre volume existente;
+  somente o comando explícito de ativação os traz para `now()`, sem vencimento
+  automático em 24 horas.
 - A avaliação canônica final `eval-report-2026-12-08T15-21-13Z.md` terminou
   `clean`, com 40/40 itens PASS, 13/13 critérios verificados e teardown limpo.
   `prd_progress.json` foi movido para `done` somente por esse contexto

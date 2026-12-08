@@ -208,7 +208,14 @@ async function seed(): Promise<void> {
                 lastError: null,
                 createdAt: seedStartedAt,
               }
-            : {}),
+            : isPending
+              ? {
+                  availableAt: f04PaymentAvailableAt(
+                    seedStartedAt,
+                    activateF04PaymentJobs,
+                  ),
+                }
+              : {}),
         },
       });
     }
@@ -259,9 +266,7 @@ function f04PaymentAvailableAt(
   seedStartedAt: Date,
   activate: boolean,
 ): Date {
-  return activate
-    ? seedStartedAt
-    : new Date(seedStartedAt.getTime() + 86_400_000);
+  return activate ? seedStartedAt : new Date('9999-12-31T00:00:00.000Z');
 }
 
 function futureStart(days: number, from: Date): Date {
