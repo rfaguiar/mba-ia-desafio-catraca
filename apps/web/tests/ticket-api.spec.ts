@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   getTicketPurchase,
+  listParticipantTickets,
   purchaseTicket,
   TicketApiError,
 } from '../lib/ticket-api.js';
@@ -88,6 +89,69 @@ describe('ticket API browser client', () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('/api/tickets/ticket%2F1');
     expect(init.credentials).toBe('same-origin');
+  });
+
+  test('lists owned tickets through the same-origin BFF with an approved shape', async () => {
+    const responseBody = {
+      tickets: [
+        {
+          ticketId: 'ticket-1',
+          code: 'K8P4N2Q7RT',
+          status: 'confirmed',
+          priceCents: 10_000,
+          createdAt: '2027-01-10T18:00:00.000Z',
+          event: {
+            id: 'event-1',
+            name: 'Jazz no Porão',
+            startsAt: '2027-01-20T21:00:00.000Z',
+            location: 'Rua das Artes, 100',
+            ownerEmail: 'private@example.com',
+          },
+          participantId: 'participant-private',
+          buyerEmail: 'buyer-private@example.com',
+          jobId: 'job-private',
+        },
+      ],
+    };
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json(responseBody),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(listParticipantTickets()).resolves.toEqual({
+      tickets: [
+        {
+          ticketId: 'ticket-1',
+          code: 'K8P4N2Q7RT',
+          status: 'confirmed',
+          priceCents: 10_000,
+          createdAt: '2027-01-10T18:00:00.000Z',
+          event: {
+            id: 'event-1',
+            name: 'Jazz no Porão',
+            startsAt: '2027-01-20T21:00:00.000Z',
+            location: 'Rua das Artes, 100',
+          },
+        },
+      ],
+    });
+    const [url, init] = fetchMock.mock.calls[0] as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe('/api/me/tickets');
+    expect(init.method).toBe('GET');
+    expect(init.credentials).toBe('same-origin');
+    expect(init.cache).toBe('no-store');
+  });
+
+  test('preserves an empty owned ticket collection', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ tickets: [] })),
+    );
+
+    await expect(listParticipantTickets()).resolves.toEqual({ tickets: [] });
   });
 
   test.each([

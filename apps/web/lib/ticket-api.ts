@@ -15,6 +15,24 @@ export type TicketPurchase = {
   createdAt: string;
 };
 
+export type ParticipantTicket = {
+  ticketId: string;
+  code: string;
+  status: TicketStatus;
+  priceCents: number;
+  createdAt: string;
+  event: {
+    id: string;
+    name: string;
+    startsAt: string;
+    location: string;
+  };
+};
+
+export type ParticipantTicketList = {
+  tickets: ParticipantTicket[];
+};
+
 export class TicketApiError extends Error {
   constructor(
     public readonly status: number,
@@ -63,6 +81,19 @@ export async function getTicketPurchase(
   return readTicketPurchase(body);
 }
 
+export async function listParticipantTickets(): Promise<ParticipantTicketList> {
+  const response = await fetch('/api/me/tickets', {
+    method: 'GET',
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+  const body = await readJson(response);
+  if (!response.ok) {
+    throw readApiError(response.status, body);
+  }
+  return readParticipantTicketList(body);
+}
+
 async function readJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
@@ -106,6 +137,70 @@ function readTicketPurchase(body: unknown): TicketPurchase {
     checkedIn,
     priceCents,
     createdAt,
+  };
+}
+
+function readParticipantTicketList(body: unknown): ParticipantTicketList {
+  if (!body || typeof body !== 'object') {
+    throw new TicketApiError(502, 'invalid_backend_response');
+  }
+  const tickets = Reflect.get(body, 'tickets');
+  if (!Array.isArray(tickets)) {
+    throw new TicketApiError(502, 'invalid_backend_response');
+  }
+  return {
+    tickets: tickets.map(readParticipantTicket),
+  };
+}
+
+function readParticipantTicket(body: unknown): ParticipantTicket {
+  if (!body || typeof body !== 'object') {
+    throw new TicketApiError(502, 'invalid_backend_response');
+  }
+
+  const ticketId = Reflect.get(body, 'ticketId');
+  const code = Reflect.get(body, 'code');
+  const status = Reflect.get(body, 'status');
+  const priceCents = Reflect.get(body, 'priceCents');
+  const createdAt = Reflect.get(body, 'createdAt');
+  const event = Reflect.get(body, 'event');
+  if (
+    typeof ticketId !== 'string' ||
+    typeof code !== 'string' ||
+    !isTicketStatus(status) ||
+    typeof priceCents !== 'number' ||
+    typeof createdAt !== 'string' ||
+    !event ||
+    typeof event !== 'object'
+  ) {
+    throw new TicketApiError(502, 'invalid_backend_response');
+  }
+
+  const eventId = Reflect.get(event, 'id');
+  const eventName = Reflect.get(event, 'name');
+  const startsAt = Reflect.get(event, 'startsAt');
+  const location = Reflect.get(event, 'location');
+  if (
+    typeof eventId !== 'string' ||
+    typeof eventName !== 'string' ||
+    typeof startsAt !== 'string' ||
+    typeof location !== 'string'
+  ) {
+    throw new TicketApiError(502, 'invalid_backend_response');
+  }
+
+  return {
+    ticketId,
+    code,
+    status,
+    priceCents,
+    createdAt,
+    event: {
+      id: eventId,
+      name: eventName,
+      startsAt,
+      location,
+    },
   };
 }
 
