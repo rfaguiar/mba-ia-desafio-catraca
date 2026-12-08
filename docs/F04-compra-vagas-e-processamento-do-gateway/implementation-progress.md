@@ -36,6 +36,7 @@
 | 19 | BFF same-origin | concluído | `61ecaff`; correção `63bc912` | red pelo cliente `ticket-api` ausente; 15/15 focados verdes; `npm run gates` reexecutado após a correção com 35/35 integrações e 22/22 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` sem alteração; 112/500 linhas produtivas | E2E-FOUNDATION-01 e API-WEB-01 a API-WEB-04 no boundary web/BFF | re-revisão de `61ecaff^...63bc912`: Standards 0 / Spec 0 | cliente envia somente pela origem web e devolve DTO mínimo; falhas JSON e HTTP usam `TicketApiError`; proxy preserva cookie/status/corpo sem ecoar detalhe interno |
 | 20 | Probe de preparação | concluído | `c22e575`; correção `4cd495f` | red por handlers/rotas do probe ausentes; 20/20 focados verdes; `npm run gates` reexecutado após a correção com 37/37 integrações e 22/22 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` sem alteração; dentro do limite de 500 linhas produtivas | API-PROBE-01 a API-PROBE-05 e API-OBSERVE-01; preparação F06 | re-revisão de `c22e575^...4cd495f`: Standards 0 / Spec 0 | probe parceiro e observação existem somente fora de produção pela flag; duas rodadas de 30 POSTs produzem 5/25 e canal partner não cria usuário |
 | 21 | Compra na vitrine | concluído | `6ff254d`; correções `4d5517b` e `695423c` | red por formulário/CTA ausentes; 45/45 unitários web e 3/3 Playwright verdes; `npm run gates` reexecutado após a segunda correção com 37/37 integrações e 25/25 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` aplicado; 489/500 linhas produtivas tocadas | UI-PURCHASE-01 a UI-PURCHASE-03 e E2E-PURCHASE-01/E2E-PURCHASE-02; atualização F03→F04 na vitrine | re-revisão de `6ff254d^...695423c`: Standards 0 / Spec 0 | recuperação usa endpoint web autenticado, bloqueia compra enquanto restaura, mantém bloqueio após falha transiente com retry e rejeita ticket de outro evento; storage não transforma sucesso em falha |
+| 22 | Observabilidade sem PII | concluído | commit deste boundary | red por política de redação ausente; unitário da configuração verde e integração real inspeciona ticket, job, resposta e logs Docker; `npm run gates` verde com 38/38 integrações e 25/25 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` sem alteração; dentro do limite de 500 linhas produtivas | SVC-PRIVACY-01, WRK-PRIVACY-01, API-WEB-01, UI-PURCHASE-03 e E2E-PRIVACY-01 | revisão isolada pendente | Pino redige cartão/sufixo em request/payload; workers mantêm somente IDs/estado e a prova integrada procura o número completo em todas as observações persistidas |
 
 ## Evidências de validação
 
@@ -94,6 +95,23 @@
   por participante no PostgreSQL, chaveia storage por conta/evento, bloqueia
   submissão durante a restauração e mantém a compra bem-sucedida se storage não
   estiver disponível; o Playwright libera a requisição por sinal explícito.
+- Step 22 fixa a redação de `cardNumber`/`cardSuffix` nos serializadores Fastify
+  e comprova que o cartão completo não aparece em ticket, payload do job,
+  resposta BFF ou logs Docker após uma compra real.
+
+## Verificação da fase 4 (steps 18–22)
+
+- Status: fase 4 concluída preliminarmente e pronta para PR; a feature F04
+  permanece `implementing` porque a avaliação integrada do step 23 pertence ao
+  fechamento da feature completa.
+- Gates finais: `npm run gates` verde com lint, typecheck, arquitetura, build,
+  audit, segredos, preparation/delivery/artifacts, smoke/runtime, 38/38
+  integrações e 25/25 E2E, com teardown limpo.
+- Os boundaries HTTP, BFF, probes e vitrine foram exercitados com PostgreSQL,
+  worker, Fastify, Next.js e Playwright reais; a compra chega como `pending` e
+  a observação autenticada recupera o estado pós-gateway por reload.
+- PII: número completo de cartão e sufixo são redigidos do logging; ticket, job,
+  respostas, HTML/DOM e logs integrados foram inspecionados sem o cartão completo.
 
 ## Bloqueios e soft-fails
 
