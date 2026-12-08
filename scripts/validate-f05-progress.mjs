@@ -26,8 +26,15 @@ if (
 ) {
   throw new Error('F05 progress timestamps are not auditable');
 }
-if (!/\|\s*1\s*\|\s*Diário de implementação\s*\|\s*concluído\s*\|/u.test(diary)) {
-  throw new Error('F05 implementation diary is missing step 1 completion');
+for (const step of [1, 2, 3, 4]) {
+  if (
+    !new RegExp(
+      `\\|\\s*${step}\\s*\\|[^|]+\\|\\s*concluído\\s*\\|`,
+      'u',
+    ).test(diary)
+  ) {
+    throw new Error(`F05 implementation diary is missing step ${step} completion`);
+  }
 }
 if (
   /(?:correção|commit)[^|]*(?:pendente|atual|deste slice|desta cadeia)/isu.test(
@@ -57,6 +64,25 @@ for (const hash of new Set(commitHashes)) {
   } catch {
     throw new Error(`unresolved commit reference in F05 diary: ${hash}`);
   }
+}
+
+const { stdout: base } = await execute('git', ['merge-base', 'HEAD', 'master']);
+const { stdout: history } = await execute('git', [
+  'log',
+  `${base.trim()}..HEAD`,
+  '--format=%h',
+]);
+const previousCommits = history
+  .trim()
+  .split(/\r?\n/u)
+  .filter(Boolean)
+  .slice(1);
+const citedCommits = new Set(commitHashes);
+const missingCommits = previousCommits.filter((hash) => !citedCommits.has(hash));
+if (missingCommits.length > 0) {
+  throw new Error(
+    `F05 diary omits phase commits: ${missingCommits.join(', ')}`,
+  );
 }
 
 console.log('F05 progress tracking is auditable');
