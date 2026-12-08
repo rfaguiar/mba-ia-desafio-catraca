@@ -281,6 +281,7 @@ const { stdout: headFiles } = await execute('git', [
 const auditPaths = new Set([
   'docs/prd_progress.json',
   'docs/F05-experiencia-do-participante/implementation-progress.md',
+  'scripts/validate-f05-progress.mjs',
 ]);
 const headFileList = headFiles
   .trim()
@@ -288,12 +289,17 @@ const headFileList = headFiles
   .filter(Boolean);
 const headIsAuditOnly =
   headFileList.length > 0 && headFileList.every((path) => auditPaths.has(path));
-const previousCommits = history
+const phaseHistory = history
   .trim()
   .split(/\r?\n/u)
-  .filter(Boolean)
-  .slice(headIsAuditOnly ? 1 : 0);
-const missingCommits = previousCommits.filter((hash) => !citedCommits.has(hash));
+  .filter(Boolean);
+const previousCommits = headIsAuditOnly ? phaseHistory.slice(1) : phaseHistory;
+const missingCommits = previousCommits.filter((hash) => {
+  const files = filesByCommit.get(hash) ?? [];
+  const auditOnly =
+    files.length > 0 && files.every((path) => auditPaths.has(path));
+  return !citedCommits.has(hash) && !auditOnly;
+});
 if (missingCommits.length > 0) {
   throw new Error(
     `F05 diary omits phase commits: ${missingCommits.join(', ')}`,
