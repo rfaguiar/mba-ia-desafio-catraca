@@ -36,7 +36,11 @@ if (
 ) {
   throw new Error('F05 progress timestamps are not auditable');
 }
-for (const step of [1, 2, 3, 4]) {
+const completedStepNumbers = [...diary.matchAll(
+  /^\|\s*(\d+)\s*\|[^|]+\|\s*concluído\s*\|/gmu,
+)].map((match) => Number(match[1]));
+const latestCompletedStep = Math.max(4, ...completedStepNumbers);
+for (let step = 1; step <= latestCompletedStep; step += 1) {
   if (
     !new RegExp(
       `\\|\\s*${step}\\s*\\|[^|]+\\|\\s*concluído\\s*\\|`,
@@ -222,7 +226,6 @@ const stepScopes = new Map([
     6,
     [
       /^tests\/integration\/participant-tickets-api\.spec\.ts$/u,
-      /^scripts\/validate-f05-progress\.mjs$/u,
     ],
   ],
 ]);

@@ -147,7 +147,7 @@ test('F05 tracking validator rejects unresolved audit placeholders', async () =>
   }
 });
 
-test('F05 validator rejects an uncited validator-only commit', async () => {
+test('F05 validator rejects omitted or misattributed validator commits', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'f05-validator-scope-'));
   const progressPath = join(directory, 'progress.json');
   const diaryPath = join(directory, 'implementation-progress.md');
@@ -171,6 +171,7 @@ test('F05 validator rejects an uncited validator-only commit', async () => {
       'apps/backend/src/domain/ticket/ticket.queries.ts',
       'apps/backend/src/usecase/ticket/list-participant-tickets.usecase.ts',
       'apps/backend/src/infra/queries/ticket/ticket.prisma-queries.ts',
+      'apps/backend/src/infra/http/ticket/list-participant-tickets.handler.ts',
     ];
     for (const path of scopePaths) {
       await mkdir(
@@ -195,6 +196,11 @@ test('F05 validator rejects an uncited validator-only commit', async () => {
     );
     await git(directory, ['add', 'scripts/validate-f05-progress.mjs']);
     await git(directory, ['commit', '-m', 'uncited validator change']);
+    const { stdout: validatorCommit } = await git(directory, [
+      'rev-parse',
+      '--short=7',
+      'HEAD',
+    ]);
     await Promise.all([
       writeFile(
         progressPath,
@@ -210,7 +216,7 @@ test('F05 validator rejects an uncited validator-only commit', async () => {
       ),
       writeFile(
         diaryPath,
-        [1, 2, 3, 4]
+        [1, 2, 3, 4, 5]
           .map((step) => `| ${step} | Boundary | concluído | \`${commit}\` |`)
           .join('\n'),
       ),
@@ -221,6 +227,22 @@ test('F05 validator rejects an uncited validator-only commit', async () => {
         cwd: directory,
       }),
       /omits phase commits/u,
+    );
+    await writeFile(
+      diaryPath,
+      [
+        ...[1, 2, 3, 4, 5].map(
+          (step) =>
+            `| ${step} | Boundary | concluído | \`${commit}\` |`,
+        ),
+        `| 6 | Isolation | concluído | \`${validatorCommit.trim()}\` |`,
+      ].join('\n'),
+    );
+    await assert.rejects(
+      execute(process.execPath, [validator, progressPath, diaryPath], {
+        cwd: directory,
+      }),
+      /outside its scope/u,
     );
   } finally {
     await rm(directory, { recursive: true });
