@@ -9,7 +9,7 @@ async function read(path) {
 }
 
 function validateDiary(diary) {
-  if (/correção[^|\n]*pendente|commit atual/u.test(diary)) {
+  if (/correção[^|]*pendente|commit[^|]*atual/isu.test(diary)) {
     throw new Error('audit placeholder remains in F05 diary');
   }
 }
@@ -33,8 +33,15 @@ test('F05 phase 1 starts with auditable implementation tracking', async () => {
 });
 
 test('F05 tracking validator rejects unresolved audit placeholders', () => {
-  assert.throws(
-      () => validateDiary('| 1 | Diário de implementação | correção pendente |'),
-    /audit placeholder/,
-  );
+  for (const placeholder of [
+      'correção pendente',
+      'CORREÇÃO PENDENTE',
+      'correção\npendente',
+      'commit atual',
+  ]) {
+      assert.throws(
+        () => validateDiary(`| 1 | Diário de implementação | ${placeholder} |`),
+        /audit placeholder/,
+      );
+  }
 });

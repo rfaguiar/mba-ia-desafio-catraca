@@ -13,7 +13,7 @@
 
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
-| 1 | Diário de implementação | concluído | `d94b870`; correções `2cc56af`, `d362240` e `564c789` | red pelo validator ausente e placeholders do diário; testes focados 2/2 verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; scan de segredos e JSON verde; `code-simplifier` sem alteração; 0/500 linhas produtivas | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 1 / Spec 2; `2cc56af`: Standards 2 / Spec 1; `d362240`: Standards 2 / Spec 2; `564c789`: revisão dividida entre limpa e achados registrados, cadeia corrigida | execução usa worktree dedicado e branch com sufixo de fase |
+| 1 | Diário de implementação | concluído | `d94b870`; correções `2cc56af`, `d362240`, `564c789` e `41fdc55` | red pelo validator ausente e fixture com placeholder; testes focados 2/2 verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; scan de segredos e JSON verde; `code-simplifier` sem alteração; 0/500 linhas produtivas | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 1 / Spec 2; `2cc56af`: Standards 2 / Spec 1; `d362240`: Standards 2 / Spec 2; `564c789`: Standards 0 / Spec 0 em um contexto e Standards 1 / Spec 1 no outro; `41fdc55`: Standards 1 / Spec 1 em um contexto e Standards 2 / Spec 2 no outro; cadeia registra cada correção | execução usa worktree dedicado e branch com sufixo de fase |
 
 ## Evidências de validação
 
@@ -23,8 +23,9 @@
   F04; F05 o consome sem recriar schema ou duplicar persistência.
 - O step 1 usa o seam executável `tests/unit/f05-progress.test.mjs` para
   verificar o estado de F05 e impedir placeholders no diário. O teste do
-  validator permaneceu reproduzivelmente red por `validateDiary` ausente e ficou
-  verde após a implementação da rejeição do placeholder.
+  validator permanece reproduzível por um fixture inválido que contém o
+  placeholder; a asserção falhou enquanto `validateDiary` estava ausente e ficou
+  verde após a implementação.
 - O slice não contém código produtivo; `code-simplifier` não encontra escopo
   produtivo para refatorar.
 
