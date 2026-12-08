@@ -13,3 +13,10 @@ export type TicketSummarySnapshot = Readonly<{
 export interface TicketQueries {
   getById(ticketId: string): Promise<TicketSummarySnapshot | null>;
 }
+
+export interface ParticipantTicketQueries {
+  getByIdForParticipant(
+    ticketId: string,
+    participantId: string,
+  ): Promise<TicketSummarySnapshot | null>;
+}

@@ -4,6 +4,7 @@ export type TicketHttpDeps = {
   reserveWebTicketHandler?: Handler;
   reserveTicketProbeHandler?: Handler;
   getTicketSummaryHandler?: Handler;
+  getParticipantTicketSummaryHandler?: Handler;
 };
 
 export function ticketRoutes(dependencies: TicketHttpDeps): HttpRoute[] {
@@ -29,6 +30,14 @@ export function ticketRoutes(dependencies: TicketHttpDeps): HttpRoute[] {
       method: 'GET',
       path: '/api/f04/tickets/:ticketId',
       handler: dependencies.getTicketSummaryHandler,
+    });
+  }
+  if (dependencies.getParticipantTicketSummaryHandler) {
+    routes.push({
+      method: 'GET',
+      path: '/api/tickets/:ticketId',
+      handler: dependencies.getParticipantTicketSummaryHandler,
+      requiresAuthentication: true,
     });
   }
   return routes;

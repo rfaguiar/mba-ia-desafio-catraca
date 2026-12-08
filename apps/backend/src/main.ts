@@ -25,6 +25,7 @@ import { ListPublicEventsHandler } from './infra/http/event/list-public-events.h
 import { ReserveWebTicketHandler } from './infra/http/ticket/reserve-web-ticket.handler.js';
 import { ReserveTicketProbeHandler } from './infra/http/ticket/reserve-ticket-probe.handler.js';
 import { GetTicketSummaryHandler } from './infra/http/ticket/get-ticket-summary.handler.js';
+import { GetParticipantTicketSummaryHandler } from './infra/http/ticket/get-participant-ticket-summary.handler.js';
 import {
   F02AuthorizationProbeHandler,
 } from './infra/http/authorization/f02-authorization-probe.handler.js';
@@ -67,6 +68,7 @@ import { ApplyGatewayDecisionUseCase } from './usecase/ticket/apply-gateway-deci
 import { ProcessPaymentJobUseCase as ProcessTicketPaymentJobUseCase } from './usecase/ticket/process-payment-job.usecase.js';
 import { AuthorizeTicketPurchaseUseCase } from './usecase/ticket/authorize-ticket-purchase.usecase.js';
 import { GetTicketSummaryUseCase } from './usecase/ticket/get-ticket-summary.usecase.js';
+import { GetParticipantTicketSummaryUseCase } from './usecase/ticket/get-participant-ticket-summary.usecase.js';
 
 export type BootstrapDependencies = {
   databaseHealth?: DatabaseHealthGateway;
@@ -120,6 +122,15 @@ export async function bootstrap(
           ),
         }
       : {}),
+    ...(runtime.getParticipantTicketSummary
+      ? {
+          getParticipantTicketSummaryHandler:
+            new GetParticipantTicketSummaryHandler(
+              runtime.getParticipantTicketSummary,
+              new AuthorizeTicketPurchaseUseCase(),
+            ),
+        }
+      : {}),
   });
   const app = buildFastifyServer({
     routes,
@@ -158,6 +169,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   sameOrigin?: SameOriginMiddleware;
   reserveTicket?: ReserveTicketUseCase;
   getTicketSummary?: GetTicketSummaryUseCase;
+  getParticipantTicketSummary?: GetParticipantTicketSummaryUseCase;
   close: () => Promise<void>;
 }> {
   if (dependencies.databaseHealth) {
@@ -232,9 +244,12 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     new TicketReservationPrismaRepository(),
     unitOfWork,
   );
-  const getTicketSummary = new GetTicketSummaryUseCase(
-    new TicketPrismaQueries(prisma),
-  );
+  const ticketQueries = new TicketPrismaQueries(prisma);
+  const getTicketSummary = new GetTicketSummaryUseCase(ticketQueries);
+  const getParticipantTicketSummary =
+    new GetParticipantTicketSummaryUseCase(
+      ticketQueries,
+    );
   const registerParticipant = new RegisterParticipantUseCase(
     userRepository,
     sessionRepository,
@@ -325,6 +340,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     sameOrigin: new SameOriginMiddleware(config.webBaseUrl),
     reserveTicket,
     getTicketSummary,
+    getParticipantTicketSummary,
     eventHandlers: {
       createEventHandler: new CreateEventHandler(
         createEvent,

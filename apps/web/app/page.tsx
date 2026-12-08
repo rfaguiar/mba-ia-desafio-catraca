@@ -48,7 +48,9 @@ export default async function HomePage() {
             <EventCard
               key={event.id}
               event={event}
-              participant={session?.role === 'participant'}
+              participantId={
+                session?.role === 'participant' ? session.id : null
+              }
             />
           ))
         )}

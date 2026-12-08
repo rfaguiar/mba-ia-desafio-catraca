@@ -15,11 +15,13 @@ const priceFormatter = new Intl.NumberFormat('pt-BR', {
 
 type PurchaseTicketFormProps = {
   eventId: string;
+  participantId: string;
   initiallySoldOut: boolean;
 };
 
 export function PurchaseTicketForm({
   eventId,
+  participantId,
   initiallySoldOut,
 }: PurchaseTicketFormProps) {
   const [cardNumber, setCardNumber] = useState('');
@@ -27,11 +29,24 @@ export function PurchaseTicketForm({
   const [soldOut, setSoldOut] = useState(initiallySoldOut);
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
+  const [restoring, setRestoring] = useState(true);
   const submitting = useRef(false);
 
   useEffect(() => {
-    const ticketId = window.localStorage.getItem(storageKey(eventId));
-    if (!ticketId) return;
+    let ticketId: string | null;
+    try {
+      ticketId = window.localStorage.getItem(
+        storageKey(participantId, eventId),
+      );
+    } catch {
+      setMessage('A recuperação do ingresso não está disponível.');
+      setRestoring(false);
+      return;
+    }
+    if (!ticketId) {
+      setRestoring(false);
+      return;
+    }
 
     let active = true;
     void getTicketPurchase(ticketId)
@@ -43,15 +58,24 @@ export function PurchaseTicketForm({
       .catch((error: unknown) => {
         if (!active) return;
         if (error instanceof TicketApiError && error.status === 404) {
-          window.localStorage.removeItem(storageKey(eventId));
+          try {
+            window.localStorage.removeItem(
+              storageKey(participantId, eventId),
+            );
+          } catch {
+            setMessage('Não foi possível limpar o ingresso antigo.');
+          }
           return;
         }
         setMessage('Não foi possível recuperar o ingresso.');
+      })
+      .finally(() => {
+        if (active) setRestoring(false);
       });
     return () => {
       active = false;
     };
-  }, [eventId]);
+  }, [eventId, participantId]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,9 +91,18 @@ export function PurchaseTicketForm({
     setMessage('');
     try {
       const created = await purchaseTicket(eventId, cardNumber);
-      window.localStorage.setItem(storageKey(eventId), created.ticketId);
       setTicket(created);
       setSoldOut(false);
+      try {
+        window.localStorage.setItem(
+          storageKey(participantId, eventId),
+          created.ticketId,
+        );
+      } catch {
+        setMessage(
+          'Ingresso comprado, mas a recuperação após recarregar ficou indisponível.',
+        );
+      }
     } catch (error) {
       if (error instanceof TicketApiError) {
         if (error.code === 'sold_out') {
@@ -93,6 +126,10 @@ export function PurchaseTicketForm({
     }
   }
 
+  if (restoring) {
+    return <p role="status">Carregando ingresso...</p>;
+  }
+
   if (ticket) {
     return (
       <section className="purchase-confirmation" role="status">
@@ -109,6 +146,7 @@ export function PurchaseTicketForm({
             <dd>{priceFormatter.format(ticket.priceCents / 100)}</dd>
           </div>
         </dl>
+        {message && <p className="field-error">{message}</p>}
       </section>
     );
   }
@@ -148,8 +186,8 @@ export function PurchaseTicketForm({
   );
 }
 
-function storageKey(eventId: string): string {
-  return `catraca:purchase:${eventId}`;
+function storageKey(participantId: string, eventId: string): string {
+  return `catraca:purchase:${participantId}:${eventId}`;
 }
 
 function statusLabel(status: TicketPurchase['status']): string {

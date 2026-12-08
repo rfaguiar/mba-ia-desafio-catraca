@@ -50,7 +50,7 @@ export async function getTicketPurchase(
   ticketId: string,
 ): Promise<TicketPurchase> {
   const response = await fetch(
-    `/api/f04/tickets/${encodeURIComponent(ticketId)}`,
+    `/api/tickets/${encodeURIComponent(ticketId)}`,
     {
       credentials: 'same-origin',
       cache: 'no-store',

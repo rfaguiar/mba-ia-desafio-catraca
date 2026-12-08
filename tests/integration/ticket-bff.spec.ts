@@ -12,6 +12,7 @@ const prisma = new PrismaClient({
 const eventId = '00000000-0000-4000-8000-000000001403';
 const ticketIds = new Set<string>();
 const issuedCookies = new Set<string>();
+const createdParticipantEmails = new Set<string>();
 
 afterAll(async () => {
   await prisma.foundationJob.deleteMany({
@@ -27,6 +28,9 @@ afterAll(async () => {
       headers: { cookie, origin: webBaseUrl },
     });
   }
+  await prisma.user.deleteMany({
+    where: { email: { in: [...createdParticipantEmails] } },
+  });
   await prisma.$disconnect();
 });
 
@@ -93,6 +97,25 @@ test('purchases through the same-origin web BFF with the session cookie', async 
     kind: 'process_payment',
     payload: { cardSuffix: '0001' },
   });
+  const authenticatedSummary = await fetch(
+    `${webBaseUrl}/api/tickets/${body.ticketId}`,
+    { headers: { cookie } },
+  );
+  expect(authenticatedSummary.status).toBe(200);
+  const summary = await authenticatedSummary.json();
+  expect(summary).toEqual(body);
+  expect(await fetch(
+    `${webBaseUrl}/api/tickets/${body.ticketId}`,
+  ).then((result) => result.status)).toBe(401);
+  const secondCookie = await registerParticipant(
+    `segunda-${Date.now()}@catraca.local`,
+  );
+  const foreignSummary = await fetch(
+    `${webBaseUrl}/api/tickets/${body.ticketId}`,
+    { headers: { cookie: secondCookie } },
+  );
+  expect(foreignSummary.status).toBe(404);
+  expect(await foreignSummary.json()).toEqual({ error: 'not_found' });
   const soldOut = await fetch(
     `${webBaseUrl}/api/events/${eventId}/purchases`,
     {
@@ -124,6 +147,27 @@ async function login(): Promise<string> {
   expect(response.status).toBe(200);
   const cookie = response.headers.get('set-cookie')?.split(';', 1)[0];
   if (!cookie) throw new Error('BFF login did not issue a session cookie');
+  issuedCookies.add(cookie);
+  return cookie;
+}
+
+async function registerParticipant(email: string): Promise<string> {
+  createdParticipantEmails.add(email);
+  const response = await fetch(`${webBaseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: {
+      origin: webBaseUrl,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: 'Segunda Participante',
+      email,
+      password: 'Catraca123!',
+    }),
+  });
+  expect(response.status).toBe(201);
+  const cookie = response.headers.get('set-cookie')?.split(';', 1)[0];
+  if (!cookie) throw new Error('Registration did not issue a session cookie');
   issuedCookies.add(cookie);
   return cookie;
 }

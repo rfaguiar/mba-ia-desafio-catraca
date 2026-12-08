@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
+  getTicketPurchase,
   purchaseTicket,
   TicketApiError,
 } from '../lib/ticket-api.js';
@@ -66,6 +67,25 @@ describe('ticket API browser client', () => {
     await expect(operation).rejects.toMatchObject({
       status,
       code,
+    });
+
+    test('reads a purchase through the authenticated production boundary', async () => {
+      const ticket = {
+        ticketId: 'ticket/1',
+        code: 'K8P4N2Q7RT',
+        eventId: 'event-1',
+        status: 'confirmed' as const,
+        checkedIn: false,
+        priceCents: 10_000,
+        createdAt: '2027-01-10T18:00:00.000Z',
+      };
+      const fetchMock = vi.fn().mockResolvedValue(Response.json(ticket));
+      vi.stubGlobal('fetch', fetchMock);
+
+      await expect(getTicketPurchase('ticket/1')).resolves.toEqual(ticket);
+      const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(url).toBe('/api/tickets/ticket%2F1');
+      expect(init.credentials).toBe('same-origin');
     });
   });
 

@@ -15,10 +15,10 @@ const priceFormatter = new Intl.NumberFormat('pt-BR', {
 
 type EventCardProps = {
   event: PublicEvent;
-  participant: boolean;
+  participantId: string | null;
 };
 
-export function EventCard({ event, participant }: EventCardProps) {
+export function EventCard({ event, participantId }: EventCardProps) {
   const startsAt = new Date(event.startsAt);
 
   return (
@@ -45,9 +45,10 @@ export function EventCard({ event, participant }: EventCardProps) {
           <dd>{availableSeatsLabel(event.availableSeats)}</dd>
         </div>
       </dl>
-      {participant ? (
+      {participantId ? (
         <PurchaseTicketForm
           eventId={event.id}
+          participantId={participantId}
           initiallySoldOut={event.availableSeats <= 0}
         />
       ) : event.availableSeats > 0 ? (

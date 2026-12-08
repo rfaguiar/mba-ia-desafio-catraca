@@ -44,10 +44,14 @@ test('purchases a pending ticket and recovers its confirmed state on reload', as
     name: 'Compra pendente E2E',
   });
   await login(page);
+  let releasePurchase!: () => void;
+  const heldPurchase = new Promise<void>((resolve) => {
+    releasePurchase = resolve;
+  });
   await page.route(
     `**/api/events/${event.id}/purchases`,
     async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      await heldPurchase;
       await route.continue();
     },
   );
@@ -60,6 +64,7 @@ test('purchases a pending ticket and recovers its confirmed state on reload', as
   await expect(
     card.getByRole('button', { name: 'Comprando...' }),
   ).toBeDisabled();
+  releasePurchase();
   await expect(card.getByText('pendente', { exact: true })).toBeVisible();
   await expect(card.getByLabel('Cartão')).toHaveCount(0);
   const persisted = await prisma.ticket.findFirstOrThrow({
