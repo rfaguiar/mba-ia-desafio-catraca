@@ -13,7 +13,7 @@
 
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
-| 1 | Diário de implementação | concluído | pendente | JSON parseado; Markdown inspecionado; `git diff --check` e scan de segredos verdes | `plan.md` step 1; P-SLICE; sem AC observável próprio | pendente | execução usa worktree dedicado e branch com sufixo de fase |
+| 1 | Diário de implementação | concluído | `d94b870`; correção documental pendente | JSON parseado; Markdown inspecionado; `git diff --check` e scan de segredos verdes; TDD, código, testes e gates de runtime não se aplicam a um slice documental | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 1 / Spec 2; re-revisão pendente da correção | execução usa worktree dedicado e branch com sufixo de fase |
 
 ## Evidências de validação
 
@@ -21,6 +21,9 @@
   caso de uso e adapter PostgreSQL.
 - O índice `ix_tickets_participant_created` já existe na migração entregue por
   F04; F05 o consome sem recriar schema ou duplicar persistência.
+- O step 1 é documental: não introduz seam executável, portanto red → green,
+  código e `code-simplifier` não são aplicáveis; a inspeção de Markdown, o JSON,
+  o diff e o scan de segredos são os checks pertinentes.
 
 ## Bloqueios e soft-fails
 
