@@ -33,6 +33,8 @@ const preparationJobId = '00000000-0000-4000-8000-000000000001';
 const activateF04PaymentJobs = process.argv.includes(
   '--activate-f04-payment-jobs',
 );
+const resetF04Fixtures =
+  activateF04PaymentJobs || process.argv.includes('--reset-f04-fixtures');
 type EventFixture = {
   id: string;
   name: string;
@@ -108,20 +110,22 @@ async function seed(): Promise<void> {
 
     const f04EventIds = f04EventFixtures.map(({ id }) => id);
     const f04TicketIds = f04TicketFixtures.map(({ id }) => id);
-    const staleTickets = await transaction.ticket.findMany({
-      where: {
-        eventId: { in: f04EventIds },
-        id: { notIn: f04TicketIds },
-      },
-      select: { id: true },
-    });
-    const staleTicketIds = staleTickets.map(({ id }) => id);
-    await transaction.foundationJob.deleteMany({
-      where: { ticketId: { in: staleTicketIds } },
-    });
-    await transaction.ticket.deleteMany({
-      where: { id: { in: staleTicketIds } },
-    });
+    if (resetF04Fixtures) {
+      const staleTickets = await transaction.ticket.findMany({
+        where: {
+          eventId: { in: f04EventIds },
+          id: { notIn: f04TicketIds },
+        },
+        select: { id: true },
+      });
+      const staleTicketIds = staleTickets.map(({ id }) => id);
+      await transaction.foundationJob.deleteMany({
+        where: { ticketId: { in: staleTicketIds } },
+      });
+      await transaction.ticket.deleteMany({
+        where: { id: { in: staleTicketIds } },
+      });
+    }
 
     for (const fixture of f04EventFixtures) {
       await upsertEventFixture(
@@ -131,7 +135,7 @@ async function seed(): Promise<void> {
           name: fixture.handle,
         },
         seedStartedAt,
-        true,
+        resetF04Fixtures,
       );
     }
 
@@ -154,16 +158,20 @@ async function seed(): Promise<void> {
           createdAt: seedStartedAt,
         },
         update: {
-          eventId: fixture.eventId,
-          participantId: null,
-          channel: 'partner',
-          buyerEmail,
-          priceCents: fixture.priceCents,
-          code: fixture.code,
-          status: fixture.status,
-          checkedIn: false,
-          checkedInAt: null,
-          createdAt: seedStartedAt,
+          ...(resetF04Fixtures
+            ? {
+                eventId: fixture.eventId,
+                participantId: null,
+                channel: 'partner',
+                buyerEmail,
+                priceCents: fixture.priceCents,
+                code: fixture.code,
+                status: fixture.status,
+                checkedIn: false,
+                checkedInAt: null,
+                createdAt: seedStartedAt,
+              }
+            : {}),
         },
       });
       await transaction.foundationJob.upsert({
@@ -183,20 +191,24 @@ async function seed(): Promise<void> {
           createdAt: seedStartedAt,
         },
         update: {
-          kind: 'process_payment',
-          payload: { cardSuffix: fixture.cardSuffix },
-          ticketId: fixture.id,
-          status: isPending ? 'pending' : 'completed',
-          attempts: 0,
-          availableAt: isPending
-            ? f04PaymentAvailableAt(seedStartedAt, activateF04PaymentJobs)
-            : seedStartedAt,
-          lockedAt: null,
-          leaseExpiresAt: null,
-          gatewayCompletedAt: completedAt,
-          completedAt,
-          lastError: null,
-          createdAt: seedStartedAt,
+          ...(resetF04Fixtures
+            ? {
+                kind: 'process_payment',
+                payload: { cardSuffix: fixture.cardSuffix },
+                ticketId: fixture.id,
+                status: isPending ? 'pending' : 'completed',
+                attempts: 0,
+                availableAt: isPending
+                  ? f04PaymentAvailableAt(seedStartedAt, activateF04PaymentJobs)
+                  : seedStartedAt,
+                lockedAt: null,
+                leaseExpiresAt: null,
+                gatewayCompletedAt: completedAt,
+                completedAt,
+                lastError: null,
+                createdAt: seedStartedAt,
+              }
+            : {}),
         },
       });
     }

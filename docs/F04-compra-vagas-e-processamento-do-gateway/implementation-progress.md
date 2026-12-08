@@ -116,6 +116,11 @@
   `npm run prisma:seed:f04-payment-jobs --workspace @catraca/backend` reexecuta
   a seed em modo ativo, restaurando `createdAt` e `availableAt` no mesmo instante
   antes de o worker iniciar os cinco exercícios temporais.
+- Correção do PR #21 `discussion_r4843611180`: a seed padrão passou a preservar
+  compras e ocupação dos eventos F04 em volume existente. A limpeza fica restrita
+  aos comandos opt-in `prisma:reset:f04-fixtures` e
+  `prisma:seed:f04-payment-jobs`; a integração prova preservação no startup e
+  reconciliação somente no reset explícito.
 - A avaliação canônica final `eval-report-2026-12-08T15-21-13Z.md` terminou
   `clean`, com 40/40 itens PASS, 13/13 critérios verificados e teardown limpo.
   `prd_progress.json` foi movido para `done` somente por esse contexto

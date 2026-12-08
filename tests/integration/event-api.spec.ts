@@ -190,6 +190,28 @@ describe('event creation and owner list API', () => {
         data: { occupiedSeats: 1 },
       });
       await runSeed();
+      await expect(
+        prisma.foundationJob.findUnique({
+          where: { id: reconciliationJobId },
+        }),
+      ).resolves.toMatchObject({
+        ticketId: reconciliationTicketId,
+        status: 'pending',
+      });
+      await expect(
+        prisma.ticket.findUnique({
+          where: { id: reconciliationTicketId },
+        }),
+      ).resolves.toMatchObject({
+        eventId: reconciliationEventId,
+        status: 'pending',
+      });
+      await expect(
+        prisma.event.findUniqueOrThrow({
+          where: { id: reconciliationEventId },
+        }),
+      ).resolves.toMatchObject({ occupiedSeats: 1 });
+      await runSeed({ resetF04Fixtures: true });
       const refreshed = await prisma.event.findUniqueOrThrow({
         where: { id: expiredId },
       });
