@@ -39,11 +39,22 @@ export async function purchaseTicket(
       body: JSON.stringify({ cardNumber }),
     },
   );
-  const body: unknown = await response.json();
+  const body = await readJson(response);
   if (!response.ok) {
     throw readApiError(response.status, body);
   }
   return readTicketPurchase(body);
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    throw new TicketApiError(
+      response.ok ? 502 : response.status,
+      response.ok ? 'invalid_backend_response' : 'internal_error',
+    );
+  }
 }
 
 function readTicketPurchase(body: unknown): TicketPurchase {

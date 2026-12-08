@@ -68,4 +68,29 @@ describe('ticket API browser client', () => {
       code,
     });
   });
+
+  test.each([
+    [202, 'invalid_backend_response', 502],
+    [503, 'internal_error', 503],
+  ])(
+    'maps non-JSON status %s to a stable client error',
+    async (responseStatus, code, errorStatus) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          new Response('upstream unavailable', {
+            status: responseStatus,
+          }),
+        ),
+      );
+
+      await expect(
+        purchaseTicket('event-1', '4000000000000001'),
+      ).rejects.toMatchObject({
+        name: 'TicketApiError',
+        status: errorStatus,
+        code,
+      });
+    },
+  );
 });
