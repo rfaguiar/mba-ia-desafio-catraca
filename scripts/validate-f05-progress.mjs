@@ -228,6 +228,15 @@ const stepScopes = new Map([
       /^tests\/integration\/participant-tickets-api\.spec\.ts$/u,
     ],
   ],
+  [
+    7,
+    [
+      /^apps\/web\/lib\/ticket-api\.ts$/u,
+      /^apps\/web\/tests\/ticket-api\.spec\.ts$/u,
+      /^apps\/web\/tests\/bff-auth\.spec\.ts$/u,
+      /^tests\/integration\/participant-list-bff\.spec\.ts$/u,
+    ],
+  ],
 ]);
 for (const line of diary.split(/\r?\n/u)) {
   const stepMatch = line.match(/^\|\s*(\d+)\s*\|/u);
