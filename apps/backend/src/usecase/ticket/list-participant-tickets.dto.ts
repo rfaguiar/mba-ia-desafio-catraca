@@ -4,7 +4,7 @@ import type {
 import type { IdentityPrincipalSnapshot } from '../../domain/authorization/identity-principal.vo.js';
 
 export type ListParticipantTicketsInput = Readonly<{
-  principal: IdentityPrincipalSnapshot | null;
+  principal: Pick<IdentityPrincipalSnapshot, 'id' | 'role'>;
 }>;
 
 export type ListParticipantTicketsOutput = Readonly<{

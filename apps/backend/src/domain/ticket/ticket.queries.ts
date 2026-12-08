@@ -32,6 +32,10 @@ export interface TicketQueries {
 }
 
 export type TicketDetailQueries = Pick<TicketQueries, 'getById'>;
+export type ListParticipantTicketQueries = Pick<
+  TicketQueries,
+  'listByParticipant'
+>;
 
 export interface ParticipantTicketQueries {
   getByIdForParticipant(

@@ -1,8 +1,7 @@
 import {
   ForbiddenError,
-  UnauthenticatedError,
 } from '../../domain/_shared/errors.js';
-import type { TicketQueries } from '../../domain/ticket/ticket.queries.js';
+import type { ListParticipantTicketQueries } from '../../domain/ticket/ticket.queries.js';
 import {
   type ListParticipantTicketsInput,
   type ListParticipantTicketsOutput,
@@ -10,17 +9,20 @@ import {
 } from './list-participant-tickets.dto.js';
 
 export class ListParticipantTicketsUseCase {
-  constructor(private readonly ticketQueries: TicketQueries) {}
+  constructor(private readonly ticketQueries: ListParticipantTicketQueries) {}
 
   async execute(
     input: ListParticipantTicketsInput,
   ): Promise<ListParticipantTicketsOutput> {
-    if (!input.principal) throw new UnauthenticatedError();
     if (input.principal.role !== 'participant') throw new ForbiddenError();
 
     const tickets = await this.ticketQueries.listByParticipant(
       input.principal.id,
     );
-    return toOutput(tickets);
+    return toOutput(
+      [...tickets].sort((left, right) =>
+        right.createdAt.localeCompare(left.createdAt),
+      ),
+    );
   }
 }
