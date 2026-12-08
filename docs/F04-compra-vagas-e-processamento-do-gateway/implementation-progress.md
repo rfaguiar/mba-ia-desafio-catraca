@@ -2,11 +2,11 @@
 
 ## Estado atual
 
-- Status: em implementação
-- Branch: `feature/F04-compra-vagas-e-processamento-do-gateway-fase-04-impl`
+- Status: avaliação limpa; PR da fase 5 pendente
+- Branch: `feature/F04-compra-vagas-e-processamento-do-gateway-fase-05`
 - Início: 2026-12-07T12:22:59Z
-- Escopo: fase 4 — HTTP, BFF e experiência web
-- Baseline: `b326888` (`master`, PRs #17 e #18 mergeados)
+- Escopo: feature completa — steps 1–23; fase 5 — verificação integrada e integração
+- Baseline: `d9e0da8` (`master`, PR #20 mergeado)
 - Dependências: F01, F02 e F03 concluídas na baseline
 
 ## Slices auditáveis
@@ -38,21 +38,23 @@
 | 21 | Compra na vitrine | concluído | `6ff254d`; correções `4d5517b` e `695423c` | red por formulário/CTA ausentes; 45/45 unitários web e 3/3 Playwright verdes; `npm run gates` reexecutado após a segunda correção com 37/37 integrações e 25/25 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` aplicado; 489/500 linhas produtivas tocadas | UI-PURCHASE-01 a UI-PURCHASE-03 e E2E-PURCHASE-01/E2E-PURCHASE-02; atualização F03→F04 na vitrine | re-revisão de `6ff254d^...695423c`: Standards 0 / Spec 0 | recuperação usa endpoint web autenticado, bloqueia compra enquanto restaura, mantém bloqueio após falha transiente com retry e rejeita ticket de outro evento; storage não transforma sucesso em falha |
 | 22 | Observabilidade sem PII | concluído | `db5bf4d`; correção `107b261` | red por política de redação ausente; serialização Pino real cobre raiz, payload e `job.payload`; integração inspeciona ticket, job, resposta e logs Docker; `npm run gates` reexecutado com 38/38 integrações e 25/25 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` sem alteração; dentro do limite de 500 linhas produtivas | SVC-PRIVACY-01, WRK-PRIVACY-01, API-WEB-01, UI-PURCHASE-03 e E2E-PRIVACY-01 | re-revisão de `db5bf4d^...107b261`: Standards 0 / Spec 0 | Pino redige cartão/sufixo em raiz, request, payload e job; workers mantêm somente IDs/estado e a prova integrada procura o número completo em todas as observações persistidas |
 | PR20 | Correções da revisão da fase 4 | concluído | `aa8201b` | `npm run gates` reexecutado com 38/38 integrações e 26/26 E2E; teste de `409` passou isoladamente; testes do BFF são idempotentes; retry após `declined` passou no Playwright; trace desabilitado no arquivo que manipula cartão | E2E-PRIVACY-01, API-WEB-03, UI-PURCHASE-01 e fluxo de recusa/reload | re-revisão isolada de `aa8201b^...aa8201b`: Standards 0 / Spec 0 | tests `trace: off`; retry de cartão recusado preserva o resumo e libera nova compra; fixtures ficam independentes entre casos |
+| 23 | Avaliação e PR | avaliação concluída; PR aberto | `7000e9c`; `3e149b9`; `b78f971`; `0bfc53b`; `541ece7`; `68496a4`; `8b610ad`; `c3ae974`; `2382707`; `79bf51d`; `1237bfb`; `d478f74`; `adc247f`; `b953441` | red da integração de seed com handles ausentes; green em 7/7 integrações focadas; evaluator inicial: 16 PASS, 0 FAIL, 24 BLOCKED; evaluator final: 40/40 itens PASS e 13/13 ACs verified; gates oficiais finais: 38/38 integrações e 26/26 E2E; lint, typecheck, arquitetura, build e `git diff --check` verdes; ativação confirmou 5/5 jobs elegíveis e recentes em schema isolado | todos os prerequisites persistentes de F04 e Coverage Manifest completo | revisão inicial: Standards 3 / Spec 2; re-revisões corrigidas até a prova serializada e repetida antes/depois da seed; PR #21 recebeu 2 comentários do Copilot, ambos corrigidos, revisados e resolvidos, sem nova solicitação de revisão | seed padrão preserva compras; reset explícito restaura fixtures; jobs ficam dormentes até `prisma:seed:f04-payment-jobs`, que ativa os cinco timestamps no mesmo instante |
 
 ## Evidências de validação
 
 - O diário cobre slices, commits, gates, IDs de contrato/critério, revisão e
   desvios. O step 1 ainda não possui AC observável próprio; sua rastreabilidade
   é o próprio `plan.md`.
-- O estado de F04 em `docs/prd_progress.json` foi movido de `pending` para
-  `implementing`; as demais features permanecem inalteradas.
+- O estado de F04 em `docs/prd_progress.json` percorreu `pending`,
+  `implementing` e `done`; as demais features permaneceram inalteradas.
 - O step 6 materializa somente `tickets` e suas constraints de
   identidade/estado/preço; a evolução dos jobs permanece no step 7.
 - O step 7 adiciona ao job opcionalmente vinculado o lease, o timestamp de
   conclusão do gateway e a unicidade por ticket somente para pagamentos.
 - O step 8 fecha o boundary de serviço no PostgreSQL: lock do evento, contagem
   reconciliada, incremento, ingresso e job no mesmo commit.
-- A prontidão desta fase é preliminar e não substitui o evaluator canônico do
+- A prontidão intermediária foi preliminar até a avaliação canônica final; o
+  relatório limpo do step 23 substitui esse sinal e encerra a cobertura do
   contrato.
 - Step 12 explicita a porta F04 no domínio de ticket e materializa a tabela
   sanitizada dos cinco finais, sem cartões completos.
@@ -103,12 +105,37 @@
   persistir o PAN em artefatos de falha; um ticket `declined` oferece
   explicitamente `Tentar outro cartão`; e os cenários HTTP/BFF preparam e
   limpam fixtures próprios, permitindo execução isolada por nome.
+- A primeira avaliação canônica de F04 (`eval-report-2026-12-08T13-51-41Z`)
+  permaneceu sem falhas comportamentais, mas bloqueou 24/40 itens porque os
+  handles persistentes do contrato não eram produzidos pela seed.
+- A correção do step 23 materializa IDs determinísticos para os 12 handles
+  ausentes, seus oito tickets e jobs; uma segunda execução da seed remove
+  compras descartáveis dos eventos F04 e restaura a ocupação declarada.
+- Jobs pendentes de seed usam `availableAt` futuro para não serem consumidos
+  entre o startup e o preflight. O comando
+  `npm run prisma:seed:f04-payment-jobs --workspace @catraca/backend` reexecuta
+  a seed em modo ativo, restaurando `createdAt` e `availableAt` no mesmo instante
+  antes de o worker iniciar os cinco exercícios temporais.
+- Correção do PR #21 `discussion_r4843611180`: a seed padrão passou a preservar
+  compras e ocupação dos eventos F04 em volume existente. A limpeza fica restrita
+  aos comandos opt-in `prisma:reset:f04-fixtures` e
+  `prisma:seed:f04-payment-jobs`; a integração prova preservação no startup e
+  reconciliação somente no reset explícito.
+- Correção do PR #21 `discussion_r4843873422`: jobs dormentes usam
+  `availableAt=9999-12-31`, inclusive ao reaplicar a seed sobre volume existente;
+  somente o comando explícito de ativação os traz para `now()`, sem vencimento
+  automático em 24 horas. A ativação é provada em schema PostgreSQL efêmero,
+  para os cinco jobs, com `PrismaPg({ schema })`, cleanup independente e
+  timestamps iguais entre ticket, job e `availableAt`.
+- A avaliação canônica final `eval-report-2026-12-08T15-21-13Z.md` terminou
+  `clean`, com 40/40 itens PASS, 13/13 critérios verificados e teardown limpo.
+  `prd_progress.json` foi movido para `done` somente por esse contexto
+  independente.
 
 ## Verificação da fase 4 (steps 18–22)
 
-- Status: fase 4 concluída preliminarmente e pronta para PR; a feature F04
-  permanece `implementing` porque a avaliação integrada do step 23 pertence ao
-  fechamento da feature completa.
+- Status: fase 4 integrada no PR #20; a avaliação integrada do step 23 concluiu
+  a feature F04 com status `done`. Resta somente abrir e revisar o PR da fase 5.
 - Gates finais: `npm run gates` verde com lint, typecheck, arquitetura, build,
   audit, segredos, preparation/delivery/artifacts, smoke/runtime, 38/38
   integrações e 26/26 E2E, com teardown limpo.

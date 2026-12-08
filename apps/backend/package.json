@@ -10,6 +10,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:seed": "prisma db seed",
+    "prisma:reset:f04-fixtures": "tsx prisma/seed.ts --reset-f04-fixtures",
+    "prisma:seed:f04-payment-jobs": "tsx prisma/seed.ts --activate-f04-payment-jobs",
     "test": "vitest run --config vitest.config.ts",
     "architecture:dependencies": "depcruise src --config .dependency-cruiser.cjs",
     "architecture:structure": "node ../../scripts/check-architecture.ts",
