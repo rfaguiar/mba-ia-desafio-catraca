@@ -100,6 +100,61 @@ describe('authentication BFF', () => {
     expect(headers.get('content-type')).toBe('application/json');
   });
 
+  test('forwards a ticket purchase without exposing backend details', async () => {
+    const backendTicket = {
+      ticketId: 'ticket-1',
+      code: 'K8P4N2Q7RT',
+      eventId: 'event-1',
+      status: 'pending',
+      checkedIn: false,
+      priceCents: 10_000,
+      createdAt: '2027-01-10T18:00:00.000Z',
+    };
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json(backendTicket, { status: 202 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const request = new Request(
+      'http://127.0.0.1:3000/api/events/event-1/purchases',
+      {
+        method: 'POST',
+        headers: {
+          host: '127.0.0.1:3000',
+          origin: 'http://127.0.0.1:3000',
+          cookie:
+            'tracking=public; catraca_session=opaque-token; preference=dark',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ cardNumber: '4000000000000001' }),
+      },
+    );
+
+    const response = await POST(
+      request,
+      context(['events', 'event-1', 'purchases']),
+    );
+
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual(backendTicket);
+    const [target, init] = fetchMock.mock.calls[0] as [
+      URL,
+      RequestInit,
+    ];
+    expect(target.href).toBe(
+      'http://127.0.0.1:4000/api/events/event-1/purchases',
+    );
+    expect(new Headers(init.headers).get('cookie')).toBe(
+      'catraca_session=opaque-token',
+    );
+    expect(new Headers(init.headers).get('origin')).toBe(
+      'http://127.0.0.1:3000',
+    );
+    expect(await new Response(init.body).text()).toBe(
+      JSON.stringify({ cardNumber: '4000000000000001' }),
+    );
+    expect(response.headers.get('location')).toBeNull();
+  });
+
   test('forwards event edits and strips unrelated cookies', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       Response.json({ id: 'event-1', capacity: 12 }),

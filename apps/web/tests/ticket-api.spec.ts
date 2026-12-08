@@ -1,0 +1,71 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import {
+  purchaseTicket,
+  TicketApiError,
+} from '../lib/ticket-api.js';
+
+describe('ticket API browser client', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('purchases through the same-origin BFF with a sanitized output', async () => {
+    const ticket = {
+      ticketId: 'ticket-1',
+      code: 'K8P4N2Q7RT',
+      eventId: 'event/with spaces',
+      status: 'pending' as const,
+      checkedIn: false,
+      priceCents: 10_000,
+      createdAt: '2027-01-10T18:00:00.000Z',
+    };
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json(ticket, { status: 202 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await purchaseTicket(
+      'event/with spaces',
+      '4000000000000001',
+    );
+
+    expect(result).toEqual(ticket);
+    const [url, init] = fetchMock.mock.calls[0] as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe('/api/events/event%2Fwith%20spaces/purchases');
+    expect(init.method).toBe('POST');
+    expect(init.credentials).toBe('same-origin');
+    expect(init.cache).toBe('no-store');
+    expect(init.body).toBe(
+      JSON.stringify({ cardNumber: '4000000000000001' }),
+    );
+    expect(new Headers(init.headers).get('content-type')).toBe(
+      'application/json',
+    );
+  });
+
+  test.each([
+    [409, 'sold_out'],
+    [422, 'invalid_request'],
+  ])('preserves the stable purchase error %s', async (status, code) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json({ error: code }, { status }),
+      ),
+    );
+
+    const operation = purchaseTicket(
+      'event-1',
+      '4000000000000015',
+    );
+
+    await expect(operation).rejects.toBeInstanceOf(TicketApiError);
+    await expect(operation).rejects.toMatchObject({
+      status,
+      code,
+    });
+  });
+});
