@@ -10,6 +10,20 @@ export type TicketSummarySnapshot = Readonly<{
   createdAt: string;
 }>;
 
+export type ParticipantTicketSnapshot = Readonly<{
+  ticketId: string;
+  code: string;
+  status: TicketStatusValue;
+  priceCents: number;
+  createdAt: string;
+  event: Readonly<{
+    id: string;
+    name: string;
+    startsAt: string;
+    location: string;
+  }>;
+}>;
+
 export interface TicketQueries {
   getById(ticketId: string): Promise<TicketSummarySnapshot | null>;
 }
@@ -19,4 +33,10 @@ export interface ParticipantTicketQueries {
     ticketId: string,
     participantId: string,
   ): Promise<TicketSummarySnapshot | null>;
+}
+
+export interface ParticipantTicketListQueries {
+  listByParticipant(
+    participantId: string,
+  ): Promise<ReadonlyArray<ParticipantTicketSnapshot>>;
 }

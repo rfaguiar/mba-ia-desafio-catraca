@@ -14,6 +14,7 @@
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
 | 1 | Diário de implementação | concluído | `d94b870`; correções `2cc56af`, `d362240`, `564c789` e `41fdc55` | red pelo validator ausente e fixture com placeholder; testes focados 2/2 verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; scan de segredos e JSON verde; `code-simplifier` sem alteração; 0/500 linhas produtivas | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 1 / Spec 2; `2cc56af`: Standards 2 / Spec 1; `d362240`: Standards 2 / Spec 2; `564c789`: Standards 0 / Spec 0 em um contexto e Standards 1 / Spec 1 no outro; `41fdc55`: Standards 1 / Spec 1 em um contexto e Standards 2 / Spec 2 no outro; cadeia registra cada correção | execução usa worktree dedicado e branch com sufixo de fase |
+| 2 | Projeção de ingresso próprio | concluído | commit deste slice | red pelo DTO/porta ausentes; teste focado 1/1 verde; lint, typecheck, dependências, estrutura, ciclos, exports, build e `git diff --check` verdes; `code-simplifier` sem alteração; 62/500 linhas produtivas | base de API-MY-TICKETS-01/API-MY-TICKETS-02; DTO sem `participantId`, e-mail, cartão, job ou metadado interno de evento | revisão isolada após save point | a porta de listagem permanece separada da consulta de detalhe F04 |
 
 ## Evidências de validação
 
@@ -21,6 +22,8 @@
   caso de uso e adapter PostgreSQL.
 - O índice `ix_tickets_participant_created` já existe na migração entregue por
   F04; F05 o consome sem recriar schema ou duplicar persistência.
+- A projeção do step 2 copia explicitamente ingressos e evento para impedir
+  que propriedades anexadas ao snapshot atravessem para a saída.
 - O step 1 usa o seam executável `tests/unit/f05-progress.test.mjs` para
   verificar o estado de F05 e impedir placeholders no diário. O teste do
   validator permanece reproduzível por um fixture inválido que contém o
