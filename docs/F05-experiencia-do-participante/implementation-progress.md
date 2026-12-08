@@ -13,7 +13,7 @@
 
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
-| 1 | Diário de implementação | concluído | `d94b870`; correção documental pendente | JSON parseado; Markdown inspecionado; `git diff --check` e scan de segredos verdes; TDD, código, testes e gates de runtime não se aplicam a um slice documental | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 1 / Spec 2; re-revisão pendente da correção | execução usa worktree dedicado e branch com sufixo de fase |
+| 1 | Diário de implementação | concluído | `d94b870`; correções `2cc56af` e no commit atual | red pelo placeholder do diário; teste focado 1/1 verde; lint, typecheck, arquitetura, build e `git diff --check` verdes; scan de segredos e JSON verde; `code-simplifier` sem alteração; 0/500 linhas produtivas | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 1 / Spec 2; correção validada por nova revisão isolada | execução usa worktree dedicado e branch com sufixo de fase |
 
 ## Evidências de validação
 
@@ -21,9 +21,11 @@
   caso de uso e adapter PostgreSQL.
 - O índice `ix_tickets_participant_created` já existe na migração entregue por
   F04; F05 o consome sem recriar schema ou duplicar persistência.
-- O step 1 é documental: não introduz seam executável, portanto red → green,
-  código e `code-simplifier` não são aplicáveis; a inspeção de Markdown, o JSON,
-  o diff e o scan de segredos são os checks pertinentes.
+- O step 1 usa o seam executável `tests/unit/f05-progress.test.mjs` para
+  verificar o estado de F05 e impedir placeholders no diário. O ciclo falhou
+  pelo texto pendente da correção e ficou verde após a atualização da trilha.
+- O slice não contém código produtivo; `code-simplifier` não encontra escopo
+  produtivo para refatorar.
 
 ## Bloqueios e soft-fails
 
