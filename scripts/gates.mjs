@@ -50,7 +50,7 @@ try {
     await runDown();
   }
 
-  console.log('\nTodos os gates da F01 passaram.');
+  console.log('\nTodos os gates do produto passaram.');
 } catch (error) {
   console.error(
     error instanceof Error ? error.message : 'Gate falhou sem diagnóstico estruturado.',
