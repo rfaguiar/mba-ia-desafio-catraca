@@ -126,6 +126,13 @@ describe('participant ticket isolation API', () => {
     expect(body.tickets.map(({ code }) => code)).toEqual(
       expect.arrayContaining(['F05LIST01', 'F05LIST02']),
     );
+    expect(
+      body.tickets
+        .filter(({ ticketId }) =>
+          ticketId === ticketIds[0] || ticketId === ticketIds[1],
+        )
+        .map(({ ticketId }) => ticketId),
+    ).toEqual([ticketIds[0], ticketIds[1]]);
     expect(JSON.stringify(body)).not.toMatch(
       /F05BONLY1|F05PARNR1|participantId|buyerEmail|cardSuffix|jobId|ownerId|occupiedSeats/,
     );
