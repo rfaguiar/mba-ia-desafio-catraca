@@ -40,4 +40,27 @@ describe('webBaseUrlSchema', () => {
       }).success,
     ).toBe(false);
   });
+
+  test('allows the reservation probe outside production only', () => {
+    const common = {
+      webBaseUrl: 'http://127.0.0.1:3000',
+      databaseUrl: 'postgresql://catraca:catraca@localhost/catraca',
+      gatewayMode: 'simulated',
+    };
+
+    expect(
+      backendConfigSchema.safeParse({
+        ...common,
+        nodeEnv: 'test',
+        f04ReservationProbeEnabled: 'true',
+      }).success,
+    ).toBe(true);
+    expect(
+      backendConfigSchema.safeParse({
+        ...common,
+        nodeEnv: 'production',
+        f04ReservationProbeEnabled: 'true',
+      }).success,
+    ).toBe(false);
+  });
 });

@@ -3,16 +3,23 @@ import { UnauthenticatedError } from '../../../domain/_shared/errors.js';
 import {
   EventNotAvailableError,
   SoldOutError,
+  TicketNotFoundError,
 } from '../../../domain/ticket/errors.js';
 import type { ResolveSessionPrincipal } from '../../../usecase/session/resolve-session.dto.js';
 import type {
   ReserveTicketInput,
   ReserveTicketOutput,
 } from '../../../usecase/ticket/reserve-ticket.dto.js';
+import type {
+  GetTicketSummaryInput,
+  GetTicketSummaryOutput,
+} from '../../../usecase/ticket/get-ticket-summary.dto.js';
 import { buildFastifyServer } from '../fastify-server.js';
 import { SameOriginMiddleware } from '../middleware/same-origin.js';
 import type { HttpRequest } from '../types.js';
 import { AuthorizeTicketPurchaseUseCase } from '../../../usecase/ticket/authorize-ticket-purchase.usecase.js';
+import { GetTicketSummaryHandler } from './get-ticket-summary.handler.js';
+import { ReserveTicketProbeHandler } from './reserve-ticket-probe.handler.js';
 import { ReserveWebTicketHandler } from './reserve-web-ticket.handler.js';
 import { ticketRoutes } from './ticket.routes.js';
 
@@ -160,6 +167,95 @@ describe('ticket purchase HTTP route', () => {
   });
 });
 
+describe('ticket preparation probes', () => {
+  test('reserves a partner ticket without implicit user identity', async () => {
+    const reserveTicket = {
+      execute: vi.fn<ExecuteReserveTicket>().mockResolvedValue(output),
+    };
+    const app = buildProbeApp({ reserveTicket });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/f04/reservations',
+      payload: {
+        eventId: output.eventId,
+        buyerEmail: 'Carga@Example.com',
+        cardNumber: '4000000000000002',
+        participantId: participant.id,
+      },
+    });
+
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual(output);
+    expect(reserveTicket.execute).toHaveBeenCalledWith({
+      channel: 'partner',
+      eventId: output.eventId,
+      buyerEmail: 'Carga@Example.com',
+      cardNumber: '4000000000000002',
+    });
+    await app.close();
+  });
+
+  test('validates probe shape before attempting an event lookup', async () => {
+    const reserveTicket = {
+      execute: vi.fn<ExecuteReserveTicket>(),
+    };
+    const app = buildProbeApp({ reserveTicket });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/f04/reservations',
+      payload: {
+        eventId: 'missing',
+        buyerEmail: 'invalid',
+        cardNumber: '40000000000001',
+      },
+    });
+
+    expect(response.statusCode).toBe(422);
+    expect(response.json()).toMatchObject({ error: 'invalid_request' });
+    expect(reserveTicket.execute).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  test('returns and sanitizes a ticket observation', async () => {
+    const getTicketSummary = {
+      execute: vi.fn<ExecuteGetTicketSummary>().mockResolvedValue(output),
+    };
+    const app = buildProbeApp({ getTicketSummary });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/f04/tickets/${output.ticketId}`,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(output);
+    expect(getTicketSummary.execute).toHaveBeenCalledWith({
+      ticketId: output.ticketId,
+    });
+    await app.close();
+  });
+
+  test('maps a missing ticket observation', async () => {
+    const getTicketSummary = {
+      execute: vi.fn<ExecuteGetTicketSummary>().mockRejectedValue(
+        new TicketNotFoundError(),
+      ),
+    };
+    const app = buildProbeApp({ getTicketSummary });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/f04/tickets/${output.ticketId}`,
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ error: 'not_found' });
+    await app.close();
+  });
+});
+
 function buildApp(
   reserveTicket: { execute: ExecuteReserveTicket },
 ) {
@@ -184,6 +280,29 @@ function buildApp(
   });
 }
 
+function buildProbeApp(overrides: {
+  reserveTicket?: { execute: ExecuteReserveTicket };
+  getTicketSummary?: { execute: ExecuteGetTicketSummary };
+}) {
+  const reserveTicket = overrides.reserveTicket ?? {
+    execute: vi.fn<ExecuteReserveTicket>().mockResolvedValue(output),
+  };
+  const getTicketSummary = overrides.getTicketSummary ?? {
+    execute: vi.fn<ExecuteGetTicketSummary>().mockResolvedValue(output),
+  };
+  return buildFastifyServer({
+    routes: ticketRoutes({
+      reserveTicketProbeHandler: new ReserveTicketProbeHandler(
+        reserveTicket,
+      ),
+      getTicketSummaryHandler: new GetTicketSummaryHandler(
+        getTicketSummary,
+      ),
+    }),
+    logger: { level: 'error' },
+  });
+}
+
 function authenticatedHeaders(): Record<string, string> {
   return {
     cookie: 'catraca_session=participant',
@@ -194,3 +313,6 @@ function authenticatedHeaders(): Record<string, string> {
 type ExecuteReserveTicket = (
   input: ReserveTicketInput,
 ) => Promise<ReserveTicketOutput>;
+type ExecuteGetTicketSummary = (
+  input: GetTicketSummaryInput,
+) => Promise<GetTicketSummaryOutput>;

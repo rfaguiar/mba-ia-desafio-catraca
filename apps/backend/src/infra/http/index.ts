@@ -62,11 +62,7 @@ export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
           listPublicEventsHandler: dependencies.listPublicEventsHandler,
         })
       : [];
-  const tickets = dependencies.reserveWebTicketHandler
-    ? ticketRoutes({
-        reserveWebTicketHandler: dependencies.reserveWebTicketHandler,
-      })
-    : [];
+  const tickets = ticketRoutes(dependencies);
   return [
     ...healthRoutes(dependencies),
     ...foundationRoutes(dependencies),
