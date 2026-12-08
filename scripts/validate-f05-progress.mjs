@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -58,25 +58,68 @@ const commitHashes = diary
     return hashes;
   });
 
-for (const hash of new Set(commitHashes)) {
-  try {
-    await execute('git', ['rev-parse', '--verify', `${hash}^{commit}`]);
-  } catch {
-    throw new Error(`unresolved commit reference in F05 diary: ${hash}`);
-  }
+const uniqueCommitHashes = [...new Set(commitHashes)];
+const objectCheck = spawnSync(
+  'git',
+  ['cat-file', '--batch-check=%(objectname) %(objecttype)'],
+  {
+    encoding: 'utf8',
+    input: `${uniqueCommitHashes.map((hash) => `${hash}^{commit}`).join('\n')}\n`,
+  },
+);
+if (objectCheck.status !== 0) {
+  throw new Error('unable to verify commit references in F05 diary');
+}
+const checkedObjects = objectCheck.stdout
+  .trim()
+  .split(/\r?\n/u)
+  .filter(Boolean);
+if (
+  checkedObjects.length !== uniqueCommitHashes.length ||
+  checkedObjects.some((object) => !object.endsWith(' commit'))
+) {
+  throw new Error('unresolved commit reference in F05 diary');
 }
 
-const { stdout: base } = await execute('git', ['merge-base', 'HEAD', 'master']);
+let baseBranch = 'origin/master';
+try {
+  await execute('git', ['rev-parse', '--verify', 'origin/master']);
+} catch {
+  baseBranch = 'master';
+}
+const { stdout: base } = await execute('git', [
+  'merge-base',
+  'HEAD',
+  baseBranch,
+]);
 const { stdout: history } = await execute('git', [
   'log',
   `${base.trim()}..HEAD`,
   '--format=%h',
 ]);
+const { stdout: headFiles } = await execute('git', [
+  'diff-tree',
+  '--no-commit-id',
+  '--name-only',
+  '-r',
+  'HEAD',
+]);
+const auditPaths = [
+  /^docs\//u,
+  /^scripts\/gates\.mjs$/u,
+  /^scripts\/validate-f05-progress\.mjs$/u,
+  /^tests\/unit\/f05-progress\.test\.mjs$/u,
+];
+const headIsAuditOnly = headFiles
+  .trim()
+  .split(/\r?\n/u)
+  .filter(Boolean)
+  .every((path) => auditPaths.some((pattern) => pattern.test(path)));
 const previousCommits = history
   .trim()
   .split(/\r?\n/u)
   .filter(Boolean)
-  .slice(1);
+  .slice(headIsAuditOnly ? 1 : 0);
 const citedCommits = new Set(commitHashes);
 const missingCommits = previousCommits.filter((hash) => !citedCommits.has(hash));
 if (missingCommits.length > 0) {
