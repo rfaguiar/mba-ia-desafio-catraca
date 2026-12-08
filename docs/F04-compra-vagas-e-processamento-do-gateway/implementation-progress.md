@@ -45,15 +45,16 @@
 - O diário cobre slices, commits, gates, IDs de contrato/critério, revisão e
   desvios. O step 1 ainda não possui AC observável próprio; sua rastreabilidade
   é o próprio `plan.md`.
-- O estado de F04 em `docs/prd_progress.json` foi movido de `pending` para
-  `implementing`; as demais features permanecem inalteradas.
+- O estado de F04 em `docs/prd_progress.json` percorreu `pending`,
+  `implementing` e `done`; as demais features permaneceram inalteradas.
 - O step 6 materializa somente `tickets` e suas constraints de
   identidade/estado/preço; a evolução dos jobs permanece no step 7.
 - O step 7 adiciona ao job opcionalmente vinculado o lease, o timestamp de
   conclusão do gateway e a unicidade por ticket somente para pagamentos.
 - O step 8 fecha o boundary de serviço no PostgreSQL: lock do evento, contagem
   reconciliada, incremento, ingresso e job no mesmo commit.
-- A prontidão desta fase é preliminar e não substitui o evaluator canônico do
+- A prontidão intermediária foi preliminar até a avaliação canônica final; o
+  relatório limpo do step 23 substitui esse sinal e encerra a cobertura do
   contrato.
 - Step 12 explicita a porta F04 no domínio de ticket e materializa a tabela
   sanitizada dos cinco finais, sem cartões completos.
@@ -122,9 +123,8 @@
 
 ## Verificação da fase 4 (steps 18–22)
 
-- Status: fase 4 concluída preliminarmente e pronta para PR; a feature F04
-  permanece `implementing` porque a avaliação integrada do step 23 pertence ao
-  fechamento da feature completa.
+- Status: fase 4 integrada no PR #20; a avaliação integrada do step 23 concluiu
+  a feature F04 com status `done`. Resta somente abrir e revisar o PR da fase 5.
 - Gates finais: `npm run gates` verde com lint, typecheck, arquitetura, build,
   audit, segredos, preparation/delivery/artifacts, smoke/runtime, 38/38
   integrações e 26/26 E2E, com teardown limpo.
