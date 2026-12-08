@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- Status: implementação da fase 1 em andamento
+- Status: fase 1 concluída preliminarmente; PR pendente
 - Branch: `feature/F05-experiencia-do-participante-fase-01`
 - Início: 2026-12-08T17:07:00Z
 - Escopo: fase 1 — rastreabilidade e boundary de leitura
@@ -16,7 +16,7 @@
 | 1 | Diário de implementação | concluído | `d94b870`; correções `2cc56af`, `d362240`, `564c789` e `41fdc55` | red pelo validator ausente e fixture com placeholder; testes focados 2/2 verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; scan de segredos e JSON verde; `code-simplifier` sem alteração; 0/500 linhas produtivas | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 1 / Spec 2; `2cc56af`: Standards 2 / Spec 1; `d362240`: Standards 2 / Spec 2; `564c789`: Standards 0 / Spec 0 em um contexto e Standards 1 / Spec 1 no outro; `41fdc55`: Standards 1 / Spec 1 em um contexto e Standards 2 / Spec 2 no outro; cadeia registra cada correção | execução usa worktree dedicado e branch com sufixo de fase |
 | 2 | Projeção de ingresso próprio | concluído | `c8372ac`; correção `afcff93` | red pelo DTO/porta ausentes; testes focados 3/3 verdes; lint, typecheck, dependências, estrutura, ciclos, exports, build e `git diff --check` verdes; `code-simplifier` sem alteração; 66/500 linhas produtivas | base de API-MY-TICKETS-01/API-MY-TICKETS-02; DTO sem `participantId`, e-mail, cartão, job ou metadado interno de evento | revisão inicial Standards 2 / Spec 1; re-revisão `afcff93`: Standards 0 / Spec 0 | a porta de listagem evolui a query F04; o leitor de detalhe recebe apenas `getById` via `Pick` |
 | 3 | Caso de uso de listagem | concluído | `1e9c09c`; correção `3f5f4d3` | red pelo use case ausente e, na correção, pela fixture fora de ordem; 6/6 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; `code-simplifier` sem alteração; 105/500 linhas produtivas | API-MY-TICKETS-01/02/03 na autorização pelo principal, papel participante, ordem e DTO sanitizado | revisão inicial Standards 4 / Spec 1; re-revisão `3f5f4d3`: Standards 0 / Spec 0 | a autenticação 401 pertence ao HTTP da fase 2; o use case recebe principal confiável |
-| 4 | Query PostgreSQL de posse | implementado; revisão global pendente | `5d3a4f0`; correção `cdbcbc9` | red por `listByParticipant` ausente no adapter; integração real 1/1 e unitários focados 4/4 verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; `code-simplifier` sem alteração; 44/500 linhas produtivas | API-MY-TICKETS-01/02 e R09/R13 no filtro de posse, canal web, join e ordem | revisão inicial Standards 2 / Spec 1; re-revisão `cdbcbc9`: Standards 1 / Spec 0 por placeholder documental; revisão global da fase pendente | a query consome `ix_tickets_participant_created` entregue por F04 sem migration adicional |
+| 4 | Query PostgreSQL de posse | concluído | `5d3a4f0`; correções `cdbcbc9`, `09bc6f2`, `be167e3` e `e217e9c` | red por `listByParticipant` ausente; integração real 1/1 e unitários focados 4/4 verdes; `npm run gates` verde com 39/39 integrações e 26/26 E2E; `code-simplifier` sem alteração; 44/500 linhas produtivas | API-MY-TICKETS-01/02 e R09/R13 no filtro de posse, canal web, join, ordem, índice e FKs | revisão global final em dois contextos: Standards 0 / Spec 0 | a query consome `ix_tickets_participant_created` e os vínculos entregues por F04 sem migration adicional |
 
 ## Evidências de validação
 
@@ -52,4 +52,5 @@
 - A query, o DTO, o caso de uso e a integração PostgreSQL foram exercitados;
   o endpoint HTTP, BFF e UI pertencem às fases seguintes.
 - O step 4 está implementado; restam a revisão global da fase, os gates
-  oficiais integrais e o PR.
+- Fase 1 concluída: revisão global final Standards 0 / Spec 0 e
+  `npm run gates` verde; resta somente abrir o PR desta fase.
