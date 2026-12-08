@@ -12,6 +12,10 @@ const prisma = new PrismaClient({
 });
 const publishedEventId = '00000000-0000-4000-8000-000000001501';
 const draftEventId = '00000000-0000-4000-8000-000000001502';
+const concurrencyEventIds = [
+  '00000000-0000-4000-8000-000000001503',
+  '00000000-0000-4000-8000-000000001504',
+] as const;
 const ticketIds = new Set<string>();
 
 afterAll(async () => {
@@ -22,7 +26,15 @@ afterAll(async () => {
     where: { id: { in: [...ticketIds] } },
   });
   await prisma.event.deleteMany({
-    where: { id: { in: [publishedEventId, draftEventId] } },
+    where: {
+      id: {
+        in: [
+          publishedEventId,
+          draftEventId,
+          ...concurrencyEventIds,
+        ],
+      },
+    },
   });
   await prisma.$disconnect();
 });
@@ -131,6 +143,56 @@ test('exercises partner reservation and sanitized observation probes', async () 
   await expect(prisma.user.count({
     where: { email: 'carga@example.com' },
   })).resolves.toBe(0);
+});
+
+test('serializes two concurrent probe rounds at five seats', async () => {
+  const owner = await prisma.user.findUniqueOrThrow({
+    where: { email: 'organizer-a@catraca.local' },
+  });
+  await prisma.event.createMany({
+    data: concurrencyEventIds.map((id, index) => ({
+      id,
+      ownerId: owner.id,
+      name: `Concorrência probe F04 ${index + 1}`,
+      startsAt: new Date(Date.now() + 86_400_000),
+      location: 'Online',
+      capacity: 5,
+      occupiedSeats: 0,
+      priceCents: 10_000,
+      status: 'published',
+    })),
+  });
+
+  for (const eventId of concurrencyEventIds) {
+    const responses = await Promise.all(
+      Array.from({ length: 30 }, (_, index) =>
+        reserve({
+          eventId,
+          buyerEmail: `carga-${index}@example.com`,
+          cardNumber: '4000000000000004',
+        }),
+      ),
+    );
+    const accepted = responses.filter((response) => response.status === 202);
+    const conflicts = responses.filter((response) => response.status === 409);
+    expect(accepted).toHaveLength(5);
+    expect(conflicts).toHaveLength(25);
+    for (const response of accepted) {
+      const body = await response.json() as { ticketId: string };
+      ticketIds.add(body.ticketId);
+    }
+    for (const response of conflicts) {
+      expect(await response.json()).toEqual({ error: 'sold_out' });
+    }
+    const [event, tickets, jobs] = await Promise.all([
+      prisma.event.findUniqueOrThrow({ where: { id: eventId } }),
+      prisma.ticket.count({ where: { eventId } }),
+      prisma.foundationJob.count({ where: { ticket: { eventId } } }),
+    ]);
+    expect(event.occupiedSeats).toBe(5);
+    expect(tickets).toBe(5);
+    expect(jobs).toBe(5);
+  }
 });
 
 function reserve(body: Record<string, unknown>): Promise<Response> {
