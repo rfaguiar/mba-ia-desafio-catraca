@@ -90,6 +90,9 @@ if (
 ) {
   throw new Error('unresolved commit reference in F05 diary');
 }
+const citedCommits = new Set(
+  checkedObjects.map((object) => object.split(' ', 1)[0]),
+);
 
 let baseBranch = 'origin/master';
 try {
@@ -111,7 +114,7 @@ const { stdout: base } = await execute('git', [
 const { stdout: history } = await execute('git', [
   'log',
   `${base.trim()}..${phaseHead}`,
-  '--format=%h',
+  '--format=%H',
 ]);
 const { stdout: headFiles } = await execute('git', [
   'diff-tree',
@@ -120,23 +123,20 @@ const { stdout: headFiles } = await execute('git', [
   '-r',
   phaseHead,
 ]);
-const auditPaths = [
-  /^docs\//u,
-  /^scripts\/gates\.mjs$/u,
-  /^scripts\/validate-f05-progress\.mjs$/u,
-  /^tests\/unit\/f05-progress\.test\.mjs$/u,
-];
+const auditPaths = new Set([
+  'docs/prd_progress.json',
+  'docs/F05-experiencia-do-participante/implementation-progress.md',
+]);
 const headIsAuditOnly = headFiles
   .trim()
   .split(/\r?\n/u)
   .filter(Boolean)
-  .every((path) => auditPaths.some((pattern) => pattern.test(path)));
+  .every((path) => auditPaths.has(path));
 const previousCommits = history
   .trim()
   .split(/\r?\n/u)
   .filter(Boolean)
   .slice(headIsAuditOnly ? 1 : 0);
-const citedCommits = new Set(commitHashes);
 const missingCommits = previousCommits.filter((hash) => !citedCommits.has(hash));
 if (missingCommits.length > 0) {
   throw new Error(

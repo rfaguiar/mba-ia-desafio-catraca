@@ -127,9 +127,12 @@ test('F05 validator resolves the pull request head of a synthetic merge', async 
       '--short=7',
       'HEAD',
     ]);
-    await mkdir(join(directory, 'docs', 'F05-feature'), { recursive: true });
+    await mkdir(
+      join(directory, 'docs', 'F05-experiencia-do-participante'),
+      { recursive: true },
+    );
     await writeFile(
-      join(directory, 'docs', 'progress.json'),
+      join(directory, 'docs', 'prd_progress.json'),
       JSON.stringify({
         features: {
           F05: {
@@ -142,7 +145,12 @@ test('F05 validator resolves the pull request head of a synthetic merge', async 
     );
     const commit = featureCommit.trim();
     await writeFile(
-      join(directory, 'docs', 'F05-feature', 'implementation-progress.md'),
+      join(
+        directory,
+        'docs',
+        'F05-experiencia-do-participante',
+        'implementation-progress.md',
+      ),
       [1, 2, 3, 4]
         .map(
           (step) =>
@@ -164,11 +172,11 @@ test('F05 validator resolves the pull request head of a synthetic merge', async 
       process.execPath,
       [
         validator,
-        join(directory, 'docs', 'progress.json'),
+        join(directory, 'docs', 'prd_progress.json'),
         join(
           directory,
           'docs',
-          'F05-feature',
+          'F05-experiencia-do-participante',
           'implementation-progress.md',
         ),
       ],
