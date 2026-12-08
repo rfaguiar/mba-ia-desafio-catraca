@@ -12,8 +12,8 @@ const [progressSource, diary] = await Promise.all([
 const progress = JSON.parse(progressSource).features?.F05;
 
 if (!progress) throw new Error('F05 progress entry is missing');
-if (progress.status !== 'implementing') {
-  throw new Error(`F05 must remain implementing, received ${progress.status}`);
+if (!['implementing', 'implemented', 'done'].includes(progress.status)) {
+  throw new Error(`F05 progress is not active, received ${progress.status}`);
 }
 if (
   !progress.started_at ||
@@ -25,7 +25,11 @@ if (
 if (!/\|\s*1\s*\|\s*Diário de implementação\s*\|\s*concluído\s*\|/u.test(diary)) {
   throw new Error('F05 implementation diary is missing step 1 completion');
 }
-if (/(?:correção|commit)[^|]*(?:pendente|atual)/isu.test(diary)) {
+if (
+  /(?:correção|commit)[^|]*(?:pendente|atual|deste slice|desta cadeia)/isu.test(
+    diary,
+  )
+) {
   throw new Error('audit placeholder remains in F05 diary');
 }
 

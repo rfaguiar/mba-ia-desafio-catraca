@@ -181,4 +181,29 @@ test('lists only the participant web tickets with a sanitized event projection',
     '(participant_id, created_at DESC)',
   );
   expect(indexes[0]?.indexdef).toContain('WHERE (participant_id IS NOT NULL)');
+
+  const foreignKeys = await prisma.$queryRaw<Array<{
+    constraint: string;
+    definition: string;
+  }>>`
+    SELECT
+      "conname" AS "constraint",
+      pg_get_constraintdef("oid") AS "definition"
+    FROM "pg_constraint"
+    WHERE "conrelid" = 'tickets'::regclass
+      AND "conname" IN ('fk_tickets_participant', 'fk_tickets_event')
+  `;
+  expect(
+    Object.fromEntries(
+      foreignKeys.map(({ constraint, definition }) => [
+        constraint,
+        definition,
+      ]),
+    ),
+  ).toEqual({
+    fk_tickets_event:
+      'FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE RESTRICT',
+    fk_tickets_participant:
+      'FOREIGN KEY (participant_id) REFERENCES users(id) ON DELETE RESTRICT',
+  });
 });

@@ -15,7 +15,7 @@
 |---|---|---|---|---|---|---|---|
 | 1 | Diário de implementação | concluído | `d94b870`; correções `2cc56af`, `d362240`, `564c789` e `41fdc55` | red pelo validator ausente e fixture com placeholder; testes focados 2/2 verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; scan de segredos e JSON verde; `code-simplifier` sem alteração; 0/500 linhas produtivas | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 1 / Spec 2; `2cc56af`: Standards 2 / Spec 1; `d362240`: Standards 2 / Spec 2; `564c789`: Standards 0 / Spec 0 em um contexto e Standards 1 / Spec 1 no outro; `41fdc55`: Standards 1 / Spec 1 em um contexto e Standards 2 / Spec 2 no outro; cadeia registra cada correção | execução usa worktree dedicado e branch com sufixo de fase |
 | 2 | Projeção de ingresso próprio | concluído | `c8372ac`; correção `afcff93` | red pelo DTO/porta ausentes; testes focados 3/3 verdes; lint, typecheck, dependências, estrutura, ciclos, exports, build e `git diff --check` verdes; `code-simplifier` sem alteração; 66/500 linhas produtivas | base de API-MY-TICKETS-01/API-MY-TICKETS-02; DTO sem `participantId`, e-mail, cartão, job ou metadado interno de evento | revisão inicial Standards 2 / Spec 1; re-revisão `afcff93`: Standards 0 / Spec 0 | a porta de listagem evolui a query F04; o leitor de detalhe recebe apenas `getById` via `Pick` |
-| 3 | Caso de uso de listagem | concluído | `1e9c09c`; correção desta cadeia | red pelo use case ausente e, na correção, pela fixture fora de ordem; 6/6 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; `code-simplifier` sem alteração; 105/500 linhas produtivas | API-MY-TICKETS-01/02/03 na autorização pelo principal, papel participante, ordem e DTO sanitizado | revisão inicial Standards 4 / Spec 1; correção elimina autenticação do use case, estreita DI/PII e ordena descendentemente | a autenticação 401 pertence ao HTTP da fase 2; o use case recebe principal confiável |
+| 3 | Caso de uso de listagem | concluído | `1e9c09c`; correção `3f5f4d3` | red pelo use case ausente e, na correção, pela fixture fora de ordem; 6/6 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; `code-simplifier` sem alteração; 105/500 linhas produtivas | API-MY-TICKETS-01/02/03 na autorização pelo principal, papel participante, ordem e DTO sanitizado | revisão inicial Standards 4 / Spec 1; re-revisão `3f5f4d3`: Standards 0 / Spec 0 | a autenticação 401 pertence ao HTTP da fase 2; o use case recebe principal confiável |
 | 4 | Query PostgreSQL de posse | implementado; revisão global pendente | `5d3a4f0`; correção `cdbcbc9` | red por `listByParticipant` ausente no adapter; integração real 1/1 e unitários focados 4/4 verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; `code-simplifier` sem alteração; 44/500 linhas produtivas | API-MY-TICKETS-01/02 e R09/R13 no filtro de posse, canal web, join e ordem | revisão inicial Standards 2 / Spec 1; re-revisão `cdbcbc9`: Standards 1 / Spec 0 por placeholder documental; revisão global da fase pendente | a query consome `ix_tickets_participant_created` entregue por F04 sem migration adicional |
 
 ## Evidências de validação
@@ -33,7 +33,8 @@
   tickets de parceiro não atravessam a projeção.
 - A integração do step 4 consulta `pg_indexes` e falha se o
   `ix_tickets_participant_created` ou sua definição parcial/descendente
-  desaparecer.
+  desaparecer; também prova as FKs `tickets.participant_id → users.id` e
+  `tickets.event_id → events.id` nos catálogos PostgreSQL.
 - O step 1 usa o seam público do script
   `scripts/validate-f05-progress.mjs`; o teste invoca sua CLI contra o workspace
   e contra um fixture inválido, sem depender de helper interno.

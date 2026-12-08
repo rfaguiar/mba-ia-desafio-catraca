@@ -22,6 +22,7 @@ const staticGates = [
   ['build', [npm, ['run', 'build']]],
   ['dependencies', [npm, ['audit', '--audit-level=high']]],
   ['secrets', [process.execPath, ['scripts/scan-secrets.mjs']]],
+  ['f05-progress', [process.execPath, ['scripts/validate-f05-progress.mjs']]],
   ['preparation', [process.execPath, ['scripts/validate-preparation.mjs']]],
   ['delivery', [process.execPath, ['scripts/validate-delivery.mjs']]],
   ...(existsSync(resolve(repositoryRoot, 'scripts', 'validate-artifacts.mjs'))
