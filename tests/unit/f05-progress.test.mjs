@@ -156,7 +156,7 @@ test('F05 validator resolves the pull request head of a synthetic merge', async 
     ]);
     await git(directory, ['checkout', '-b', 'feature/F05-merge-fixture']);
     const featurePaths = [
-      'docs/F05-experiencia-do-participante/audit.txt',
+      'docs/F05-experiencia-do-participante/implementation-progress.md',
       'apps/backend/src/domain/ticket/ticket.queries.ts',
       'apps/backend/src/usecase/ticket/list-participant-tickets.usecase.ts',
       'apps/backend/src/infra/queries/ticket/ticket.prisma-queries.ts',

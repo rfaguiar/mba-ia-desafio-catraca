@@ -164,7 +164,8 @@ const stepScopes = new Map([
   [
     1,
     [
-      /^docs\//u,
+      /^docs\/prd_progress\.json$/u,
+      /^docs\/F05-experiencia-do-participante\/implementation-progress\.md$/u,
       /^scripts\/gates\.mjs$/u,
       /^scripts\/validate-f05-progress\.mjs$/u,
       /^tests\/unit\/f05-progress\.test\.mjs$/u,
@@ -208,22 +209,18 @@ for (const line of diary.split(/\r?\n/u)) {
   )) {
     const fullHash = resolvedCommit.get(shortHash);
     const files = fullHash ? filesByCommit.get(fullHash) : undefined;
-    const productiveFiles = files?.filter(
-      (path) =>
-        !(
-          path === 'docs/prd_progress.json' ||
-          path ===
-            'docs/F05-experiencia-do-participante/implementation-progress.md'
-        ),
-    );
+    const productiveFiles =
+      files?.filter(
+        (path) =>
+          !(
+            path === 'docs/prd_progress.json' ||
+            path ===
+              'docs/F05-experiencia-do-participante/implementation-progress.md'
+          ),
+      ) ?? [];
     if (
-      !productiveFiles ||
-      (step !== 1 &&
-        productiveFiles.length === 0) ||
-      (productiveFiles.length > 0 &&
-        !productiveFiles.some((path) =>
-          scope.some((pattern) => pattern.test(path)),
-        ))
+      !files?.some((path) => scope.some((pattern) => pattern.test(path))) ||
+      (step !== 1 && productiveFiles.length === 0)
     ) {
       throw new Error(
         `F05 diary step ${step} cites a commit outside its scope: ${shortHash}`,
