@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { hash } from 'argon2';
-import { PrismaClient } from '../generated/client/client.js';
+import { PrismaClient, type Prisma } from '../generated/client/client.js';
 import { eventFixtures } from './event-fixtures.js';
 import {
   f04EventFixtures,
@@ -30,6 +30,17 @@ const accounts = [
 ] as const;
 
 const preparationJobId = '00000000-0000-4000-8000-000000000001';
+type EventFixture = {
+  id: string;
+  name: string;
+  ownerEmail: string;
+  startsInDays: number;
+  location: string;
+  capacity: number;
+  occupiedSeats: number;
+  priceCents: number;
+  status: string;
+};
 
 const databaseUrl = process.env['DATABASE_URL'];
 if (!databaseUrl) {
@@ -84,70 +95,45 @@ async function seed(): Promise<void> {
     });
 
     for (const fixture of eventFixtures) {
-      const owner = await transaction.user.findUnique({
-        where: { email: fixture.ownerEmail },
-      });
-      if (!owner) {
-        throw new Error(`Event fixture owner is missing: ${fixture.ownerEmail}`);
-      }
-      const existing = await transaction.event.findUnique({
-        where: { id: fixture.id },
-        select: { startsAt: true },
-      });
-      const startsAt = futureStart(fixture.startsInDays, seedStartedAt);
-      const update =
-        existing && existing.startsAt > seedStartedAt
-          ? {}
-          : { startsAt };
-
-      await transaction.event.upsert({
-        where: { id: fixture.id },
-        create: {
-          id: fixture.id,
-          ownerId: owner.id,
-          name: fixture.name,
-          startsAt,
-          location: fixture.location,
-          capacity: fixture.capacity,
-          occupiedSeats: fixture.occupiedSeats,
-          priceCents: fixture.priceCents,
-          status: fixture.status,
-        },
-        update,
-      });
+      await upsertEventFixture(
+        transaction,
+        fixture,
+        seedStartedAt,
+        false,
+      );
     }
 
+    const f04EventIds = f04EventFixtures.map(({ id }) => id);
+    const f04TicketIds = f04TicketFixtures.map(({ id }) => id);
+    const staleTickets = await transaction.ticket.findMany({
+      where: {
+        eventId: { in: f04EventIds },
+        id: { notIn: f04TicketIds },
+      },
+      select: { id: true },
+    });
+    const staleTicketIds = staleTickets.map(({ id }) => id);
+    await transaction.foundationJob.deleteMany({
+      where: { ticketId: { in: staleTicketIds } },
+    });
+    await transaction.ticket.deleteMany({
+      where: { id: { in: staleTicketIds } },
+    });
+
     for (const fixture of f04EventFixtures) {
-      const owner = await transaction.user.findUniqueOrThrow({
-        where: { email: fixture.ownerEmail },
-      });
-      await transaction.event.upsert({
-        where: { id: fixture.id },
-        create: {
-          id: fixture.id,
-          ownerId: owner.id,
+      await upsertEventFixture(
+        transaction,
+        {
+          ...fixture,
           name: fixture.handle,
-          startsAt: futureStart(fixture.startsInDays, seedStartedAt),
-          location: fixture.location,
-          capacity: fixture.capacity,
-          occupiedSeats: fixture.occupiedSeats,
-          priceCents: fixture.priceCents,
-          status: fixture.status,
         },
-        update: {
-          ownerId: owner.id,
-          name: fixture.handle,
-          startsAt: futureStart(fixture.startsInDays, seedStartedAt),
-          location: fixture.location,
-          capacity: fixture.capacity,
-          occupiedSeats: fixture.occupiedSeats,
-          priceCents: fixture.priceCents,
-          status: fixture.status,
-        },
-      });
+        seedStartedAt,
+        true,
+      );
     }
 
     for (const fixture of f04TicketFixtures) {
+      const buyerEmail = `f04-${fixture.id.slice(-3)}@example.com`;
       const isPending = fixture.status === 'pending';
       const completedAt = isPending ? null : seedStartedAt;
       await transaction.ticket.upsert({
@@ -156,7 +142,7 @@ async function seed(): Promise<void> {
           id: fixture.id,
           eventId: fixture.eventId,
           channel: 'partner',
-          buyerEmail: `${fixture.handle}@example.com`,
+          buyerEmail,
           priceCents: fixture.priceCents,
           code: fixture.code,
           status: fixture.status,
@@ -168,7 +154,7 @@ async function seed(): Promise<void> {
           eventId: fixture.eventId,
           participantId: null,
           channel: 'partner',
-          buyerEmail: `${fixture.handle}@example.com`,
+          buyerEmail,
           priceCents: fixture.priceCents,
           code: fixture.code,
           status: fixture.status,
@@ -211,6 +197,44 @@ async function seed(): Promise<void> {
         },
       });
     }
+  });
+}
+
+async function upsertEventFixture(
+  transaction: Prisma.TransactionClient,
+  fixture: EventFixture,
+  seedStartedAt: Date,
+  refreshExisting: boolean,
+): Promise<void> {
+  const owner = await transaction.user.findUniqueOrThrow({
+    where: { email: fixture.ownerEmail },
+  });
+  const startsAt = futureStart(fixture.startsInDays, seedStartedAt);
+  const values = {
+    ownerId: owner.id,
+    name: fixture.name,
+    startsAt,
+    location: fixture.location,
+    capacity: fixture.capacity,
+    occupiedSeats: fixture.occupiedSeats,
+    priceCents: fixture.priceCents,
+    status: fixture.status,
+  };
+  const existing = refreshExisting
+    ? null
+    : await transaction.event.findUnique({
+        where: { id: fixture.id },
+        select: { startsAt: true },
+      });
+  const update =
+    refreshExisting || !existing || existing.startsAt <= seedStartedAt
+      ? values
+      : {};
+
+  await transaction.event.upsert({
+    where: { id: fixture.id },
+    create: { id: fixture.id, ...values },
+    update,
   });
 }
 
