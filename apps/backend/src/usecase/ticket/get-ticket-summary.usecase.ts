@@ -1,12 +1,12 @@
 import { TicketNotFoundError } from '../../domain/ticket/errors.js';
-import type { TicketQueries } from '../../domain/ticket/ticket.queries.js';
+import type { TicketDetailQueries } from '../../domain/ticket/ticket.queries.js';
 import type {
   GetTicketSummaryInput,
   GetTicketSummaryOutput,
 } from './get-ticket-summary.dto.js';
 
 export class GetTicketSummaryUseCase {
-  constructor(private readonly ticketQueries: TicketQueries) {}
+  constructor(private readonly ticketQueries: TicketDetailQueries) {}
 
   async execute(input: GetTicketSummaryInput): Promise<GetTicketSummaryOutput> {
     const ticket = await this.ticketQueries.getById(input.ticketId);

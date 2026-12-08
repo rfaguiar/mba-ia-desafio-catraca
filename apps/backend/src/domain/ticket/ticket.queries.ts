@@ -26,17 +26,16 @@ export type ParticipantTicketSnapshot = Readonly<{
 
 export interface TicketQueries {
   getById(ticketId: string): Promise<TicketSummarySnapshot | null>;
+  listByParticipant(
+    participantId: string,
+  ): Promise<ReadonlyArray<ParticipantTicketSnapshot>>;
 }
+
+export type TicketDetailQueries = Pick<TicketQueries, 'getById'>;
 
 export interface ParticipantTicketQueries {
   getByIdForParticipant(
     ticketId: string,
     participantId: string,
   ): Promise<TicketSummarySnapshot | null>;
-}
-
-export interface ParticipantTicketListQueries {
-  listByParticipant(
-    participantId: string,
-  ): Promise<ReadonlyArray<ParticipantTicketSnapshot>>;
 }

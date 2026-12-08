@@ -1,5 +1,4 @@
 import type {
-  ParticipantTicketListQueries,
   ParticipantTicketSnapshot,
 } from '../../domain/ticket/ticket.queries.js';
 
@@ -22,7 +21,7 @@ export type ListParticipantTicketsOutput = Readonly<{
 }>;
 
 export function toOutput(
-  tickets: Awaited<ReturnType<ParticipantTicketListQueries['listByParticipant']>>,
+  tickets: ReadonlyArray<ParticipantTicketSnapshot>,
 ): ListParticipantTicketsOutput {
   return {
     tickets: tickets.map((ticket) => ({

@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import type {
-  TicketQueries,
+  TicketDetailQueries,
   TicketSummarySnapshot,
 } from '../../domain/ticket/ticket.queries.js';
 import { TicketNotFoundError } from '../../domain/ticket/errors.js';
@@ -24,7 +24,7 @@ describe('GetTicketSummaryUseCase', () => {
       cardSuffix: '0001',
       jobId: '72f2fb4a-3dd1-4ca1-ae66-83c0e7d2d4f4',
     });
-    const queries: TicketQueries = {
+    const queries: TicketDetailQueries = {
       getById: vi.fn().mockResolvedValue(queryResult),
     };
     const useCase = new GetTicketSummaryUseCase(queries);
@@ -40,7 +40,7 @@ describe('GetTicketSummaryUseCase', () => {
   });
 
   test('reports an absent ticket with a neutral not-found error', async () => {
-    const queries: TicketQueries = {
+    const queries: TicketDetailQueries = {
       getById: vi.fn().mockResolvedValue(null),
     };
     const useCase = new GetTicketSummaryUseCase(queries);

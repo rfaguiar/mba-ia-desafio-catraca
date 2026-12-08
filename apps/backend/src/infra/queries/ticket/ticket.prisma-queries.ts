@@ -1,13 +1,13 @@
 import type { PrismaClient } from '../../../../generated/client/client.js';
 import type {
   ParticipantTicketQueries,
-  TicketQueries,
+  TicketDetailQueries,
   TicketSummarySnapshot,
 } from '../../../domain/ticket/ticket.queries.js';
 import { TicketStatus } from '../../../domain/ticket/ticket-status.vo.js';
 
 export class TicketPrismaQueries
-implements TicketQueries, ParticipantTicketQueries {
+implements TicketDetailQueries, ParticipantTicketQueries {
   constructor(private readonly prisma: PrismaClient) {}
 
   async getById(ticketId: string): Promise<TicketSummarySnapshot | null> {
