@@ -87,14 +87,20 @@ try {
 } catch {
   baseBranch = 'master';
 }
+const phaseHead = process.env['GITHUB_HEAD_REF'] ? 'HEAD^2' : 'HEAD';
+try {
+  await execute('git', ['rev-parse', '--verify', phaseHead]);
+} catch {
+  throw new Error(`unable to resolve F05 phase head: ${phaseHead}`);
+}
 const { stdout: base } = await execute('git', [
   'merge-base',
-  'HEAD',
+  phaseHead,
   baseBranch,
 ]);
 const { stdout: history } = await execute('git', [
   'log',
-  `${base.trim()}..HEAD`,
+  `${base.trim()}..${phaseHead}`,
   '--format=%h',
 ]);
 const { stdout: headFiles } = await execute('git', [
@@ -102,7 +108,7 @@ const { stdout: headFiles } = await execute('git', [
   '--no-commit-id',
   '--name-only',
   '-r',
-  'HEAD',
+  phaseHead,
 ]);
 const auditPaths = [
   /^docs\//u,
