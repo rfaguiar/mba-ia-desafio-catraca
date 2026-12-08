@@ -14,7 +14,8 @@
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
 | 1 | Diário de implementação | concluído | `d94b870`; correções `2cc56af`, `d362240`, `564c789` e `41fdc55` | red pelo validator ausente e fixture com placeholder; testes focados 2/2 verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; scan de segredos e JSON verde; `code-simplifier` sem alteração; 0/500 linhas produtivas | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 1 / Spec 2; `2cc56af`: Standards 2 / Spec 1; `d362240`: Standards 2 / Spec 2; `564c789`: Standards 0 / Spec 0 em um contexto e Standards 1 / Spec 1 no outro; `41fdc55`: Standards 1 / Spec 1 em um contexto e Standards 2 / Spec 2 no outro; cadeia registra cada correção | execução usa worktree dedicado e branch com sufixo de fase |
-| 2 | Projeção de ingresso próprio | concluído | `c8372ac`; correção desta cadeia | red pelo DTO/porta ausentes; testes focados 3/3 verdes; lint, typecheck, dependências, estrutura, ciclos, exports, build e `git diff --check` verdes; `code-simplifier` sem alteração; 66/500 linhas produtivas | base de API-MY-TICKETS-01/API-MY-TICKETS-02; DTO sem `participantId`, e-mail, cartão, job ou metadado interno de evento | revisão inicial Standards 2 / Spec 1; correção migra a listagem para `TicketQueries.listByParticipant` e remove indirection do mapper | a porta de listagem evolui a query F04; o leitor de detalhe recebe apenas `getById` via `Pick` |
+| 2 | Projeção de ingresso próprio | concluído | `c8372ac`; correção `afcff93` | red pelo DTO/porta ausentes; testes focados 3/3 verdes; lint, typecheck, dependências, estrutura, ciclos, exports, build e `git diff --check` verdes; `code-simplifier` sem alteração; 66/500 linhas produtivas | base de API-MY-TICKETS-01/API-MY-TICKETS-02; DTO sem `participantId`, e-mail, cartão, job ou metadado interno de evento | revisão inicial Standards 2 / Spec 1; re-revisão `afcff93`: Standards 0 / Spec 0 | a porta de listagem evolui a query F04; o leitor de detalhe recebe apenas `getById` via `Pick` |
+| 3 | Caso de uso de listagem | concluído | commit deste slice | red pelo use case ausente; 7/7 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; `code-simplifier` sem alteração; 105/500 linhas produtivas | API-MY-TICKETS-01/02/03 na autorização pelo principal, papel participante e DTO sanitizado | revisão isolada após save point | a identidade extra enviada pelo cliente existe somente no teste de ignorância e nunca entra no tipo de entrada |
 
 ## Evidências de validação
 
@@ -24,6 +25,8 @@
   F04; F05 o consome sem recriar schema ou duplicar persistência.
 - A projeção do step 2 copia explicitamente ingressos e evento para impedir
   que propriedades anexadas ao snapshot atravessem para a saída.
+- O step 3 rejeita ausência de sessão com `UnauthenticatedError`, papel não
+  participante com `ForbiddenError` e consulta exclusivamente `principal.id`.
 - O step 1 usa o seam executável `tests/unit/f05-progress.test.mjs` para
   verificar o estado de F05 e impedir placeholders no diário. O teste do
   validator permanece reproduzível por um fixture inválido que contém o

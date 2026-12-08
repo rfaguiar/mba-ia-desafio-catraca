@@ -1,6 +1,11 @@
 import type {
   ParticipantTicketSnapshot,
 } from '../../domain/ticket/ticket.queries.js';
+import type { IdentityPrincipalSnapshot } from '../../domain/authorization/identity-principal.vo.js';
+
+export type ListParticipantTicketsInput = Readonly<{
+  principal: IdentityPrincipalSnapshot | null;
+}>;
 
 export type ListParticipantTicketsOutput = Readonly<{
   tickets: ReadonlyArray<
