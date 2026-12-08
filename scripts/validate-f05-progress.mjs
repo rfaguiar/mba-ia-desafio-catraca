@@ -99,6 +99,19 @@ const resolvedCommit = new Map(
     checkedObjects[index]?.split(' ', 1)[0],
   ]),
 );
+const citedStepsByCommit = new Map();
+for (const line of diary.split(/\r?\n/u)) {
+  const stepMatch = line.match(/^\|\s*(\d+)\s*\|/u);
+  if (!stepMatch) continue;
+  const commitColumn = line.split('|')[4] ?? '';
+  for (const [, hash] of commitColumn.matchAll(/`([0-9a-f]{7,40})`/giu)) {
+    const fullHash = resolvedCommit.get(hash);
+    if (!fullHash) continue;
+    const steps = citedStepsByCommit.get(fullHash) ?? new Set();
+    steps.add(Number(stepMatch[1]));
+    citedStepsByCommit.set(fullHash, steps);
+  }
+}
 
 let baseBranch = 'origin/master';
 try {
@@ -163,6 +176,7 @@ const stepScopes = new Map([
       /^apps\/backend\/src\/domain\/ticket\/ticket\.queries\.ts$/u,
       /^apps\/backend\/src\/usecase\/ticket\/list-participant-tickets\.dto/u,
       /^apps\/backend\/src\/usecase\/ticket\/get-ticket-summary/u,
+      /^apps\/backend\/src\/infra\/queries\/ticket\/ticket\.prisma-queries\.ts$/u,
     ],
   ],
   [
@@ -194,9 +208,44 @@ for (const line of diary.split(/\r?\n/u)) {
   )) {
     const fullHash = resolvedCommit.get(shortHash);
     const files = fullHash ? filesByCommit.get(fullHash) : undefined;
-    if (!files?.some((path) => scope.some((pattern) => pattern.test(path)))) {
+    const productiveFiles = files?.filter(
+      (path) =>
+        !(
+          path === 'docs/prd_progress.json' ||
+          path ===
+            'docs/F05-experiencia-do-participante/implementation-progress.md'
+        ),
+    );
+    if (
+      !productiveFiles ||
+      (step !== 1 &&
+        productiveFiles.length === 0) ||
+      (productiveFiles.length > 0 &&
+        !productiveFiles.some((path) =>
+          scope.some((pattern) => pattern.test(path)),
+        ))
+    ) {
       throw new Error(
         `F05 diary step ${step} cites a commit outside its scope: ${shortHash}`,
+      );
+    }
+  }
+}
+for (const [fullHash, steps] of citedStepsByCommit) {
+  for (const path of filesByCommit.get(fullHash) ?? []) {
+    if (
+      path === 'docs/prd_progress.json' ||
+      path ===
+        'docs/F05-experiencia-do-participante/implementation-progress.md'
+    ) {
+      continue;
+    }
+    const covered = [...steps].some((step) =>
+      stepScopes.get(step)?.some((pattern) => pattern.test(path)),
+    );
+    if (!covered) {
+      throw new Error(
+        `F05 diary does not associate ${path} with a cited step`,
       );
     }
   }

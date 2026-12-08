@@ -83,6 +83,42 @@ test('F05 tracking validator rejects unresolved audit placeholders', async () =>
     await writeFile(
       diaryPath,
       [
+        '| 1 | Diário | concluído | `d94b870` |',
+        '| 2 | Projeção | concluído | `d94b870` |',
+        '| 3 | Caso de uso | concluído | `d94b870` |',
+        '| 4 | Query | concluído | `d94b870` |',
+      ].join('\n'),
+    );
+    await assert.rejects(
+      execute(process.execPath, [
+        validator,
+        progressPath,
+        diaryPath,
+      ]),
+      /outside its scope/u,
+    );
+
+    await writeFile(
+      diaryPath,
+      [
+        '| 1 | Diário | concluído | `e1d31bf` |',
+        '| 2 | Projeção | concluído | `e1d31bf` |',
+        '| 3 | Caso de uso | concluído | `e1d31bf` |',
+        '| 4 | Query | concluído | `e1d31bf` |',
+      ].join('\n'),
+    );
+    await assert.rejects(
+      execute(process.execPath, [
+        validator,
+        progressPath,
+        diaryPath,
+      ]),
+      /outside the phase range/u,
+    );
+
+    await writeFile(
+      diaryPath,
+      [
         '| 1 | Diário de implementação | concluído | `deadbee` |',
         '| 2 | Projeção | concluído | `deadbee` |',
         '| 3 | Caso de uso | concluído | `deadbee` |',
