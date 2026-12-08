@@ -281,7 +281,6 @@ const { stdout: headFiles } = await execute('git', [
 const auditPaths = new Set([
   'docs/prd_progress.json',
   'docs/F05-experiencia-do-participante/implementation-progress.md',
-  'scripts/validate-f05-progress.mjs',
 ]);
 const headFileList = headFiles
   .trim()
