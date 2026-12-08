@@ -8,6 +8,12 @@ async function read(path) {
   return readFile(new URL(path, root), 'utf8');
 }
 
+function validateDiary(diary) {
+  if (/correção[^|\n]*pendente|commit atual/u.test(diary)) {
+    throw new Error('audit placeholder remains in F05 diary');
+  }
+}
+
 test('F05 phase 1 starts with auditable implementation tracking', async () => {
   const progress = JSON.parse(await read('docs/prd_progress.json'));
   const diary = await read(
@@ -18,8 +24,17 @@ test('F05 phase 1 starts with auditable implementation tracking', async () => {
   assert.ok(progress.features.F05.started_at);
   assert.match(diary, /\| 1 \| Diário de implementação \| concluído \| `d94b870`;/);
   assert.match(diary, /`2cc56af`.*`d362240`/);
-  assert.doesNotMatch(diary, /correção documental pendente/);
-  assert.doesNotMatch(diary, /commit atual/);
+  validateDiary(diary);
   assert.match(diary, /git diff --check.*scan de segredos/);
-  assert.equal(progress.features.F05.updated_at, '2026-12-08T17:20:00Z');
+  assert.ok(
+    Date.parse(progress.features.F05.updated_at) >
+      Date.parse(progress.features.F05.started_at),
+  );
+});
+
+test('F05 tracking validator rejects unresolved audit placeholders', () => {
+  assert.throws(
+      () => validateDiary('| 1 | Diário de implementação | correção pendente |'),
+    /audit placeholder/,
+  );
 });

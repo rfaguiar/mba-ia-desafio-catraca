@@ -13,7 +13,7 @@
 
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
-| 1 | Diário de implementação | concluído | `d94b870`; correções `2cc56af` e `d362240` | red pelo placeholder do diário; teste focado 1/1 verde; lint, typecheck, arquitetura, build e `git diff --check` verdes; scan de segredos e JSON verde; `code-simplifier` sem alteração; 0/500 linhas produtivas | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 1 / Spec 2; revisão de `2cc56af`: Standards 2 / Spec 1; revisão de `d362240`: Standards 2 / Spec 2; cadeia registra cada correção | execução usa worktree dedicado e branch com sufixo de fase |
+| 1 | Diário de implementação | concluído | `d94b870`; correções `2cc56af`, `d362240` e `564c789` | red pelo validator ausente e placeholders do diário; testes focados 2/2 verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; scan de segredos e JSON verde; `code-simplifier` sem alteração; 0/500 linhas produtivas | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 1 / Spec 2; `2cc56af`: Standards 2 / Spec 1; `d362240`: Standards 2 / Spec 2; `564c789`: revisão dividida entre limpa e achados registrados, cadeia corrigida | execução usa worktree dedicado e branch com sufixo de fase |
 
 ## Evidências de validação
 
@@ -22,8 +22,9 @@
 - O índice `ix_tickets_participant_created` já existe na migração entregue por
   F04; F05 o consome sem recriar schema ou duplicar persistência.
 - O step 1 usa o seam executável `tests/unit/f05-progress.test.mjs` para
-  verificar o estado de F05 e impedir placeholders no diário. O ciclo falhou
-  pelo texto pendente da correção e ficou verde após a atualização da trilha.
+  verificar o estado de F05 e impedir placeholders no diário. O teste do
+  validator permaneceu reproduzivelmente red por `validateDiary` ausente e ficou
+  verde após a implementação da rejeição do placeholder.
 - O slice não contém código produtivo; `code-simplifier` não encontra escopo
   produtivo para refatorar.
 
