@@ -13,7 +13,7 @@
 
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
-| 1 | Diário de implementação | concluído | `d94b870`; correções `2cc56af` e no commit atual | red pelo placeholder do diário; teste focado 1/1 verde; lint, typecheck, arquitetura, build e `git diff --check` verdes; scan de segredos e JSON verde; `code-simplifier` sem alteração; 0/500 linhas produtivas | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 1 / Spec 2; correção validada por nova revisão isolada | execução usa worktree dedicado e branch com sufixo de fase |
+| 1 | Diário de implementação | concluído | `d94b870`; correções `2cc56af` e `d362240` | red pelo placeholder do diário; teste focado 1/1 verde; lint, typecheck, arquitetura, build e `git diff --check` verdes; scan de segredos e JSON verde; `code-simplifier` sem alteração; 0/500 linhas produtivas | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 1 / Spec 2; revisão de `2cc56af`: Standards 2 / Spec 1; revisão de `d362240`: Standards 2 / Spec 2; cadeia registra cada correção | execução usa worktree dedicado e branch com sufixo de fase |
 
 ## Evidências de validação
 
