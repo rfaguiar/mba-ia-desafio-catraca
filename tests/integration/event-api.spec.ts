@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
-import { runSeed } from './helpers/run-seed.js';
+import { runMigrations, runSeed } from './helpers/run-seed.js';
 
 const databaseUrl = process.env['DATABASE_URL'];
 const backendBaseUrl =
@@ -127,6 +127,7 @@ describe('event creation and owner list API', () => {
   test('preserves fixture mutations across seed reruns', async () => {
     await runSeed({ resetF04Fixtures: true });
     await assertF04SeedPrerequisites();
+    await assertF04Activation();
     const fixtureIds = [
       '00000000-0000-4000-8000-000000000101',
       '00000000-0000-4000-8000-000000000102',
@@ -302,7 +303,7 @@ describe('event creation and owner list API', () => {
       );
     }
     if (runFailed) throw runError;
-  }, 15_000);
+  }, 30_000);
 
   test('rejects every invalid creation invariant without persistence', async () => {
     const organizer = await login('organizer-a@catraca.local');
@@ -649,6 +650,59 @@ function publishEvent(cookie: string, eventId: string): Promise<Response> {
       headers: { cookie, origin: webBaseUrl },
     },
   );
+}
+
+async function assertF04Activation(): Promise<void> {
+  const schema = `f04_activation_${process.pid}`;
+  const databaseUrl = configDatabaseUrl(schema);
+  await prisma.$executeRawUnsafe(`CREATE SCHEMA "${schema}"`);
+  const activationPrisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: databaseUrl }),
+  });
+  try {
+    await runMigrations(databaseUrl);
+    await runSeed({ databaseUrl });
+    const activationStartedAt = new Date();
+    await runSeed({
+      activateF04PaymentJobs: true,
+      databaseUrl,
+    });
+    const jobs = await activationPrisma.foundationJob.findMany({
+      where: {
+        ticketId: {
+          in: [
+            '00000000-0000-4000-8000-000000000213',
+            '00000000-0000-4000-8000-000000000214',
+            '00000000-0000-4000-8000-000000000215',
+            '00000000-0000-4000-8000-000000000216',
+            '00000000-0000-4000-8000-000000000217',
+          ],
+        },
+      },
+      include: { ticket: true },
+      orderBy: { ticketId: 'asc' },
+    });
+    expect(jobs).toHaveLength(5);
+    expect(
+      jobs.every(
+        (job) =>
+          job.status === 'pending' &&
+          job.ticket !== null &&
+          job.createdAt.getTime() >= activationStartedAt.getTime() &&
+          job.availableAt.getTime() === job.createdAt.getTime() &&
+          job.ticket.createdAt.getTime() === job.createdAt.getTime(),
+      ),
+    ).toBe(true);
+  } finally {
+    await activationPrisma.$disconnect();
+    await prisma.$executeRawUnsafe(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+  }
+}
+
+function configDatabaseUrl(schema: string): string {
+  const url = new URL(databaseUrl);
+  url.searchParams.set('schema', schema);
+  return url.toString();
 }
 
 async function assertF04SeedPrerequisites(): Promise<void> {
