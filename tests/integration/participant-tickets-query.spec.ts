@@ -8,6 +8,10 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: config.databaseUrl }),
 });
 const eventId = '00000000-0000-4000-8000-000000002001';
+const participantIds = [
+  '00000000-0000-4000-8000-000000002002',
+  '00000000-0000-4000-8000-000000002003',
+] as const;
 const ticketIds = [
   '00000000-0000-4000-8000-000000002011',
   '00000000-0000-4000-8000-000000002012',
@@ -16,14 +20,32 @@ const ticketIds = [
 ] as const;
 
 beforeAll(async () => {
-  const [owner, participant] = await Promise.all([
-    prisma.user.findUniqueOrThrow({
-      where: { email: 'organizer-a@catraca.local' },
-    }),
-    prisma.user.findUniqueOrThrow({
-      where: { email: 'participant@catraca.local' },
-    }),
-  ]);
+  const owner = await prisma.user.findUniqueOrThrow({
+    where: { email: 'organizer-a@catraca.local' },
+  });
+  await prisma.ticket.deleteMany({ where: { id: { in: [...ticketIds] } } });
+  await prisma.event.deleteMany({ where: { id: eventId } });
+  await prisma.user.deleteMany({
+    where: { id: { in: [...participantIds] } },
+  });
+  await prisma.user.createMany({
+    data: [
+      {
+        id: participantIds[0],
+        email: 'f05-query-participant-a@catraca.local',
+        name: 'Participante F05 A',
+        passwordHash: 'integration-only',
+        role: 'participant',
+      },
+      {
+        id: participantIds[1],
+        email: 'f05-query-participant-b@catraca.local',
+        name: 'Participante F05 B',
+        passwordHash: 'integration-only',
+        role: 'participant',
+      },
+    ],
+  });
 
   await prisma.event.create({
     data: {
@@ -43,7 +65,7 @@ beforeAll(async () => {
       {
         id: ticketIds[0],
         eventId,
-        participantId: participant.id,
+        participantId: participantIds[0],
         channel: 'web',
         buyerEmail: null,
         priceCents: 10_000,
@@ -54,7 +76,7 @@ beforeAll(async () => {
       {
         id: ticketIds[1],
         eventId,
-        participantId: participant.id,
+        participantId: participantIds[0],
         channel: 'web',
         buyerEmail: null,
         priceCents: 9_000,
@@ -65,7 +87,7 @@ beforeAll(async () => {
       {
         id: ticketIds[2],
         eventId,
-        participantId: owner.id,
+        participantId: participantIds[1],
         channel: 'web',
         buyerEmail: null,
         priceCents: 10_000,
@@ -89,18 +111,27 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await prisma.ticket.deleteMany({ where: { id: { in: [...ticketIds] } } });
-  await prisma.event.deleteMany({ where: { id: eventId } });
-  await prisma.$disconnect();
+  try {
+    await prisma.ticket.deleteMany({ where: { id: { in: [...ticketIds] } } });
+  } finally {
+    try {
+      await prisma.event.deleteMany({ where: { id: eventId } });
+    } finally {
+      try {
+        await prisma.user.deleteMany({
+          where: { id: { in: [...participantIds] } },
+        });
+      } finally {
+        await prisma.$disconnect();
+      }
+    }
+  }
 });
 
 test('lists only the participant web tickets with a sanitized event projection', async () => {
-  const participant = await prisma.user.findUniqueOrThrow({
-    where: { email: 'participant@catraca.local' },
-  });
   const queries = new TicketPrismaQueries(prisma);
 
-  const tickets = await queries.listByParticipant(participant.id);
+  const tickets = await queries.listByParticipant(participantIds[0]);
 
   expect(tickets.map(({ ticketId }) => ticketId)).toEqual([
     ticketIds[0],
