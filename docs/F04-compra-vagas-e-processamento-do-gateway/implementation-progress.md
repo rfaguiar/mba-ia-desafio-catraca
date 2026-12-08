@@ -111,7 +111,7 @@
   fechamento da feature completa.
 - Gates finais: `npm run gates` verde com lint, typecheck, arquitetura, build,
   audit, segredos, preparation/delivery/artifacts, smoke/runtime, 38/38
-  integrações e 25/25 E2E, com teardown limpo.
+  integrações e 26/26 E2E, com teardown limpo.
 - Os boundaries HTTP, BFF, probes e vitrine foram exercitados com PostgreSQL,
   worker, Fastify, Next.js e Playwright reais; a compra chega como `pending` e
   a observação autenticada recupera o estado pós-gateway por reload.
