@@ -26,6 +26,7 @@ import { ReserveWebTicketHandler } from './infra/http/ticket/reserve-web-ticket.
 import { ReserveTicketProbeHandler } from './infra/http/ticket/reserve-ticket-probe.handler.js';
 import { GetTicketSummaryHandler } from './infra/http/ticket/get-ticket-summary.handler.js';
 import { GetParticipantTicketSummaryHandler } from './infra/http/ticket/get-participant-ticket-summary.handler.js';
+import { ListParticipantTicketsHandler } from './infra/http/ticket/list-participant-tickets.handler.js';
 import {
   F02AuthorizationProbeHandler,
 } from './infra/http/authorization/f02-authorization-probe.handler.js';
@@ -69,6 +70,7 @@ import { ProcessPaymentJobUseCase as ProcessTicketPaymentJobUseCase } from './us
 import { AuthorizeTicketPurchaseUseCase } from './usecase/ticket/authorize-ticket-purchase.usecase.js';
 import { GetTicketSummaryUseCase } from './usecase/ticket/get-ticket-summary.usecase.js';
 import { GetParticipantTicketSummaryUseCase } from './usecase/ticket/get-participant-ticket-summary.usecase.js';
+import { ListParticipantTicketsUseCase } from './usecase/ticket/list-participant-tickets.usecase.js';
 
 export type BootstrapDependencies = {
   databaseHealth?: DatabaseHealthGateway;
@@ -131,6 +133,14 @@ export async function bootstrap(
             ),
         }
       : {}),
+    ...(runtime.listParticipantTickets
+      ? {
+          listParticipantTicketsHandler:
+            new ListParticipantTicketsHandler(
+              runtime.listParticipantTickets,
+            ),
+        }
+      : {}),
   });
   const app = buildFastifyServer({
     routes,
@@ -170,6 +180,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   reserveTicket?: ReserveTicketUseCase;
   getTicketSummary?: GetTicketSummaryUseCase;
   getParticipantTicketSummary?: GetParticipantTicketSummaryUseCase;
+  listParticipantTickets?: ListParticipantTicketsUseCase;
   close: () => Promise<void>;
 }> {
   if (dependencies.databaseHealth) {
@@ -250,6 +261,9 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     new GetParticipantTicketSummaryUseCase(
       ticketQueries,
     );
+  const listParticipantTickets = new ListParticipantTicketsUseCase(
+    ticketQueries,
+  );
   const registerParticipant = new RegisterParticipantUseCase(
     userRepository,
     sessionRepository,
@@ -341,6 +355,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     reserveTicket,
     getTicketSummary,
     getParticipantTicketSummary,
+    listParticipantTickets,
     eventHandlers: {
       createEventHandler: new CreateEventHandler(
         createEvent,

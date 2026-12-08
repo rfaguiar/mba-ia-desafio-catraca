@@ -14,11 +14,16 @@ import type {
   GetTicketSummaryInput,
   GetTicketSummaryOutput,
 } from '../../../usecase/ticket/get-ticket-summary.dto.js';
+import type {
+  ListParticipantTicketsOutput,
+} from '../../../usecase/ticket/list-participant-tickets.dto.js';
+import { ListParticipantTicketsUseCase } from '../../../usecase/ticket/list-participant-tickets.usecase.js';
 import { buildFastifyServer } from '../fastify-server.js';
 import { SameOriginMiddleware } from '../middleware/same-origin.js';
 import type { HttpRequest } from '../types.js';
 import { AuthorizeTicketPurchaseUseCase } from '../../../usecase/ticket/authorize-ticket-purchase.usecase.js';
 import { GetTicketSummaryHandler } from './get-ticket-summary.handler.js';
+import { ListParticipantTicketsHandler } from './list-participant-tickets.handler.js';
 import { ReserveTicketProbeHandler } from './reserve-ticket-probe.handler.js';
 import { ReserveWebTicketHandler } from './reserve-web-ticket.handler.js';
 import { ticketRoutes } from './ticket.routes.js';
@@ -167,6 +172,104 @@ describe('ticket purchase HTTP route', () => {
   });
 });
 
+describe('participant ticket list HTTP route', () => {
+  test('returns only the sanitized list for the session participant', async () => {
+    const listByParticipant = vi.fn().mockResolvedValue([
+      {
+        ticketId: 'ticket-1',
+        code: 'K8P4N2Q7RT',
+        status: 'pending',
+        priceCents: 10_000,
+        createdAt: '2027-01-10T18:00:00.000Z',
+        event: {
+          id: 'event-1',
+          name: 'Jazz no Porão',
+          startsAt: '2027-01-20T21:00:00.000Z',
+          location: 'Rua das Artes, 100',
+          ownerId: 'owner-private',
+        },
+        participantId: participant.id,
+        buyerEmail: participant.email,
+        cardSuffix: '0001',
+        jobId: 'job-private',
+      },
+    ]);
+    const app = buildListApp(listByParticipant);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/me/tickets?participantId=attacker',
+      headers: { cookie: 'catraca_session=participant' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      tickets: [
+        {
+          ticketId: 'ticket-1',
+          code: 'K8P4N2Q7RT',
+          status: 'pending',
+          priceCents: 10_000,
+          createdAt: '2027-01-10T18:00:00.000Z',
+          event: {
+            id: 'event-1',
+            name: 'Jazz no Porão',
+            startsAt: '2027-01-20T21:00:00.000Z',
+            location: 'Rua das Artes, 100',
+          },
+        },
+      ],
+    });
+    expect(listByParticipant).toHaveBeenCalledWith(participant.id);
+    await app.close();
+  });
+
+  test('returns an empty collection without fabricating a ticket', async () => {
+    const app = buildListApp(vi.fn().mockResolvedValue([]));
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/me/tickets',
+      headers: { cookie: 'catraca_session=participant' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ tickets: [] });
+    await app.close();
+  });
+
+  test('does not collapse an absent session into an empty collection', async () => {
+    const listByParticipant = vi.fn();
+    const app = buildListApp(listByParticipant);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/me/tickets',
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({ error: 'unauthenticated' });
+    expect(listByParticipant).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  test('rejects an organizer without querying private tickets', async () => {
+    const listByParticipant = vi.fn();
+    const app = buildListApp(listByParticipant);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/me/tickets',
+      headers: { cookie: 'catraca_session=organizer' },
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({ error: 'forbidden' });
+    expect(listByParticipant).not.toHaveBeenCalled();
+    await app.close();
+  });
+});
+
 describe('ticket preparation probes', () => {
   test('reserves a partner ticket without implicit user identity', async () => {
     const reserveTicket = {
@@ -299,6 +402,30 @@ function buildProbeApp(overrides: {
         getTicketSummary,
       ),
     }),
+    logger: { level: 'error' },
+  });
+}
+
+function buildListApp(
+  listByParticipant: (
+    participantId: string,
+  ) => Promise<ListParticipantTicketsOutput['tickets']>,
+) {
+  return buildFastifyServer({
+    routes: ticketRoutes({
+      listParticipantTicketsHandler: new ListParticipantTicketsHandler(
+        new ListParticipantTicketsUseCase({ listByParticipant }),
+      ),
+    }),
+    sessionAuthentication: {
+      authenticate: async (request: HttpRequest) => {
+        const cookie = request.headers['cookie'];
+        if (typeof cookie !== 'string') throw new UnauthenticatedError();
+        if (cookie.includes('organizer')) return organizer;
+        if (cookie.includes('participant')) return participant;
+        throw new UnauthenticatedError();
+      },
+    },
     logger: { level: 'error' },
   });
 }
