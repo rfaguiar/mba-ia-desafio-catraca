@@ -168,4 +168,17 @@ test('lists only the participant web tickets with a sanitized event projection',
   expect(JSON.stringify(tickets)).not.toMatch(
     /participantId|buyerEmail|cardSuffix|jobId|ownerId|occupiedSeats/,
   );
+
+  const indexes = await prisma.$queryRaw<Array<{ indexdef: string }>>`
+    SELECT "indexdef"
+    FROM "pg_indexes"
+    WHERE "schemaname" = 'public'
+      AND "tablename" = 'tickets'
+      AND "indexname" = 'ix_tickets_participant_created'
+  `;
+  expect(indexes).toHaveLength(1);
+  expect(indexes[0]?.indexdef).toContain(
+    '(participant_id, created_at DESC)',
+  );
+  expect(indexes[0]?.indexdef).toContain('WHERE (participant_id IS NOT NULL)');
 });

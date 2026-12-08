@@ -31,11 +31,12 @@
   sessão permanece responsabilidade da fronteira HTTP da fase 2.
 - O step 4 lê o PostgreSQL real e prova que tickets web de outra conta e
   tickets de parceiro não atravessam a projeção.
-- O step 1 usa o seam executável `tests/unit/f05-progress.test.mjs` para
-  verificar o estado de F05 e impedir placeholders no diário. O teste do
-  validator permanece reproduzível por um fixture inválido que contém o
-  placeholder; a asserção falhou enquanto `validateDiary` estava ausente e ficou
-  verde após a implementação.
+- A integração do step 4 consulta `pg_indexes` e falha se o
+  `ix_tickets_participant_created` ou sua definição parcial/descendente
+  desaparecer.
+- O step 1 usa o seam público do script
+  `scripts/validate-f05-progress.mjs`; o teste invoca sua CLI contra o workspace
+  e contra um fixture inválido, sem depender de helper interno.
 - O step 1 não contém código produtivo; `code-simplifier` não encontrou escopo
   produtivo para refatorar nesse slice.
 

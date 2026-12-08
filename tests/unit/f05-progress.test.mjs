@@ -1,47 +1,56 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { test } from 'vitest';
 
+const execute = promisify(execFile);
 const root = new URL('../../', import.meta.url);
-
-async function read(path) {
-  return readFile(new URL(path, root), 'utf8');
-}
-
-function validateDiary(diary) {
-  if (/correção[^|]*pendente|commit[^|]*atual/isu.test(diary)) {
-    throw new Error('audit placeholder remains in F05 diary');
-  }
-}
+const validator = fileURLToPath(
+  new URL('scripts/validate-f05-progress.mjs', root),
+);
 
 test('F05 phase 1 starts with auditable implementation tracking', async () => {
-  const progress = JSON.parse(await read('docs/prd_progress.json'));
-  const diary = await read(
-    'docs/F05-experiencia-do-participante/implementation-progress.md',
-  );
-
-  assert.equal(progress.features.F05.status, 'implementing');
-  assert.ok(progress.features.F05.started_at);
-  assert.match(diary, /\| 1 \| Diário de implementação \| concluído \| `d94b870`;/);
-  assert.match(diary, /`2cc56af`.*`d362240`/);
-  validateDiary(diary);
-  assert.match(diary, /git diff --check.*scan de segredos/);
-  assert.ok(
-    Date.parse(progress.features.F05.updated_at) >
-      Date.parse(progress.features.F05.started_at),
-  );
+  await execute(process.execPath, [validator], { cwd: root });
 });
 
-test('F05 tracking validator rejects unresolved audit placeholders', () => {
-  for (const placeholder of [
-      'correção pendente',
-      'CORREÇÃO PENDENTE',
-      'correção\npendente',
-      'commit atual',
-  ]) {
-      assert.throws(
-        () => validateDiary(`| 1 | Diário de implementação | ${placeholder} |`),
-        /audit placeholder/,
-      );
+test('F05 tracking validator rejects unresolved audit placeholders', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'f05-progress-'));
+  const progressPath = join(directory, 'progress.json');
+  const diaryPath = join(directory, 'implementation-progress.md');
+
+  try {
+    await Promise.all([
+      writeFile(
+        progressPath,
+        JSON.stringify({
+          features: {
+            F05: {
+              status: 'implementing',
+              started_at: '2026-12-08T17:00:00.000Z',
+              updated_at: '2026-12-08T17:01:00.000Z',
+            },
+          },
+        }),
+      ),
+      writeFile(
+        diaryPath,
+        '| 1 | Diário de implementação | concluído | CORREÇÃO\\nPENDENTE |',
+      ),
+    ]);
+
+    await assert.rejects(
+      execute(process.execPath, [
+        validator,
+        progressPath,
+        diaryPath,
+      ]),
+      /audit placeholder/u,
+    );
+  } finally {
+    await rm(directory, { recursive: true });
   }
 });
