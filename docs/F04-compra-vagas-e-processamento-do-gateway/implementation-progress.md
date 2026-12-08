@@ -74,6 +74,8 @@
 - A correção de revisão do step 18 faz a autorização seguir o contrato
   assíncrono dos casos de uso e comprova pelo serviço real que `202` já deixou
   ticket, job e ocupação duráveis, enquanto `409`/`404` não criam estado parcial.
+- A correção arquitetural final publica no domínio o snapshot do principal e
+  remove da autorização de compra a dependência de DTO do caso de uso de sessão.
 
 ## Bloqueios e soft-fails
 

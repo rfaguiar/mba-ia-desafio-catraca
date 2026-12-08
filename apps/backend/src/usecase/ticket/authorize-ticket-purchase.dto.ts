@@ -1,9 +1,9 @@
-import type { ResolveSessionPrincipal } from '../session/resolve-session.dto.js';
+import type { IdentityPrincipalSnapshot } from '../../domain/authorization/identity-principal.vo.js';
 
 export type AuthorizeTicketPurchaseInput = Readonly<{
-  principal: ResolveSessionPrincipal | null;
+  principal: IdentityPrincipalSnapshot | null;
 }>;
 
-export type AuthorizeTicketPurchaseOutput = ResolveSessionPrincipal & {
+export type AuthorizeTicketPurchaseOutput = IdentityPrincipalSnapshot & {
   role: 'participant';
 };

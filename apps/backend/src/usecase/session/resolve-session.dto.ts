@@ -1,16 +1,13 @@
-import type { IdentityPrincipal } from '../../domain/authorization/identity-principal.vo.js';
-import type { RoleValue } from '../../domain/identity/role.vo.js';
+import type {
+  IdentityPrincipal,
+  IdentityPrincipalSnapshot,
+} from '../../domain/authorization/identity-principal.vo.js';
 
 export type ResolveSessionInput = {
   token: string;
 };
 
-export type ResolveSessionPrincipal = {
-  id: string;
-  name: string;
-  email: string;
-  role: RoleValue;
-};
+export type ResolveSessionPrincipal = IdentityPrincipalSnapshot;
 
 export type ResolveSessionOutput = ResolveSessionPrincipal | null;
 
