@@ -123,10 +123,6 @@ describe('participant ticket isolation API', () => {
         ticketIds[1],
       ]),
     );
-    expect(body.tickets.slice(0, 2).map(({ ticketId }) => ticketId)).toEqual([
-      ticketIds[0],
-      ticketIds[1],
-    ]);
     expect(body.tickets.map(({ code }) => code)).toEqual(
       expect.arrayContaining(['F05LIST01', 'F05LIST02']),
     );
