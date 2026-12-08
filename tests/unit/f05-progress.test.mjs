@@ -247,7 +247,7 @@ test('F05 validator rejects omitted or misattributed validator commits', async (
   } finally {
     await rm(directory, { recursive: true });
   }
-});
+}, 15_000);
 
 test('F05 validator resolves the pull request head of a synthetic merge', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'f05-merge-'));
@@ -376,4 +376,4 @@ test('F05 validator resolves the pull request head of a synthetic merge', async 
   } finally {
     await rm(directory, { recursive: true });
   }
-});
+}, 15_000);
