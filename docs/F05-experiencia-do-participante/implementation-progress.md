@@ -16,6 +16,7 @@
 | 1 | Diário de implementação | concluído | `d94b870`; correções `2cc56af`, `d362240`, `564c789` e `41fdc55` | red pelo validator ausente e fixture com placeholder; testes focados 2/2 verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; scan de segredos e JSON verde; `code-simplifier` sem alteração; 0/500 linhas produtivas | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão inicial: Standards 1 / Spec 2; `2cc56af`: Standards 2 / Spec 1; `d362240`: Standards 2 / Spec 2; `564c789`: Standards 0 / Spec 0 em um contexto e Standards 1 / Spec 1 no outro; `41fdc55`: Standards 1 / Spec 1 em um contexto e Standards 2 / Spec 2 no outro; cadeia registra cada correção | execução usa worktree dedicado e branch com sufixo de fase |
 | 2 | Projeção de ingresso próprio | concluído | `c8372ac`; correção `afcff93` | red pelo DTO/porta ausentes; testes focados 3/3 verdes; lint, typecheck, dependências, estrutura, ciclos, exports, build e `git diff --check` verdes; `code-simplifier` sem alteração; 66/500 linhas produtivas | base de API-MY-TICKETS-01/API-MY-TICKETS-02; DTO sem `participantId`, e-mail, cartão, job ou metadado interno de evento | revisão inicial Standards 2 / Spec 1; re-revisão `afcff93`: Standards 0 / Spec 0 | a porta de listagem evolui a query F04; o leitor de detalhe recebe apenas `getById` via `Pick` |
 | 3 | Caso de uso de listagem | concluído | `1e9c09c`; correção desta cadeia | red pelo use case ausente e, na correção, pela fixture fora de ordem; 6/6 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; `code-simplifier` sem alteração; 105/500 linhas produtivas | API-MY-TICKETS-01/02/03 na autorização pelo principal, papel participante, ordem e DTO sanitizado | revisão inicial Standards 4 / Spec 1; correção elimina autenticação do use case, estreita DI/PII e ordena descendentemente | a autenticação 401 pertence ao HTTP da fase 2; o use case recebe principal confiável |
+| 4 | Query PostgreSQL de posse | concluído | commit deste slice | red por `listByParticipant` ausente no adapter; integração real 1/1 e unitários focados 4/4 verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; `code-simplifier` sem alteração; 44/500 linhas produtivas | API-MY-TICKETS-01/02 e R09/R13 no filtro de posse, canal web, join e ordem | revisão isolada após save point | a query consome `ix_tickets_participant_created` entregue por F04 sem migration adicional |
 
 ## Evidências de validação
 
@@ -25,15 +26,18 @@
   F04; F05 o consome sem recriar schema ou duplicar persistência.
 - A projeção do step 2 copia explicitamente ingressos e evento para impedir
   que propriedades anexadas ao snapshot atravessem para a saída.
-- O step 3 rejeita ausência de sessão com `UnauthenticatedError`, papel não
-  participante com `ForbiddenError` e consulta exclusivamente `principal.id`.
+- O step 3 recebe um principal confiável, rejeita papel não participante com
+  `ForbiddenError` e consulta exclusivamente `principal.id`; a ausência de
+  sessão permanece responsabilidade da fronteira HTTP da fase 2.
+- O step 4 lê o PostgreSQL real e prova que tickets web de outra conta e
+  tickets de parceiro não atravessam a projeção.
 - O step 1 usa o seam executável `tests/unit/f05-progress.test.mjs` para
   verificar o estado de F05 e impedir placeholders no diário. O teste do
   validator permanece reproduzível por um fixture inválido que contém o
   placeholder; a asserção falhou enquanto `validateDiary` estava ausente e ficou
   verde após a implementação.
-- O slice não contém código produtivo; `code-simplifier` não encontra escopo
-  produtivo para refatorar.
+- O step 1 não contém código produtivo; `code-simplifier` não encontrou escopo
+  produtivo para refatorar nesse slice.
 
 ## Bloqueios e soft-fails
 
@@ -41,4 +45,8 @@
 
 ## Verificação da fase 1
 
-- Pendente dos steps 2–4, suas revisões isoladas e o PR desta fase.
+- Implementação funcional concluída preliminarmente após os steps 1–4.
+- A query, o DTO, o caso de uso e a integração PostgreSQL foram exercitados;
+  o endpoint HTTP, BFF e UI pertencem às fases seguintes.
+- Pendente somente a revisão final do step 4, os gates oficiais integrais e o PR
+  desta fase.

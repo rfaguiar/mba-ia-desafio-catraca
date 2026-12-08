@@ -1,13 +1,15 @@
 import type { PrismaClient } from '../../../../generated/client/client.js';
 import type {
   ParticipantTicketQueries,
+  ParticipantTicketSnapshot,
   TicketDetailQueries,
+  TicketQueries,
   TicketSummarySnapshot,
 } from '../../../domain/ticket/ticket.queries.js';
 import { TicketStatus } from '../../../domain/ticket/ticket-status.vo.js';
 
 export class TicketPrismaQueries
-implements TicketDetailQueries, ParticipantTicketQueries {
+implements TicketQueries, TicketDetailQueries, ParticipantTicketQueries {
   constructor(private readonly prisma: PrismaClient) {}
 
   async getById(ticketId: string): Promise<TicketSummarySnapshot | null> {
@@ -45,6 +47,44 @@ implements TicketDetailQueries, ParticipantTicketQueries {
       },
     });
     return ticket ? ticketSummary(ticket) : null;
+  }
+
+  async listByParticipant(
+    participantId: string,
+  ): Promise<ReadonlyArray<ParticipantTicketSnapshot>> {
+    const tickets = await this.prisma.ticket.findMany({
+      where: { participantId, channel: 'web' },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        code: true,
+        status: true,
+        priceCents: true,
+        createdAt: true,
+        event: {
+          select: {
+            id: true,
+            name: true,
+            startsAt: true,
+            location: true,
+          },
+        },
+      },
+    });
+
+    return tickets.map((ticket) => ({
+      ticketId: ticket.id,
+      code: ticket.code,
+      status: TicketStatus.create(ticket.status).value,
+      priceCents: ticket.priceCents,
+      createdAt: ticket.createdAt.toISOString(),
+      event: {
+        id: ticket.event.id,
+        name: ticket.event.name,
+        startsAt: ticket.event.startsAt.toISOString(),
+        location: ticket.event.location,
+      },
+    }));
   }
 }
 
