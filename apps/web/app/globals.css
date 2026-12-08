@@ -101,6 +101,77 @@ main {
     font-weight: 700;
 }
 
+.purchase-form {
+    display: grid;
+    margin-top: 1.5rem;
+    gap: 0.65rem;
+}
+
+.purchase-form label {
+    font-weight: 700;
+}
+
+.purchase-form input {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid rgb(255 255 255 / 24%);
+    border-radius: 0.75rem;
+    color: #f7f2e8;
+    background: rgb(5 5 5 / 44%);
+    font: inherit;
+}
+
+.purchase-form button {
+    min-height: 3rem;
+    border: 0;
+    border-radius: 0.75rem;
+    color: #17120a;
+    background: #f2be34;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.purchase-form button:disabled {
+    cursor: wait;
+    opacity: 0.68;
+}
+
+.purchase-link {
+    display: inline-flex;
+    justify-content: center;
+    margin-top: 1.5rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    color: #17120a;
+    background: #f2be34;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.purchase-sold-out {
+    margin: 1.5rem 0 0;
+    color: #ffad9b;
+    font-weight: 800;
+}
+
+.purchase-confirmation {
+    margin-top: 1.5rem;
+    padding: 1rem;
+    border: 1px solid rgb(118 223 154 / 38%);
+    border-radius: 0.9rem;
+    background: rgb(42 111 64 / 20%);
+}
+
+.purchase-confirmation p {
+    margin: 0 0 0.75rem;
+}
+
+.purchase-confirmation dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 @media (max-width: 48rem) {
     .catalog-header {
       flex-direction: column;

@@ -46,6 +46,23 @@ export async function purchaseTicket(
   return readTicketPurchase(body);
 }
 
+export async function getTicketPurchase(
+  ticketId: string,
+): Promise<TicketPurchase> {
+  const response = await fetch(
+    `/api/f04/tickets/${encodeURIComponent(ticketId)}`,
+    {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    },
+  );
+  const body = await readJson(response);
+  if (!response.ok) {
+    throw readApiError(response.status, body);
+  }
+  return readTicketPurchase(body);
+}
+
 async function readJson(response: Response): Promise<unknown> {
   try {
     return await response.json();

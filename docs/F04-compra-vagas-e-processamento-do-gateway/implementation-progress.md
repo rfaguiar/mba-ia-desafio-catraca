@@ -35,6 +35,7 @@
 | 18 | Compra web HTTP | concluído | `be90048`; correções `bf70860`, `46df4c7` e `9f0669d` | red pelo handler/rota F04 ausentes; 8/8 focados, 2/2 integrações HTTP/PostgreSQL e 3/3 com fixture concorrente verdes; `npm run gates` reexecutado após `9f0669d` com 34/34 integrações e 22/22 E2E; `git diff --check` verde; `code-simplifier` sem alteração; 127/500 linhas produtivas tocadas | API-WEB-01 a API-WEB-05; SVC-RESERVE-01 no boundary web | re-revisão global isolada de `be90048^...9f0669d`: Standards 0 / Spec 0 | a identidade do participante é extraída do principal confiável; campos adicionais de identidade no corpo são ignorados; integração real prova ticket+job antes de `202` e ausência de estado parcial |
 | 19 | BFF same-origin | concluído | `61ecaff`; correção `63bc912` | red pelo cliente `ticket-api` ausente; 15/15 focados verdes; `npm run gates` reexecutado após a correção com 35/35 integrações e 22/22 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` sem alteração; 112/500 linhas produtivas | E2E-FOUNDATION-01 e API-WEB-01 a API-WEB-04 no boundary web/BFF | re-revisão de `61ecaff^...63bc912`: Standards 0 / Spec 0 | cliente envia somente pela origem web e devolve DTO mínimo; falhas JSON e HTTP usam `TicketApiError`; proxy preserva cookie/status/corpo sem ecoar detalhe interno |
 | 20 | Probe de preparação | concluído | `c22e575`; correção `4cd495f` | red por handlers/rotas do probe ausentes; 20/20 focados verdes; `npm run gates` reexecutado após a correção com 37/37 integrações e 22/22 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` sem alteração; dentro do limite de 500 linhas produtivas | API-PROBE-01 a API-PROBE-05 e API-OBSERVE-01; preparação F06 | re-revisão de `c22e575^...4cd495f`: Standards 0 / Spec 0 | probe parceiro e observação existem somente fora de produção pela flag; duas rodadas de 30 POSTs produzem 5/25 e canal partner não cria usuário |
+| 21 | Compra na vitrine | concluído | commit deste boundary | red por formulário/CTA ausentes; 44/44 unitários web e 3/3 Playwright verdes; `npm run gates` verde após restaurar fixtures F03 persistidas, com 37/37 integrações e 25/25 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` sem alteração; 264/500 linhas produtivas tocadas | UI-PURCHASE-01 a UI-PURCHASE-03 e E2E-PURCHASE-01/E2E-PURCHASE-02; atualização F03→F04 na vitrine | revisão isolada pendente | participante compra no card, impede duplo submit, limpa/remove o cartão, recupera ticket por reload e visitante permanece no fluxo de login; esgotado usa texto exato |
 
 ## Evidências de validação
 
@@ -85,6 +86,10 @@
   de ingresso: parceiro recebe contato sem identidade, shape inválido precede
   evento, sold out é 409, evento indisponível é 404 e o resumo não expõe PII,
   sufixo ou job.
+- Step 21 integra a compra ao card público: participantes recebem formulário,
+  status `pendente/confirmado`, código e preço; falha de cartão limpa o campo;
+  sem vaga a ação some e aparece exatamente **Ingressos esgotados**. A recarga
+  recupera somente o ticket ID do `localStorage`, nunca o cartão.
 
 ## Bloqueios e soft-fails
 

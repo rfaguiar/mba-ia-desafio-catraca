@@ -1,0 +1,170 @@
+import { expect, test, type Page } from '@playwright/test';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { createHash, randomUUID } from 'node:crypto';
+import { PrismaClient } from '../../apps/backend/generated/client/client.js';
+
+const databaseUrl = process.env['DATABASE_URL'];
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL is required for ticket purchase E2E');
+}
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: databaseUrl }),
+});
+const createdEventIds = new Set<string>();
+
+test.afterEach(async ({ context }) => {
+  const tokenHashes = (await context.cookies())
+    .filter((cookie) => cookie.name === 'catraca_session')
+    .map((cookie) => hashSessionToken(cookie.value));
+  if (tokenHashes.length > 0) {
+    await prisma.session.deleteMany({
+      where: { tokenHash: { in: tokenHashes } },
+    });
+  }
+});
+
+test.afterAll(async () => {
+  await prisma.foundationJob.deleteMany({
+    where: { ticket: { eventId: { in: [...createdEventIds] } } },
+  });
+  await prisma.ticket.deleteMany({
+    where: { eventId: { in: [...createdEventIds] } },
+  });
+  await prisma.event.deleteMany({
+    where: { id: { in: [...createdEventIds] } },
+  });
+  await prisma.$disconnect();
+});
+
+test('purchases a pending ticket and recovers its confirmed state on reload', async ({
+  page,
+}) => {
+  const event = await createPublishedEvent({
+    capacity: 1,
+    name: 'Compra pendente E2E',
+  });
+  await login(page);
+  await page.route(
+    `**/api/events/${event.id}/purchases`,
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      await route.continue();
+    },
+  );
+  await page.goto('/');
+
+  const card = eventCard(page, event.name);
+  await card.getByLabel('Cartão').fill('4000000000000001');
+  const purchase = card.getByRole('button', { name: 'Comprar ingresso' });
+  await purchase.click();
+  await expect(
+    card.getByRole('button', { name: 'Comprando...' }),
+  ).toBeDisabled();
+  await expect(card.getByText('pendente', { exact: true })).toBeVisible();
+  await expect(card.getByLabel('Cartão')).toHaveCount(0);
+  const persisted = await prisma.ticket.findFirstOrThrow({
+    where: { eventId: event.id },
+  });
+  await expect(card).toContainText(persisted.code);
+  await expect(card).toContainText('R$ 100,00');
+  expect(await page.content()).not.toContain('4000000000000001');
+
+  await expect
+    .poll(
+      async () =>
+        (await prisma.ticket.findUniqueOrThrow({
+          where: { id: persisted.id },
+          select: { status: true },
+        })).status,
+      { timeout: 5_000 },
+    )
+    .toBe('confirmed');
+  await page.reload();
+  const reloaded = eventCard(page, event.name);
+  await expect(reloaded.getByText('confirmado', { exact: true })).toBeVisible();
+  await expect(reloaded).toContainText(persisted.code);
+});
+
+test('cleans an invalid card without partial confirmation', async ({ page }) => {
+  const event = await createPublishedEvent({
+    capacity: 2,
+    name: 'Cartão inválido E2E',
+  });
+  await login(page);
+  await page.goto('/');
+  const card = eventCard(page, event.name);
+  await card.getByLabel('Cartão').fill('400000000000001');
+
+  await card.getByRole('button', { name: 'Comprar ingresso' }).click();
+
+  await expect(card.getByText('Cartão inválido', { exact: true })).toBeVisible();
+  await expect(card.getByLabel('Cartão')).toHaveValue('');
+  await expect(card.getByText('pendente', { exact: true })).toHaveCount(0);
+  await expect(prisma.ticket.count({
+    where: { eventId: event.id },
+  })).resolves.toBe(0);
+  expect(await page.content()).not.toContain('400000000000001');
+});
+
+test('shows the exact sold-out message without a purchase action', async ({
+  page,
+}) => {
+  const event = await createPublishedEvent({
+    capacity: 1,
+    occupiedSeats: 1,
+    name: 'Ingresso esgotado E2E',
+  });
+  await login(page);
+  await page.goto('/');
+  const card = eventCard(page, event.name);
+
+  await expect(card.getByText('Ingressos esgotados', { exact: true })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Comprar ingresso' })).toHaveCount(0);
+  await expect(prisma.ticket.count({
+    where: { eventId: event.id },
+  })).resolves.toBe(0);
+});
+
+async function createPublishedEvent(input: {
+  capacity: number;
+  name: string;
+  occupiedSeats?: number;
+}): Promise<{ id: string; name: string }> {
+  const owner = await prisma.user.findUniqueOrThrow({
+    where: { email: 'organizer-a@catraca.local' },
+  });
+  const id = randomUUID();
+  await prisma.event.create({
+    data: {
+      id,
+      ownerId: owner.id,
+      name: input.name,
+      startsAt: new Date(Date.now() + 86_400_000),
+      location: 'Sala de compra F04',
+      capacity: input.capacity,
+      occupiedSeats: input.occupiedSeats ?? 0,
+      priceCents: 10_000,
+      status: 'published',
+    },
+  });
+  createdEventIds.add(id);
+  return { id, name: input.name };
+}
+
+async function login(page: Page): Promise<void> {
+  await page.goto('/login');
+  await page.getByLabel('E-mail').fill('participant@catraca.local');
+  await page.getByLabel('Senha').fill('Catraca123!');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL('/');
+}
+
+function eventCard(page: Page, name: string) {
+  return page.getByRole('article').filter({
+    has: page.getByRole('heading', { name }),
+  });
+}
+
+function hashSessionToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
