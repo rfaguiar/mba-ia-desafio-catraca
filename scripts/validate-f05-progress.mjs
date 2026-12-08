@@ -141,7 +141,21 @@ const phaseCommits = new Set(
     .split(/\r?\n/u)
     .filter(Boolean),
 );
-if ([...citedCommits].some((hash) => !phaseCommits.has(hash))) {
+const { stdout: baseHistory } = await execute('git', [
+  'rev-list',
+  base.trim(),
+]);
+const historicalCommits = new Set(
+  baseHistory
+    .trim()
+    .split(/\r?\n/u)
+    .filter(Boolean),
+);
+if (
+  [...citedCommits].some(
+    (hash) => !phaseCommits.has(hash) && !historicalCommits.has(hash),
+  )
+) {
   throw new Error('F05 diary cites a commit outside the phase range');
 }
 const { stdout: commitFiles } = await execute('git', [
@@ -209,6 +223,7 @@ for (const line of diary.split(/\r?\n/u)) {
   )) {
     const fullHash = resolvedCommit.get(shortHash);
     const files = fullHash ? filesByCommit.get(fullHash) : undefined;
+    if (fullHash && historicalCommits.has(fullHash)) continue;
     const productiveFiles =
       files?.filter(
         (path) =>
@@ -229,6 +244,7 @@ for (const line of diary.split(/\r?\n/u)) {
   }
 }
 for (const [fullHash, steps] of citedStepsByCommit) {
+  if (historicalCommits.has(fullHash)) continue;
   for (const path of filesByCommit.get(fullHash) ?? []) {
     if (
       path === 'docs/prd_progress.json' ||

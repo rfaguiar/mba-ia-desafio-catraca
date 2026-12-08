@@ -27,6 +27,41 @@ test('F05 tracking validator rejects unresolved audit placeholders', async () =>
   const diaryPath = join(directory, 'implementation-progress.md');
 
   try {
+    await git(directory, ['init', '-b', 'master']);
+    await git(directory, ['config', 'user.email', 'f05@example.com']);
+    await git(directory, ['config', 'user.name', 'F05 Validator']);
+    await writeFile(join(directory, 'baseline.txt'), 'baseline\n');
+    await git(directory, ['add', 'baseline.txt']);
+    await git(directory, ['commit', '-m', 'baseline']);
+    const { stdout: base } = await git(directory, ['rev-parse', 'HEAD']);
+    await git(directory, [
+      'update-ref',
+      'refs/remotes/origin/master',
+      base.trim(),
+    ]);
+    await git(directory, ['checkout', '-b', 'feature/F05-negative-fixture']);
+    await mkdir(
+      join(directory, 'docs', 'F05-experiencia-do-participante'),
+      { recursive: true },
+    );
+    await writeFile(
+      join(
+        directory,
+        'docs',
+        'F05-experiencia-do-participante',
+        'implementation-progress.md',
+      ),
+      'audit seed\n',
+    );
+    await git(directory, ['add', 'docs']);
+    await git(directory, ['commit', '-m', 'audit seed']);
+    const { stdout: auditCommit } = await git(directory, [
+      'rev-parse',
+      '--short=7',
+      'HEAD',
+    ]);
+    const auditHash = auditCommit.trim();
+
     await Promise.all([
       writeFile(
         progressPath,
@@ -52,68 +87,44 @@ test('F05 tracking validator rejects unresolved audit placeholders', async () =>
         diaryPath,
         [
           `| 1 | Diário | concluído | ${placeholder} |`,
-          '| 2 | Projeção | concluído | `d94b870` |',
-          '| 3 | Caso de uso | concluído | `d94b870` |',
-          '| 4 | Query | concluído | `d94b870` |',
+          `| 2 | Projeção | concluído | \`${auditHash}\` |`,
+          `| 3 | Caso de uso | concluído | \`${auditHash}\` |`,
+          `| 4 | Query | concluído | \`${auditHash}\` |`,
         ].join('\n'),
       );
       await assert.rejects(
-        execute(process.execPath, [
-          validator,
-          progressPath,
-          diaryPath,
-        ]),
+        execute(process.execPath, [validator, progressPath, diaryPath], {
+          cwd: directory,
+        }),
         /audit placeholder/u,
       );
     }
 
     await writeFile(
       diaryPath,
-      '| 1 | Diário de implementação | concluído | `d94b870` |',
+      `| 1 | Diário de implementação | concluído | \`${auditHash}\` |`,
     );
     await assert.rejects(
-      execute(process.execPath, [
-        validator,
-        progressPath,
-        diaryPath,
-      ]),
+      execute(process.execPath, [validator, progressPath, diaryPath], {
+        cwd: directory,
+      }),
       /missing step 2/u,
     );
 
     await writeFile(
       diaryPath,
       [
-        '| 1 | Diário | concluído | `d94b870` |',
-        '| 2 | Projeção | concluído | `d94b870` |',
-        '| 3 | Caso de uso | concluído | `d94b870` |',
-        '| 4 | Query | concluído | `d94b870` |',
+        `| 1 | Diário | concluído | \`${auditHash}\` |`,
+        `| 2 | Projeção | concluído | \`${auditHash}\` |`,
+        `| 3 | Caso de uso | concluído | \`${auditHash}\` |`,
+        `| 4 | Query | concluído | \`${auditHash}\` |`,
       ].join('\n'),
     );
     await assert.rejects(
-      execute(process.execPath, [
-        validator,
-        progressPath,
-        diaryPath,
-      ]),
+      execute(process.execPath, [validator, progressPath, diaryPath], {
+        cwd: directory,
+      }),
       /outside its scope/u,
-    );
-
-    await writeFile(
-      diaryPath,
-      [
-        '| 1 | Diário | concluído | `e1d31bf` |',
-        '| 2 | Projeção | concluído | `e1d31bf` |',
-        '| 3 | Caso de uso | concluído | `e1d31bf` |',
-        '| 4 | Query | concluído | `e1d31bf` |',
-      ].join('\n'),
-    );
-    await assert.rejects(
-      execute(process.execPath, [
-        validator,
-        progressPath,
-        diaryPath,
-      ]),
-      /outside the phase range/u,
     );
 
     await writeFile(
@@ -126,11 +137,9 @@ test('F05 tracking validator rejects unresolved audit placeholders', async () =>
       ].join('\n'),
     );
     await assert.rejects(
-      execute(process.execPath, [
-        validator,
-        progressPath,
-        diaryPath,
-      ]),
+      execute(process.execPath, [validator, progressPath, diaryPath], {
+        cwd: directory,
+      }),
       /unresolved commit/u,
     );
   } finally {
@@ -234,6 +243,32 @@ test('F05 validator resolves the pull request head of a synthetic merge', async 
           ...process.env,
           GITHUB_HEAD_REF: 'feature/F05-merge-fixture',
         },
+      },
+    );
+
+    const { stdout: integrated } = await git(directory, ['rev-parse', 'HEAD']);
+    await git(directory, [
+      'update-ref',
+      'refs/remotes/origin/master',
+      integrated.trim(),
+    ]);
+    await git(directory, ['checkout', '-b', 'feature/F05-phase-2']);
+    const { GITHUB_HEAD_REF: _headRef, ...environment } = process.env;
+    await execute(
+      process.execPath,
+      [
+        validator,
+        join(directory, 'docs', 'prd_progress.json'),
+        join(
+          directory,
+          'docs',
+          'F05-experiencia-do-participante',
+          'implementation-progress.md',
+        ),
+      ],
+      {
+        cwd: directory,
+        env: environment,
       },
     );
   } finally {
