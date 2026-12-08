@@ -58,13 +58,13 @@
         "F02",
         "F03"
       ],
-      "status": "implementing",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": "docs/F04-compra-vagas-e-processamento-do-gateway/eval-report-2026-12-08T13-51-41Z.md",
+      "report_path": "docs/F04-compra-vagas-e-processamento-do-gateway/eval-report-2026-12-08T15-21-13Z.md",
       "started_at": "2026-12-07T12:22:59Z",
-      "updated_at": "2026-12-08T15:16:05.384Z",
-      "completed_at": null
+      "updated_at": "2026-12-08T15:40:59.454Z",
+      "completed_at": "2026-12-08T15:40:21.954Z"
     },
     "F05": {
       "name": "Experiência do participante",
