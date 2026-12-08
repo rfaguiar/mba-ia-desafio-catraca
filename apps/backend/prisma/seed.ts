@@ -281,17 +281,20 @@ function databaseSchema(url: string): string | undefined {
 }
 
 let seedError: unknown;
+let seedFailed = false;
 try {
   await seed();
 } catch (error) {
+  seedFailed = true;
   seedError = error;
 } finally {
   try {
     await prisma.$disconnect();
   } catch (error) {
-    seedError = seedError
+    seedError = seedFailed
       ? new AggregateError([seedError, error], 'Seed and cleanup failed')
       : error;
+    seedFailed = true;
   }
 }
-if (seedError) throw seedError;
+if (seedFailed) throw seedError;
