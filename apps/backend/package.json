@@ -20,8 +20,8 @@
   "devDependencies": {
     "@types/pg": "8.16.0",
     "dependency-cruiser": "18.9.0",
+    "pino": "^10.4.0",
     "prisma": "7.10.1",
-    "tsx": "4.20.6",
     "tsx": "4.20.6",
     "vitest": "4.1.12"
   },

@@ -24,6 +24,12 @@ type BuildFastifyServerInput = {
 
 export const fastifyLogRedaction = {
   paths: [
+    'cardNumber',
+    'cardSuffix',
+    'payload.cardNumber',
+    'payload.cardSuffix',
+    'job.payload.cardNumber',
+    'job.payload.cardSuffix',
     'req.headers.authorization',
     'req.headers.cookie',
     'req.body.password',
