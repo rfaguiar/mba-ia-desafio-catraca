@@ -280,8 +280,18 @@ function databaseSchema(url: string): string | undefined {
   return new URL(url).searchParams.get('schema') ?? undefined;
 }
 
+let seedError: unknown;
 try {
   await seed();
+} catch (error) {
+  seedError = error;
 } finally {
-  await prisma.$disconnect();
+  try {
+    await prisma.$disconnect();
+  } catch (error) {
+    seedError = seedError
+      ? new AggregateError([seedError, error], 'Seed and cleanup failed')
+      : error;
+  }
 }
+if (seedError) throw seedError;
