@@ -1,4 +1,6 @@
 import type { PublicEvent } from '../lib/event-api';
+import Link from 'next/link';
+import { PurchaseTicketForm } from './purchase-ticket-form';
 
 const startFormatter = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',
@@ -13,9 +15,10 @@ const priceFormatter = new Intl.NumberFormat('pt-BR', {
 
 type EventCardProps = {
   event: PublicEvent;
+  participantId: string | null;
 };
 
-export function EventCard({ event }: EventCardProps) {
+export function EventCard({ event, participantId }: EventCardProps) {
   const startsAt = new Date(event.startsAt);
 
   return (
@@ -42,6 +45,19 @@ export function EventCard({ event }: EventCardProps) {
           <dd>{availableSeatsLabel(event.availableSeats)}</dd>
         </div>
       </dl>
+      {participantId ? (
+        <PurchaseTicketForm
+          eventId={event.id}
+          participantId={participantId}
+          initiallySoldOut={event.availableSeats <= 0}
+        />
+      ) : event.availableSeats > 0 ? (
+        <Link className="purchase-link" href="/login">
+          Comprar ingresso
+        </Link>
+      ) : (
+        <p className="purchase-sold-out">Ingressos esgotados</p>
+      )}
     </article>
   );
 }

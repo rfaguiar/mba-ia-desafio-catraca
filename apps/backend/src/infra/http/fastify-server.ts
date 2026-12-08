@@ -22,23 +22,37 @@ type BuildFastifyServerInput = {
   };
 };
 
+export const fastifyLogRedaction = {
+  paths: [
+    'cardNumber',
+    'cardSuffix',
+    'payload.cardNumber',
+    'payload.cardSuffix',
+    'job.payload.cardNumber',
+    'job.payload.cardSuffix',
+    'req.headers.authorization',
+    'req.headers.cookie',
+    'req.body.password',
+    'req.body.token',
+    'req.body.cardNumber',
+    'req.body.cardSuffix',
+    'req.body.payload.cardNumber',
+    'req.body.payload.cardSuffix',
+    '*.password',
+    '*.secret',
+    '*.token',
+    '*.cardNumber',
+    '*.cardSuffix',
+  ],
+  censor: '[REDACTED]',
+};
+
 export function buildFastifyServer(input: BuildFastifyServerInput): FastifyInstance {
   ensureAuthenticationConfigured(input);
   const app = Fastify({
     logger: {
       ...input.logger,
-      redact: {
-        paths: [
-          'req.headers.authorization',
-          'req.headers.cookie',
-          'req.body.password',
-          'req.body.token',
-          '*.password',
-          '*.secret',
-          '*.token',
-        ],
-        censor: '[REDACTED]',
-      },
+      redact: fastifyLogRedaction,
     },
   });
 

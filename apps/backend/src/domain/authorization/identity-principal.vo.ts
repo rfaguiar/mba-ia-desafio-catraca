@@ -1,11 +1,11 @@
-type IdentityPrincipalRole = 'organizer' | 'participant';
+export type IdentityPrincipalRole = 'organizer' | 'participant';
 
-type IdentityPrincipalInput = {
+export type IdentityPrincipalSnapshot = Readonly<{
   id: string;
   name: string;
   email: string;
   role: IdentityPrincipalRole;
-};
+}>;
 
 export class IdentityPrincipal {
   private constructor(
@@ -15,7 +15,7 @@ export class IdentityPrincipal {
     readonly role: IdentityPrincipalRole,
   ) {}
 
-  static create(input: IdentityPrincipalInput): IdentityPrincipal {
+  static create(input: IdentityPrincipalSnapshot): IdentityPrincipal {
     return new IdentityPrincipal(
       input.id,
       input.name,
@@ -24,7 +24,7 @@ export class IdentityPrincipal {
     );
   }
 
-  get value(): Readonly<IdentityPrincipalInput> {
+  get value(): IdentityPrincipalSnapshot {
     return {
       id: this.id,
       name: this.name,

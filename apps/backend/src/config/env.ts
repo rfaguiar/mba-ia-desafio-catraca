@@ -30,6 +30,10 @@ export const backendConfigSchema = z
       .enum(['true', 'false'])
       .default('false')
       .transform((value) => value === 'true'),
+    f04ReservationProbeEnabled: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
     gatewayMode: z.literal('simulated').default('simulated'),
     gatewayShortDelayMs: z.coerce.number().int().positive().optional(),
     gatewayLongDelayMs: z.coerce.number().int().positive().optional(),
@@ -60,9 +64,11 @@ export const backendConfigSchema = z
     },
   )
   .refine(
-    (value) => value.nodeEnv !== 'production' || !value.f02AuthzProbeEnabled,
+    (value) =>
+      value.nodeEnv !== 'production' ||
+      (!value.f02AuthzProbeEnabled && !value.f04ReservationProbeEnabled),
     {
-      message: 'F02 authorization probe is disabled in production',
+      message: 'Reservation and authorization probes are disabled in production',
     },
   );
 
@@ -78,6 +84,8 @@ const parsed = backendConfigSchema.safeParse({
   passwordHashTimeCost: process.env['PASSWORD_HASH_TIME_COST'],
   passwordHashParallelism: process.env['PASSWORD_HASH_PARALLELISM'],
   f02AuthzProbeEnabled: process.env['F02_AUTHZ_PROBE_ENABLED'],
+  f04ReservationProbeEnabled:
+    process.env['F04_RESERVATION_PROBE_ENABLED'],
   gatewayMode: process.env['GATEWAY_MODE'],
   gatewayShortDelayMs: process.env['GATEWAY_SHORT_DELAY_MS'],
   gatewayLongDelayMs: process.env['GATEWAY_LONG_DELAY_MS'],

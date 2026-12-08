@@ -3,9 +3,9 @@
 ## Estado atual
 
 - Status: em implementação
-- Branch: `feature/F04-compra-vagas-e-processamento-do-gateway-fase-03`
+- Branch: `feature/F04-compra-vagas-e-processamento-do-gateway-fase-04-impl`
 - Início: 2026-12-07T12:22:59Z
-- Escopo: fase 3 — gateway, worker e transições
+- Escopo: fase 4 — HTTP, BFF e experiência web
 - Baseline: `b326888` (`master`, PRs #17 e #18 mergeados)
 - Dependências: F01, F02 e F03 concluídas na baseline
 
@@ -32,6 +32,12 @@
 | 16 | Recuperação de falhas | concluído | `25fad79`; correção `e060f53` | red no caso de uso F04 e na sanitização do erro do worker; 9/9 focados e 30/30 integrações, lint, typecheck, arquitetura, build e `git diff --check` verdes | WRK-RECOVERY-01, WRK-PRIVACY-01 e idempotência após reexecução | re-revisão: Standards 0 / Spec 0 | o main agora compõe workers F01 e F04 separados; a fila real aplica a decisão antes de completar e falhas reprogramam sem alterar ticket |
 | 17 | Timings do desafio | concluído | `e49e176`; correções `ef3f00c` e `9ac50dc` | red com 4 loops porque o quinto curto terminou em 6359 ms; após paralelismo 8 e deadline desde `job.createdAt`, 15/15 focados e 3/3 runtime verdes | WRK-GATEWAY-01 a WRK-GATEWAY-05, WRK-PARALLELISM-01 | re-revisão final: Standards 0 / Spec 0 | `0003/0004` permanecem longos enquanto `0001/0002/outro` terminam dentro de 2–5 s; a espera desconta fila e reserva 1,5 s para poll/persistência |
 | PR19 | Correções da revisão da fase 3 | concluído | `5203745`; correção `4ba8bbb` | red no timestamp ausente do job e no conflito da ocupação in-memory; 11/11 focados, 8/8 integrações direcionadas e gates finais verdes | WRK-GATEWAY-01 a WRK-GATEWAY-05, WRK-IDEMPOTENCE-02 e SVC-RESERVE-03 | revisão final: Standards 0 / Spec 0 | job recebe `createdAt` do ticket após o lock; ocupação in-memory é compartilhada por evento e libera vaga somente na primeira recusa |
+| 18 | Compra web HTTP | concluído | `be90048`; correções `bf70860`, `46df4c7` e `9f0669d` | red pelo handler/rota F04 ausentes; 8/8 focados, 2/2 integrações HTTP/PostgreSQL e 3/3 com fixture concorrente verdes; `npm run gates` reexecutado após `9f0669d` com 34/34 integrações e 22/22 E2E; `git diff --check` verde; `code-simplifier` sem alteração; 127/500 linhas produtivas tocadas | API-WEB-01 a API-WEB-05; SVC-RESERVE-01 no boundary web | re-revisão global isolada de `be90048^...9f0669d`: Standards 0 / Spec 0 | a identidade do participante é extraída do principal confiável; campos adicionais de identidade no corpo são ignorados; integração real prova ticket+job antes de `202` e ausência de estado parcial |
+| 19 | BFF same-origin | concluído | `61ecaff`; correção `63bc912` | red pelo cliente `ticket-api` ausente; 15/15 focados verdes; `npm run gates` reexecutado após a correção com 35/35 integrações e 22/22 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` sem alteração; 112/500 linhas produtivas | E2E-FOUNDATION-01 e API-WEB-01 a API-WEB-04 no boundary web/BFF | re-revisão de `61ecaff^...63bc912`: Standards 0 / Spec 0 | cliente envia somente pela origem web e devolve DTO mínimo; falhas JSON e HTTP usam `TicketApiError`; proxy preserva cookie/status/corpo sem ecoar detalhe interno |
+| 20 | Probe de preparação | concluído | `c22e575`; correção `4cd495f` | red por handlers/rotas do probe ausentes; 20/20 focados verdes; `npm run gates` reexecutado após a correção com 37/37 integrações e 22/22 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` sem alteração; dentro do limite de 500 linhas produtivas | API-PROBE-01 a API-PROBE-05 e API-OBSERVE-01; preparação F06 | re-revisão de `c22e575^...4cd495f`: Standards 0 / Spec 0 | probe parceiro e observação existem somente fora de produção pela flag; duas rodadas de 30 POSTs produzem 5/25 e canal partner não cria usuário |
+| 21 | Compra na vitrine | concluído | `6ff254d`; correções `4d5517b` e `695423c` | red por formulário/CTA ausentes; 45/45 unitários web e 3/3 Playwright verdes; `npm run gates` reexecutado após a segunda correção com 37/37 integrações e 25/25 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` aplicado; 489/500 linhas produtivas tocadas | UI-PURCHASE-01 a UI-PURCHASE-03 e E2E-PURCHASE-01/E2E-PURCHASE-02; atualização F03→F04 na vitrine | re-revisão de `6ff254d^...695423c`: Standards 0 / Spec 0 | recuperação usa endpoint web autenticado, bloqueia compra enquanto restaura, mantém bloqueio após falha transiente com retry e rejeita ticket de outro evento; storage não transforma sucesso em falha |
+| 22 | Observabilidade sem PII | concluído | `db5bf4d`; correção `107b261` | red por política de redação ausente; serialização Pino real cobre raiz, payload e `job.payload`; integração inspeciona ticket, job, resposta e logs Docker; `npm run gates` reexecutado com 38/38 integrações e 25/25 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` sem alteração; dentro do limite de 500 linhas produtivas | SVC-PRIVACY-01, WRK-PRIVACY-01, API-WEB-01, UI-PURCHASE-03 e E2E-PRIVACY-01 | re-revisão de `db5bf4d^...107b261`: Standards 0 / Spec 0 | Pino redige cartão/sufixo em raiz, request, payload e job; workers mantêm somente IDs/estado e a prova integrada procura o número completo em todas as observações persistidas |
+| PR20 | Correções da revisão da fase 4 | concluído | `aa8201b` | `npm run gates` reexecutado com 38/38 integrações e 26/26 E2E; teste de `409` passou isoladamente; testes do BFF são idempotentes; retry após `declined` passou no Playwright; trace desabilitado no arquivo que manipula cartão | E2E-PRIVACY-01, API-WEB-03, UI-PURCHASE-01 e fluxo de recusa/reload | re-revisão isolada de `aa8201b^...aa8201b`: Standards 0 / Spec 0 | tests `trace: off`; retry de cartão recusado preserva o resumo e libera nova compra; fixtures ficam independentes entre casos |
 
 ## Evidências de validação
 
@@ -66,6 +72,51 @@
 - Step 17 cria os cinco jobs no runtime padrão e mede a diferença entre
   `created_at` e `gateway_completed_at`: dois longos ficam em 30–40 s, três
   curtos em 2–5 s, e um curto termina antes dos longos sem bloquear a fila.
+- Step 18 registra a compra em `POST /api/events/:eventId/purchases`,
+  autoriza somente participantes, exige origem permitida e cartão de 16
+  dígitos, encaminha apenas o ID do principal da sessão e preserva os erros
+  estáveis `invalid_request`, `event_not_available` e `sold_out`.
+- A correção de revisão do step 18 faz a autorização seguir o contrato
+  assíncrono dos casos de uso e comprova pelo serviço real que `202` já deixou
+  ticket, job e ocupação duráveis, enquanto `409`/`404` não criam estado parcial.
+- Step 19 cria o cliente sanitizado de compra e prova o proxy BFF real com
+  sessão HttpOnly, resposta `202`, conflito `409`, ticket/job persistidos e sem
+  URL do backend ou cartão na resposta observável.
+- A correção arquitetural final publica no domínio o snapshot do principal e
+  remove da autorização de compra a dependência de DTO do caso de uso de sessão.
+- Step 20 fecha por configuração os endpoints de compra parceiro e observação
+  de ingresso: parceiro recebe contato sem identidade, shape inválido precede
+  evento, sold out é 409, evento indisponível é 404 e o resumo não expõe PII,
+  sufixo ou job.
+- Step 21 integra a compra ao card público: participantes recebem formulário,
+  status `pendente/confirmado`, código e preço; falha de cartão limpa o campo;
+  sem vaga a ação some e aparece exatamente **Ingressos esgotados**. A recarga
+  recupera somente o ticket ID do `localStorage`, nunca o cartão.
+- A correção da revisão adiciona `GET /api/tickets/:ticketId` autenticado, filtra
+  por participante no PostgreSQL, chaveia storage por conta/evento, bloqueia
+  submissão durante a restauração e mantém a compra bem-sucedida se storage não
+  estiver disponível; o Playwright libera a requisição por sinal explícito.
+- Step 22 fixa a redação de `cardNumber`/`cardSuffix` nos serializadores Fastify
+  e comprova que o cartão completo não aparece em ticket, payload do job,
+  resposta BFF ou logs Docker após uma compra real.
+- Correções do PR #20: o E2E que recebe cartão desabilita tracing para não
+  persistir o PAN em artefatos de falha; um ticket `declined` oferece
+  explicitamente `Tentar outro cartão`; e os cenários HTTP/BFF preparam e
+  limpam fixtures próprios, permitindo execução isolada por nome.
+
+## Verificação da fase 4 (steps 18–22)
+
+- Status: fase 4 concluída preliminarmente e pronta para PR; a feature F04
+  permanece `implementing` porque a avaliação integrada do step 23 pertence ao
+  fechamento da feature completa.
+- Gates finais: `npm run gates` verde com lint, typecheck, arquitetura, build,
+  audit, segredos, preparation/delivery/artifacts, smoke/runtime, 38/38
+  integrações e 26/26 E2E, com teardown limpo.
+- Os boundaries HTTP, BFF, probes e vitrine foram exercitados com PostgreSQL,
+  worker, Fastify, Next.js e Playwright reais; a compra chega como `pending` e
+  a observação autenticada recupera o estado pós-gateway por reload.
+- PII: número completo de cartão e sufixo são redigidos do logging; ticket, job,
+  respostas, HTML/DOM e logs integrados foram inspecionados sem o cartão completo.
 
 ## Bloqueios e soft-fails
 

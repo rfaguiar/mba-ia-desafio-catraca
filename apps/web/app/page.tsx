@@ -44,7 +44,15 @@ export default async function HomePage() {
         {events.length === 0 ? (
           <p role="status">Não há eventos publicados no momento.</p>
         ) : (
-          events.map((event) => <EventCard key={event.id} event={event} />)
+          events.map((event) => (
+            <EventCard
+              key={event.id}
+              event={event}
+              participantId={
+                session?.role === 'participant' ? session.id : null
+              }
+            />
+          ))
         )}
       </section>
     </main>

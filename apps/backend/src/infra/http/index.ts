@@ -16,12 +16,17 @@ import {
   eventRoutes,
   type EventHttpDeps,
 } from './event/event.routes.js';
+import {
+  ticketRoutes,
+  type TicketHttpDeps,
+} from './ticket/ticket.routes.js';
 
 export type HttpDependencies = HealthHttpDeps &
   FoundationHttpDeps &
   Partial<IdentityHttpDeps> &
   Partial<AuthorizationProbeHttpDeps> &
-  Partial<EventHttpDeps>;
+  Partial<EventHttpDeps> &
+  Partial<TicketHttpDeps>;
 
 export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
   const identity =
@@ -57,11 +62,13 @@ export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
           listPublicEventsHandler: dependencies.listPublicEventsHandler,
         })
       : [];
+  const tickets = ticketRoutes(dependencies);
   return [
     ...healthRoutes(dependencies),
     ...foundationRoutes(dependencies),
     ...identity,
     ...authorizationProbe,
     ...events,
+    ...tickets,
   ];
 }
