@@ -14,7 +14,7 @@ const { stdout: currentBranch } = await execute('git', [
   '--show-current',
 ]);
 const sourceBranch = process.env['GITHUB_HEAD_REF'] ?? currentBranch.trim();
-if (!/^feature\/F05-/iu.test(sourceBranch)) {
+if (!/^(?:feature|fix)\/F05-/iu.test(sourceBranch)) {
   console.log(`F05 progress gate skipped for branch ${sourceBranch || 'detached'}`);
   process.exit(0);
 }
@@ -93,6 +93,12 @@ if (
 const citedCommits = new Set(
   checkedObjects.map((object) => object.split(' ', 1)[0]),
 );
+const resolvedCommit = new Map(
+  uniqueCommitHashes.map((hash, index) => [
+    hash,
+    checkedObjects[index]?.split(' ', 1)[0],
+  ]),
+);
 
 let baseBranch = 'origin/master';
 try {
@@ -116,6 +122,85 @@ const { stdout: history } = await execute('git', [
   `${base.trim()}..${phaseHead}`,
   '--format=%H',
 ]);
+const phaseCommits = new Set(
+  history
+    .trim()
+    .split(/\r?\n/u)
+    .filter(Boolean),
+);
+if ([...citedCommits].some((hash) => !phaseCommits.has(hash))) {
+  throw new Error('F05 diary cites a commit outside the phase range');
+}
+const { stdout: commitFiles } = await execute('git', [
+  'log',
+  `${base.trim()}..${phaseHead}`,
+  '--format=COMMIT:%H',
+  '--name-only',
+]);
+const filesByCommit = new Map();
+let currentCommit;
+for (const line of commitFiles.split(/\r?\n/u)) {
+  if (line.startsWith('COMMIT:')) {
+    currentCommit = line.slice('COMMIT:'.length);
+    filesByCommit.set(currentCommit, []);
+  } else if (currentCommit && line.length > 0) {
+    filesByCommit.get(currentCommit)?.push(line);
+  }
+}
+const stepScopes = new Map([
+  [
+    1,
+    [
+      /^docs\//u,
+      /^scripts\/gates\.mjs$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+      /^tests\/unit\/f05-progress\.test\.mjs$/u,
+    ],
+  ],
+  [
+    2,
+    [
+      /^apps\/backend\/src\/domain\/ticket\/ticket\.queries\.ts$/u,
+      /^apps\/backend\/src\/usecase\/ticket\/list-participant-tickets\.dto/u,
+      /^apps\/backend\/src\/usecase\/ticket\/get-ticket-summary/u,
+    ],
+  ],
+  [
+    3,
+    [
+      /^apps\/backend\/src\/domain\/ticket\/ticket\.queries\.ts$/u,
+      /^apps\/backend\/src\/usecase\/ticket\/list-participant-tickets/u,
+    ],
+  ],
+  [
+    4,
+    [
+      /^apps\/backend\/src\/infra\/queries\/ticket\/ticket\.prisma-queries\.ts$/u,
+      /^tests\/integration\/participant-tickets-query\.spec\.ts$/u,
+      /^scripts\/gates\.mjs$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+    ],
+  ],
+]);
+for (const line of diary.split(/\r?\n/u)) {
+  const stepMatch = line.match(/^\|\s*(\d+)\s*\|/u);
+  if (!stepMatch) continue;
+  const step = Number(stepMatch[1]);
+  const scope = stepScopes.get(step);
+  if (!scope) continue;
+  const commitColumn = line.split('|')[4] ?? '';
+  for (const [, shortHash] of commitColumn.matchAll(
+    /`([0-9a-f]{7,40})`/giu,
+  )) {
+    const fullHash = resolvedCommit.get(shortHash);
+    const files = fullHash ? filesByCommit.get(fullHash) : undefined;
+    if (!files?.some((path) => scope.some((pattern) => pattern.test(path)))) {
+      throw new Error(
+        `F05 diary step ${step} cites a commit outside its scope: ${shortHash}`,
+      );
+    }
+  }
+}
 const { stdout: headFiles } = await execute('git', [
   'diff-tree',
   '--no-commit-id',
@@ -127,11 +212,12 @@ const auditPaths = new Set([
   'docs/prd_progress.json',
   'docs/F05-experiencia-do-participante/implementation-progress.md',
 ]);
-const headIsAuditOnly = headFiles
+const headFileList = headFiles
   .trim()
   .split(/\r?\n/u)
-  .filter(Boolean)
-  .every((path) => auditPaths.has(path));
+  .filter(Boolean);
+const headIsAuditOnly =
+  headFileList.length > 0 && headFileList.every((path) => auditPaths.has(path));
 const previousCommits = history
   .trim()
   .split(/\r?\n/u)

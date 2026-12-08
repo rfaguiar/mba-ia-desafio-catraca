@@ -119,8 +119,20 @@ test('F05 validator resolves the pull request head of a synthetic merge', async 
       base.trim(),
     ]);
     await git(directory, ['checkout', '-b', 'feature/F05-merge-fixture']);
-    await writeFile(join(directory, 'feature.txt'), 'feature\n');
-    await git(directory, ['add', 'feature.txt']);
+    const featurePaths = [
+      'docs/F05-experiencia-do-participante/audit.txt',
+      'apps/backend/src/domain/ticket/ticket.queries.ts',
+      'apps/backend/src/usecase/ticket/list-participant-tickets.usecase.ts',
+      'apps/backend/src/infra/queries/ticket/ticket.prisma-queries.ts',
+    ];
+    for (const path of featurePaths) {
+      await mkdir(
+        join(directory, path.slice(0, path.lastIndexOf('/'))),
+        { recursive: true },
+      );
+      await writeFile(join(directory, path), `${path}\n`);
+    }
+    await git(directory, ['add', 'apps', 'docs']);
     await git(directory, ['commit', '-m', 'feature work']);
     const { stdout: featureCommit } = await git(directory, [
       'rev-parse',
