@@ -12,6 +12,8 @@ const prisma = new PrismaClient({
 });
 const createdEventIds = new Set<string>();
 
+test.use({ trace: 'off' });
+
 test.afterEach(async ({ context }) => {
   const tokenHashes = (await context.cookies())
     .filter((cookie) => cookie.name === 'catraca_session')
@@ -129,6 +131,50 @@ test('cleans an invalid card without partial confirmation', async ({ page }) => 
     where: { eventId: event.id },
   })).resolves.toBe(0);
   expect(await page.content()).not.toContain('400000000000001');
+});
+
+test('allows another purchase after a declined ticket is reloaded', async ({
+  page,
+}) => {
+  const event = await createPublishedEvent({
+    capacity: 1,
+    name: 'Nova tentativa após recusa E2E',
+  });
+  await login(page);
+  await page.goto('/');
+  const card = eventCard(page, event.name);
+  await card.getByLabel('Cartão').fill('4000000000000002');
+  await card.getByRole('button', { name: 'Comprar ingresso' }).click();
+  await expect(card.getByText('pendente', { exact: true })).toBeVisible();
+
+  await expect
+    .poll(
+      async () =>
+        (await prisma.ticket.findFirst({
+          where: { eventId: event.id },
+          select: { status: true },
+        }))?.status,
+      { timeout: 5_000 },
+    )
+    .toBe('declined');
+  const declined = await prisma.ticket.findFirstOrThrow({
+    where: { eventId: event.id },
+  });
+  await page.reload();
+
+  const reloaded = eventCard(page, event.name);
+  await expect(reloaded.getByText('recusado', { exact: true })).toBeVisible();
+  await reloaded
+    .getByRole('button', { name: 'Tentar outro cartão' })
+    .click();
+  await reloaded.getByLabel('Cartão').fill('4000000000000001');
+  await reloaded.getByRole('button', { name: 'Comprar ingresso' }).click();
+
+  await expect(reloaded.getByText('pendente', { exact: true })).toBeVisible();
+  await expect(prisma.ticket.count({
+    where: { eventId: event.id },
+  })).resolves.toBe(2);
+  expect(declined.status).toBe('declined');
 });
 
 test('shows the exact sold-out message without a purchase action', async ({

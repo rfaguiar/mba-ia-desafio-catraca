@@ -35,6 +35,11 @@ afterAll(async () => {
 });
 
 test('purchases through the same-origin web BFF with the session cookie', async () => {
+  await prisma.foundationJob.deleteMany({
+    where: { ticket: { eventId } },
+  });
+  await prisma.ticket.deleteMany({ where: { eventId } });
+  await prisma.event.deleteMany({ where: { id: eventId } });
   const [owner, participant] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { email: 'organizer-a@catraca.local' },

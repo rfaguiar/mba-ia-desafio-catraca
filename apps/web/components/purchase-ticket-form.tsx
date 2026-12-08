@@ -177,6 +177,31 @@ export function PurchaseTicketForm({
           </div>
         </dl>
         {message && <p className="field-error">{message}</p>}
+        {ticket.status === 'declined' && (
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => {
+              let recoveryCleared = true;
+              try {
+                window.localStorage.removeItem(
+                  storageKey(participantId, eventId),
+                );
+              } catch {
+                recoveryCleared = false;
+              }
+              setTicket(null);
+              setMessage(
+                recoveryCleared
+                  ? ''
+                  : 'Ingresso recusado; a tentativa anterior não pôde ser removida do navegador.',
+              );
+              setSoldOut(false);
+            }}
+          >
+            Tentar outro cartão
+          </button>
+        )}
       </section>
     );
   }

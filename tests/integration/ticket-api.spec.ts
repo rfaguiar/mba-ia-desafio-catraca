@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { afterAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 
 const databaseUrl = process.env['DATABASE_URL'];
@@ -13,52 +13,16 @@ const prisma = new PrismaClient({
 });
 const publishedEventId = '00000000-0000-4000-8000-000000001401';
 const draftEventId = '00000000-0000-4000-8000-000000001402';
+const soldOutEventId = '00000000-0000-4000-8000-000000001404';
 const createdTicketIds = new Set<string>();
 const issuedCookies = new Set<string>();
 
 describe('ticket purchase API', () => {
-  afterAll(async () => {
-    const cleanupErrors: unknown[] = [];
-    try {
-      await prisma.foundationJob.deleteMany({
-        where: { ticket: { id: { in: [...createdTicketIds] } } },
-      });
-      await prisma.ticket.deleteMany({
-        where: { id: { in: [...createdTicketIds] } },
-      });
-      await prisma.event.deleteMany({
-        where: { id: { in: [publishedEventId, draftEventId] } },
-      });
-      for (const cookie of issuedCookies) {
-        const response = await fetch(`${backendBaseUrl}/api/auth/logout`, {
-          method: 'POST',
-          headers: { cookie, origin: webBaseUrl },
-        });
-        if (response.status !== 204) {
-          cleanupErrors.push(
-            new Error(`Logout cleanup returned ${response.status}`),
-          );
-        }
-      }
-    } catch (error) {
-      cleanupErrors.push(error);
-    } finally {
-      await prisma.$disconnect();
-    }
-    if (cleanupErrors.length > 0) {
-      throw new AggregateError(cleanupErrors, 'Ticket API cleanup failed');
-    }
-  });
-
-  test('commits a participant ticket and job before the 202 response', async () => {
-    const [owner, participant] = await Promise.all([
-      prisma.user.findUniqueOrThrow({
-        where: { email: 'organizer-a@catraca.local' },
-      }),
-      prisma.user.findUniqueOrThrow({
-        where: { email: 'participant@catraca.local' },
-      }),
-    ]);
+  beforeAll(async () => {
+    await cleanupFixtureEvents();
+    const owner = await prisma.user.findUniqueOrThrow({
+      where: { email: 'organizer-a@catraca.local' },
+    });
     await prisma.event.createMany({
       data: [
         {
@@ -83,7 +47,61 @@ describe('ticket purchase API', () => {
           priceCents: 10_000,
           status: 'draft',
         },
+        {
+          id: soldOutEventId,
+          ownerId: owner.id,
+          name: 'Esgotado HTTP F04',
+          startsAt: new Date(Date.now() + 86_400_000),
+          location: 'Online',
+          capacity: 1,
+          occupiedSeats: 0,
+          priceCents: 10_000,
+          status: 'published',
+        },
       ],
+    });
+  });
+
+  afterAll(async () => {
+    const cleanupErrors: unknown[] = [];
+    try {
+      await prisma.foundationJob.deleteMany({
+        where: { ticket: { id: { in: [...createdTicketIds] } } },
+      });
+      await prisma.ticket.deleteMany({
+        where: { id: { in: [...createdTicketIds] } },
+      });
+      await prisma.event.deleteMany({
+        where: {
+          id: {
+            in: [publishedEventId, draftEventId, soldOutEventId],
+          },
+        },
+      });
+      for (const cookie of issuedCookies) {
+        const response = await fetch(`${backendBaseUrl}/api/auth/logout`, {
+          method: 'POST',
+          headers: { cookie, origin: webBaseUrl },
+        });
+        if (response.status !== 204) {
+          cleanupErrors.push(
+            new Error(`Logout cleanup returned ${response.status}`),
+          );
+        }
+      }
+    } catch (error) {
+      cleanupErrors.push(error);
+    } finally {
+      await prisma.$disconnect();
+    }
+    if (cleanupErrors.length > 0) {
+      throw new AggregateError(cleanupErrors, 'Ticket API cleanup failed');
+    }
+  });
+
+  test('commits a participant ticket and job before the 202 response', async () => {
+    const participant = await prisma.user.findUniqueOrThrow({
+      where: { email: 'participant@catraca.local' },
     });
     const cookie = await login();
 
@@ -92,7 +110,7 @@ describe('ticket purchase API', () => {
       publishedEventId,
       '4000000000000001',
       {
-        participantId: owner.id,
+        participantId: '00000000-0000-4000-8000-000000009999',
       },
     );
 
@@ -140,16 +158,24 @@ describe('ticket purchase API', () => {
 
   test('returns exact sold out and unavailable errors without partial state', async () => {
     const cookie = await login();
+    const first = await purchase(
+      cookie,
+      soldOutEventId,
+      '4000000000000001',
+    );
+    expect(first.status).toBe(202);
+    const firstBody = await first.json() as { ticketId: string };
+    createdTicketIds.add(firstBody.ticketId);
     const countsBefore = await Promise.all([
-      prisma.ticket.count({ where: { eventId: publishedEventId } }),
+      prisma.ticket.count({ where: { eventId: soldOutEventId } }),
       prisma.foundationJob.count({
-        where: { ticket: { eventId: publishedEventId } },
+        where: { ticket: { eventId: soldOutEventId } },
       }),
     ]);
 
     const soldOut = await purchase(
       cookie,
-      publishedEventId,
+      soldOutEventId,
       '4000000000000004',
     );
     const unavailable = await purchase(
@@ -163,9 +189,9 @@ describe('ticket purchase API', () => {
     expect(unavailable.status).toBe(404);
     expect(await unavailable.json()).toEqual({ error: 'event_not_available' });
     await expect(Promise.all([
-      prisma.ticket.count({ where: { eventId: publishedEventId } }),
+      prisma.ticket.count({ where: { eventId: soldOutEventId } }),
       prisma.foundationJob.count({
-        where: { ticket: { eventId: publishedEventId } },
+        where: { ticket: { eventId: soldOutEventId } },
       }),
     ])).resolves.toEqual(countsBefore);
     await expect(prisma.ticket.count({
@@ -173,6 +199,19 @@ describe('ticket purchase API', () => {
     })).resolves.toBe(0);
   });
 });
+
+async function cleanupFixtureEvents(): Promise<void> {
+  const eventIds = [publishedEventId, draftEventId, soldOutEventId];
+  await prisma.foundationJob.deleteMany({
+    where: { ticket: { eventId: { in: eventIds } } },
+  });
+  await prisma.ticket.deleteMany({
+    where: { eventId: { in: eventIds } },
+  });
+  await prisma.event.deleteMany({
+    where: { id: { in: eventIds } },
+  });
+}
 
 async function login(): Promise<string> {
   const response = await fetch(`${backendBaseUrl}/api/auth/login`, {

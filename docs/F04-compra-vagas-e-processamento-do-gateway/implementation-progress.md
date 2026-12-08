@@ -37,6 +37,7 @@
 | 20 | Probe de preparação | concluído | `c22e575`; correção `4cd495f` | red por handlers/rotas do probe ausentes; 20/20 focados verdes; `npm run gates` reexecutado após a correção com 37/37 integrações e 22/22 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` sem alteração; dentro do limite de 500 linhas produtivas | API-PROBE-01 a API-PROBE-05 e API-OBSERVE-01; preparação F06 | re-revisão de `c22e575^...4cd495f`: Standards 0 / Spec 0 | probe parceiro e observação existem somente fora de produção pela flag; duas rodadas de 30 POSTs produzem 5/25 e canal partner não cria usuário |
 | 21 | Compra na vitrine | concluído | `6ff254d`; correções `4d5517b` e `695423c` | red por formulário/CTA ausentes; 45/45 unitários web e 3/3 Playwright verdes; `npm run gates` reexecutado após a segunda correção com 37/37 integrações e 25/25 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` aplicado; 489/500 linhas produtivas tocadas | UI-PURCHASE-01 a UI-PURCHASE-03 e E2E-PURCHASE-01/E2E-PURCHASE-02; atualização F03→F04 na vitrine | re-revisão de `6ff254d^...695423c`: Standards 0 / Spec 0 | recuperação usa endpoint web autenticado, bloqueia compra enquanto restaura, mantém bloqueio após falha transiente com retry e rejeita ticket de outro evento; storage não transforma sucesso em falha |
 | 22 | Observabilidade sem PII | concluído | `db5bf4d`; correção `107b261` | red por política de redação ausente; serialização Pino real cobre raiz, payload e `job.payload`; integração inspeciona ticket, job, resposta e logs Docker; `npm run gates` reexecutado com 38/38 integrações e 25/25 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` sem alteração; dentro do limite de 500 linhas produtivas | SVC-PRIVACY-01, WRK-PRIVACY-01, API-WEB-01, UI-PURCHASE-03 e E2E-PRIVACY-01 | re-revisão de `db5bf4d^...107b261`: Standards 0 / Spec 0 | Pino redige cartão/sufixo em raiz, request, payload e job; workers mantêm somente IDs/estado e a prova integrada procura o número completo em todas as observações persistidas |
+| PR20 | Correções da revisão da fase 4 | concluído | commit deste boundary | `npm run gates` reexecutado com 38/38 integrações e 26/26 E2E; teste de `409` passou isoladamente; testes do BFF são idempotentes; retry após `declined` passou no Playwright; trace desabilitado no arquivo que manipula cartão | E2E-PRIVACY-01, API-WEB-03, UI-PURCHASE-01 e fluxo de recusa/reload | revisão do PR #20 solicitou 3 correções; re-revisão pendente | tests `trace: off`; retry de cartão recusado preserva o resumo e libera nova compra; fixtures ficam independentes entre casos |
 
 ## Evidências de validação
 
@@ -98,6 +99,10 @@
 - Step 22 fixa a redação de `cardNumber`/`cardSuffix` nos serializadores Fastify
   e comprova que o cartão completo não aparece em ticket, payload do job,
   resposta BFF ou logs Docker após uma compra real.
+- Correções do PR #20: o E2E que recebe cartão desabilita tracing para não
+  persistir o PAN em artefatos de falha; um ticket `declined` oferece
+  explicitamente `Tentar outro cartão`; e os cenários HTTP/BFF preparam e
+  limpam fixtures próprios, permitindo execução isolada por nome.
 
 ## Verificação da fase 4 (steps 18–22)
 
