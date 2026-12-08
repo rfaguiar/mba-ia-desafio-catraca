@@ -37,7 +37,8 @@
   `tickets.event_id → events.id` nos catálogos PostgreSQL.
 - O step 1 usa o seam público do script
   `scripts/validate-f05-progress.mjs`; o teste invoca sua CLI contra o workspace
-  e contra um fixture inválido, sem depender de helper interno.
+  e contra fixtures inválidos, e o script resolve via Git cada hash citado nas
+  colunas de commit.
 - O step 1 não contém código produtivo; `code-simplifier` não encontrou escopo
   produtivo para refatorar nesse slice.
 

@@ -57,6 +57,19 @@ test('F05 tracking validator rejects unresolved audit placeholders', async () =>
         /audit placeholder/u,
       );
     }
+
+    await writeFile(
+      diaryPath,
+      '| 1 | Diário de implementação | concluído | `deadbee` |',
+    );
+    await assert.rejects(
+      execute(process.execPath, [
+        validator,
+        progressPath,
+        diaryPath,
+      ]),
+      /unresolved commit/u,
+    );
   } finally {
     await rm(directory, { recursive: true });
   }

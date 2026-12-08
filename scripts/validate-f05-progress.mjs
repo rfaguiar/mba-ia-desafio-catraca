@@ -1,5 +1,9 @@
+import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { promisify } from 'node:util';
+
+const execute = promisify(execFile);
 
 const [progressPath = 'docs/prd_progress.json', diaryPath =
   'docs/F05-experiencia-do-participante/implementation-progress.md'] =
@@ -31,6 +35,28 @@ if (
   )
 ) {
   throw new Error('audit placeholder remains in F05 diary');
+}
+
+const commitHashes = diary
+  .split(/\r?\n/u)
+  .filter((line) => /^\|\s*\d+\s*\|/u.test(line))
+  .flatMap((line) => {
+    const commitColumn = line.split('|')[4] ?? '';
+    const hashes = [
+      ...commitColumn.matchAll(/`([0-9a-f]{7,40})`/giu),
+    ].map((match) => match[1]);
+    if (hashes.length === 0) {
+      throw new Error('F05 diary step has no resolvable commit reference');
+    }
+    return hashes;
+  });
+
+for (const hash of new Set(commitHashes)) {
+  try {
+    await execute('git', ['rev-parse', '--verify', `${hash}^{commit}`]);
+  } catch {
+    throw new Error(`unresolved commit reference in F05 diary: ${hash}`);
+  }
 }
 
 console.log('F05 progress tracking is auditable');
