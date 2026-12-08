@@ -30,6 +30,9 @@ const accounts = [
 ] as const;
 
 const preparationJobId = '00000000-0000-4000-8000-000000000001';
+const activateF04PaymentJobs = process.argv.includes(
+  '--activate-f04-payment-jobs',
+);
 type EventFixture = {
   id: string;
   name: string;
@@ -173,7 +176,7 @@ async function seed(): Promise<void> {
           status: isPending ? 'pending' : 'completed',
           attempts: 0,
           availableAt: isPending
-            ? new Date(seedStartedAt.getTime() + 86_400_000)
+            ? f04PaymentAvailableAt(seedStartedAt, activateF04PaymentJobs)
             : seedStartedAt,
           gatewayCompletedAt: completedAt,
           completedAt,
@@ -186,7 +189,7 @@ async function seed(): Promise<void> {
           status: isPending ? 'pending' : 'completed',
           attempts: 0,
           availableAt: isPending
-            ? new Date(seedStartedAt.getTime() + 86_400_000)
+            ? f04PaymentAvailableAt(seedStartedAt, activateF04PaymentJobs)
             : seedStartedAt,
           lockedAt: null,
           leaseExpiresAt: null,
@@ -227,15 +230,26 @@ async function upsertEventFixture(
         select: { startsAt: true },
       });
   const update =
-    refreshExisting || !existing || existing.startsAt <= seedStartedAt
+    refreshExisting
       ? values
-      : {};
+      : !existing || existing.startsAt <= seedStartedAt
+        ? { startsAt }
+        : {};
 
   await transaction.event.upsert({
     where: { id: fixture.id },
     create: { id: fixture.id, ...values },
     update,
   });
+}
+
+function f04PaymentAvailableAt(
+  seedStartedAt: Date,
+  activate: boolean,
+): Date {
+  return activate
+    ? seedStartedAt
+    : new Date(seedStartedAt.getTime() + 86_400_000);
 }
 
 function futureStart(days: number, from: Date): Date {

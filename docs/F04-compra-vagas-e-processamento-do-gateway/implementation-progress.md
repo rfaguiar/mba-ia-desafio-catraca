@@ -38,7 +38,7 @@
 | 21 | Compra na vitrine | concluído | `6ff254d`; correções `4d5517b` e `695423c` | red por formulário/CTA ausentes; 45/45 unitários web e 3/3 Playwright verdes; `npm run gates` reexecutado após a segunda correção com 37/37 integrações e 25/25 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` aplicado; 489/500 linhas produtivas tocadas | UI-PURCHASE-01 a UI-PURCHASE-03 e E2E-PURCHASE-01/E2E-PURCHASE-02; atualização F03→F04 na vitrine | re-revisão de `6ff254d^...695423c`: Standards 0 / Spec 0 | recuperação usa endpoint web autenticado, bloqueia compra enquanto restaura, mantém bloqueio após falha transiente com retry e rejeita ticket de outro evento; storage não transforma sucesso em falha |
 | 22 | Observabilidade sem PII | concluído | `db5bf4d`; correção `107b261` | red por política de redação ausente; serialização Pino real cobre raiz, payload e `job.payload`; integração inspeciona ticket, job, resposta e logs Docker; `npm run gates` reexecutado com 38/38 integrações e 25/25 E2E; `git diff --check` e scan de segredos verdes; `code-simplifier` sem alteração; dentro do limite de 500 linhas produtivas | SVC-PRIVACY-01, WRK-PRIVACY-01, API-WEB-01, UI-PURCHASE-03 e E2E-PRIVACY-01 | re-revisão de `db5bf4d^...107b261`: Standards 0 / Spec 0 | Pino redige cartão/sufixo em raiz, request, payload e job; workers mantêm somente IDs/estado e a prova integrada procura o número completo em todas as observações persistidas |
 | PR20 | Correções da revisão da fase 4 | concluído | `aa8201b` | `npm run gates` reexecutado com 38/38 integrações e 26/26 E2E; teste de `409` passou isoladamente; testes do BFF são idempotentes; retry após `declined` passou no Playwright; trace desabilitado no arquivo que manipula cartão | E2E-PRIVACY-01, API-WEB-03, UI-PURCHASE-01 e fluxo de recusa/reload | re-revisão isolada de `aa8201b^...aa8201b`: Standards 0 / Spec 0 | tests `trace: off`; retry de cartão recusado preserva o resumo e libera nova compra; fixtures ficam independentes entre casos |
-| 23 | Avaliação e PR | em correção | `7000e9c`; correções pós-revisão no slice corrente | red da integração de seed com handles ausentes; green em 2/2; evaluator inicial: 16 PASS, 0 FAIL, 24 BLOCKED; gates oficiais: 38/38 integrações e 26/26 E2E; lint, typecheck e `git diff --check` verdes | todos os prerequisites persistentes de F04 e reexecução do Coverage Manifest | revisão inicial: Standards 3 / Spec 2; duplicação, nomenclatura e reconciliação da seed corrigidas no slice; achado de `availableAt` recusado com justificativa abaixo | jobs pendentes ficam `pending` com agenda futura para sobreviver ao startup/preflight; o evaluator promove `available_at` no início do exercício Worker, enquanto mantém os jobs observáveis como prerequisite |
+| 23 | Avaliação e PR | em correção | `7000e9c`; `3e149b9`; correções da re-revisão no slice corrente | red da integração de seed com handles ausentes; green em 9/9 integrações focadas; evaluator inicial: 16 PASS, 0 FAIL, 24 BLOCKED; gates oficiais: 38/38 integrações e 26/26 E2E; lint, typecheck e `git diff --check` verdes; ativação confirmou 5/5 jobs elegíveis e recentes com worker parado | todos os prerequisites persistentes de F04 e reexecução do Coverage Manifest | revisão inicial: Standards 3 / Spec 2; re-revisão: Standards 3 / Spec 1; correções auditadas no slice atual | seed padrão mantém jobs pendentes para o preflight; comando dedicado `prisma:seed:f04-payment-jobs` recria tickets/jobs no instante do exercício, alinhando `createdAt` e `availableAt` à janela de 2–5/30–40 s |
 
 ## Evidências de validação
 
@@ -111,9 +111,10 @@
   ausentes, seus oito tickets e jobs; uma segunda execução da seed remove
   compras descartáveis dos eventos F04 e restaura a ocupação declarada.
 - Jobs pendentes de seed usam `availableAt` futuro para não serem consumidos
-  entre o startup e o preflight. O exercício Worker deve torná-los elegíveis ao
-  executar o item; isso é necessário para que o estado `pending` declarado
-  exista no momento da verificação do prerequisite.
+  entre o startup e o preflight. O comando
+  `npm run prisma:seed:f04-payment-jobs --workspace @catraca/backend` reexecuta
+  a seed em modo ativo, restaurando `createdAt` e `availableAt` no mesmo instante
+  antes de o worker iniciar os cinco exercícios temporais.
 
 ## Verificação da fase 4 (steps 18–22)
 

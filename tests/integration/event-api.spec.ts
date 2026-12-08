@@ -1,8 +1,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
+import { runSeed } from './helpers/run-seed.js';
 
 const databaseUrl = process.env['DATABASE_URL'];
 const backendBaseUrl =
@@ -15,8 +14,6 @@ const prisma = new PrismaClient({
 });
 const issuedCookies = new Set<string>();
 const createdEventIds = new Set<string>();
-const exec = promisify(execFile);
-
 describe('event creation and owner list API', () => {
   afterAll(async () => {
     const cleanupErrors: unknown[] = [];
@@ -577,26 +574,4 @@ function validPayload(): {
     capacity: 10,
     priceCents: 10000,
   };
-}
-
-async function runSeed(): Promise<void> {
-  if (process.platform === 'win32') {
-    const command =
-      'npm.cmd run prisma:seed --workspace @catraca/backend';
-    await exec(process.env['ComSpec'] ?? 'cmd.exe', [
-      '/d',
-      '/s',
-      '/c',
-      command,
-    ], {
-      cwd: process.cwd(),
-      env: process.env,
-    });
-    return;
-  }
-  await exec(
-    'npm',
-    ['run', 'prisma:seed', '--workspace', '@catraca/backend'],
-    { cwd: process.cwd(), env: process.env },
-  );
 }

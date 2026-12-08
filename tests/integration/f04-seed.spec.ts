@@ -1,11 +1,9 @@
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, expect, test } from 'vitest';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 import { config } from '../../apps/backend/src/config/env.js';
+import { runSeed } from './helpers/run-seed.js';
 
-const exec = promisify(execFile);
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: config.databaseUrl }),
 });
@@ -168,23 +166,3 @@ test('reconciles F04 fixtures when the seed runs again', async () => {
     await prisma.ticket.deleteMany({ where: { id: ticketId } });
   }
 });
-
-async function runSeed(): Promise<void> {
-  if (process.platform === 'win32') {
-    await exec(process.env['ComSpec'] ?? 'cmd.exe', [
-      '/d',
-      '/s',
-      '/c',
-      'npm.cmd run prisma:seed --workspace @catraca/backend',
-    ], {
-      cwd: process.cwd(),
-      env: process.env,
-    });
-    return;
-  }
-  await exec(
-    'npm',
-    ['run', 'prisma:seed', '--workspace', '@catraca/backend'],
-    { cwd: process.cwd(), env: process.env },
-  );
-}
