@@ -30,9 +30,13 @@ export function PurchaseTicketForm({
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
   const [restoring, setRestoring] = useState(true);
+  const [restoreFailed, setRestoreFailed] = useState(false);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
   const submitting = useRef(false);
 
   useEffect(() => {
+    setRestoring(true);
+    setRestoreFailed(false);
     let ticketId: string | null;
     try {
       ticketId = window.localStorage.getItem(
@@ -52,6 +56,16 @@ export function PurchaseTicketForm({
     void getTicketPurchase(ticketId)
       .then((restored) => {
         if (!active) return;
+        if (restored.eventId !== eventId) {
+          try {
+            window.localStorage.removeItem(
+              storageKey(participantId, eventId),
+            );
+          } catch {
+            setMessage('Não foi possível limpar o ingresso antigo.');
+          }
+          return;
+        }
         setTicket(restored);
         setSoldOut(false);
       })
@@ -67,6 +81,7 @@ export function PurchaseTicketForm({
           }
           return;
         }
+        setRestoreFailed(true);
         setMessage('Não foi possível recuperar o ingresso.');
       })
       .finally(() => {
@@ -75,7 +90,7 @@ export function PurchaseTicketForm({
     return () => {
       active = false;
     };
-  }, [eventId, participantId]);
+  }, [eventId, participantId, restoreAttempt]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -128,6 +143,21 @@ export function PurchaseTicketForm({
 
   if (restoring) {
     return <p role="status">Carregando ingresso...</p>;
+  }
+
+  if (restoreFailed) {
+    return (
+      <section className="purchase-recovery-error" role="alert">
+        <p>{message}</p>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => setRestoreAttempt((attempt) => attempt + 1)}
+        >
+          Tentar recuperar novamente
+        </button>
+      </section>
+    );
   }
 
   if (ticket) {

@@ -84,8 +84,28 @@ test('purchases a pending ticket and recovers its confirmed state on reload', as
       { timeout: 5_000 },
     )
     .toBe('confirmed');
+  const recoveryRoute = `**/api/tickets/${persisted.id}`;
+  await page.route(recoveryRoute, async (route) => {
+    await route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: 'unavailable' }),
+    });
+  });
   await page.reload();
   const reloaded = eventCard(page, event.name);
+  await expect(
+    reloaded.getByText('Não foi possível recuperar o ingresso.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    reloaded.getByRole('button', { name: 'Comprar ingresso' }),
+  ).toHaveCount(0);
+  await page.unroute(recoveryRoute);
+  await reloaded
+    .getByRole('button', { name: 'Tentar recuperar novamente' })
+    .click();
   await expect(reloaded.getByText('confirmado', { exact: true })).toBeVisible();
   await expect(reloaded).toContainText(persisted.code);
 });
