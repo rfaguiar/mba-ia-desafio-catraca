@@ -27,5 +27,10 @@ foram produzidos na execução desta fase:
   com CRLF no Windows e validado como LF no Linux;
 - correção: `be04fb9` normalizou line endings e `3d6f87b` preservou bytes
   inválidos via mapeamento Latin-1 1:1, sem modificar os relatórios;
-- o encerramento dos comentários e o resultado do novo CI serão registrados
-  depois do push atualizado.
+- CI final: `gates` concluído com `SUCCESS`;
+- comentário `discussion_r4860963864`: lifecycle corrigido por
+  `b5e6a1d`, `606cbdc`, `e1c6a13` e `65f4600`; thread resolvido;
+- comentário `discussion_r4860963971`: hashes portáveis corrigidos por
+  `be04fb9` e `3d6f87b`; thread desatualizado e resolvido;
+- PR final: aberto e pronto para integração em
+  https://github.com/rfaguiar/mba-ia-desafio-catraca/pull/26.
