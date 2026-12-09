@@ -131,4 +131,6 @@ próxima observação ancorada em uma nova leitura da coleção autorizada.
   isolamento entre contas e falha de rede sem estado local fabricado.
 - Step 20: após simplificação e correções dos prerequisitos, os gates oficiais
   encerraram verdes com 48/48 integrações e 38/38 E2E. A avaliação canônica
-  final marcou 28/28 itens e 8/8 ACs como verificados.
+  final marcou 28/28 itens e 8/8 ACs como verificados. As revisões finais
+  Standards/Spec 0/0 dos steps 18, 19 e 20 estão vinculadas respectivamente a
+  `929e4fe`, `f7a55d3` e `f70cdc2`.
