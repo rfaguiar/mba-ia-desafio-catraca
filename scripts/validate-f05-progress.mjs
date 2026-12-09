@@ -358,6 +358,36 @@ const stepScopes = new Map([
       /^scripts\/validate-f05-progress\.mjs$/u,
     ],
   ],
+  [
+    18,
+    [
+      /^tests\/e2e\/participant-storefront\.e2e\.spec\.ts$/u,
+      /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
+      /^docs\/F05-experiencia-do-participante\/phase-05-step-18-evidence\.md$/u,
+    ],
+  ],
+  [
+    19,
+    [
+      /^tests\/e2e\/participant-tickets\.e2e\.spec\.ts$/u,
+      /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
+      /^docs\/F05-experiencia-do-participante\/phase-05-step-19-evidence\.md$/u,
+    ],
+  ],
+  [
+    20,
+    [
+      /^docs\/F05-experiencia-do-participante\/eval-report-/u,
+      /^docs\/F05-experiencia-do-participante\/phase-05-step-20-evidence\.md$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+    ],
+  ],
+  [
+    21,
+    [
+      /^docs\/F05-experiencia-do-participante\/phase-05-step-21-evidence\.md$/u,
+    ],
+  ],
 ]);
 for (const line of diary.split(/\r?\n/u)) {
   const stepMatch = line.match(/^\|\s*(\d+)\s*\|/u);
