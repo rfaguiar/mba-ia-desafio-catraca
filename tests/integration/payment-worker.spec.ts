@@ -35,21 +35,17 @@ const timingJobIds = [
 const workerWait = { timeout: 10_000, interval: 50 };
 
 beforeAll(async () => {
+  await cleanup();
   await prepareEventAndJobs();
   await prepareTimingJobs();
 });
 
 afterAll(async () => {
-  await prisma.foundationJob.deleteMany({
-    where: { id: { in: [...jobIds, ...timingJobIds] } },
-  });
-  await prisma.ticket.deleteMany({
-    where: { id: { in: [...ticketIds, ...timingTicketIds] } },
-  });
-  await prisma.event.deleteMany({
-    where: { id: { in: [eventId, timingEventId] } },
-  });
-  await prisma.$disconnect();
+  try {
+    await cleanup();
+  } finally {
+    await prisma.$disconnect();
+  }
 });
 
 test('runtime worker applies and completes a valid payment job', async () => {
@@ -198,6 +194,18 @@ async function prepareTimingJobs(): Promise<void> {
       },
     });
   }
+}
+
+async function cleanup(): Promise<void> {
+  await prisma.foundationJob.deleteMany({
+    where: { id: { in: [...jobIds, ...timingJobIds] } },
+  });
+  await prisma.ticket.deleteMany({
+    where: { id: { in: [...ticketIds, ...timingTicketIds] } },
+  });
+  await prisma.event.deleteMany({
+    where: { id: { in: [eventId, timingEventId] } },
+  });
 }
 
 function createTicket(

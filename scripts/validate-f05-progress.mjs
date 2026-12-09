@@ -187,6 +187,7 @@ const stepScopes = new Map([
       /^scripts\/gates\.mjs$/u,
       /^scripts\/validate-f05-progress\.mjs$/u,
       /^tests\/unit\/f05-progress\.test\.mjs$/u,
+      /^tests\/integration\/payment-worker\.spec\.ts$/u,
     ],
   ],
   [
