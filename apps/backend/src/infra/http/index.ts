@@ -20,13 +20,18 @@ import {
   ticketRoutes,
   type TicketHttpDeps,
 } from './ticket/ticket.routes.js';
+import {
+  partnerRoutes,
+  type PartnerHttpDeps,
+} from './partner/partner.routes.js';
 
 export type HttpDependencies = HealthHttpDeps &
   FoundationHttpDeps &
   Partial<IdentityHttpDeps> &
   Partial<AuthorizationProbeHttpDeps> &
   Partial<EventHttpDeps> &
-  Partial<TicketHttpDeps>;
+  Partial<TicketHttpDeps> &
+  PartnerHttpDeps;
 
 export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
   const identity =
@@ -63,6 +68,7 @@ export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
         })
       : [];
   const tickets = ticketRoutes(dependencies);
+  const partner = partnerRoutes(dependencies);
   return [
     ...healthRoutes(dependencies),
     ...foundationRoutes(dependencies),
@@ -70,5 +76,6 @@ export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
     ...authorizationProbe,
     ...events,
     ...tickets,
+    ...partner,
   ];
 }
