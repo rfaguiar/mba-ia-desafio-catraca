@@ -440,6 +440,9 @@ test('does not fabricate a ticket when the purchase response is lost', async ({
       exact: true,
     }),
   ).toBeVisible();
+  await expect(
+    card.getByRole('link', { name: 'Abrir Meus ingressos' }),
+  ).toBeVisible();
   await expect(card.getByText('Pendente', { exact: true })).toHaveCount(0);
   await expect(card.getByText('Confirmado', { exact: true })).toHaveCount(0);
   await expect(card.getByText('Recusado', { exact: true })).toHaveCount(0);

@@ -350,9 +350,12 @@ const stepScopes = new Map([
     17,
     [
       /^apps\/web\/components\/purchase-ticket-form\.tsx$/u,
+      /^apps\/web\/app\/globals\.css$/u,
       /^apps\/web\/lib\/ticket-api\.ts$/u,
       /^apps\/web\/app\/my-tickets\//u,
+      /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
       /^tests\/e2e\/participant-(?:storefront|tickets|network)\.e2e\.spec\.ts$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
     ],
   ],
 ]);

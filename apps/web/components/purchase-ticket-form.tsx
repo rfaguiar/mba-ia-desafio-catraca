@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import {
   listParticipantTickets,
@@ -182,14 +183,19 @@ export function PurchaseTicketForm({
       <section className="purchase-recovery-error" role="alert">
         <p>{message || 'Não foi possível confirmar o estado da compra'}</p>
         <p>Consulte ou recarregue Meus ingressos.</p>
-        <button
-          type="button"
-          className="secondary-button"
-          disabled={reconciling}
-          onClick={() => void reconcilePurchase()}
-        >
-          {reconciling ? 'Consultando...' : 'Consultar Meus ingressos'}
-        </button>
+        <div className="purchase-recovery-actions">
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={reconciling}
+            onClick={() => void reconcilePurchase()}
+          >
+            {reconciling ? 'Consultando...' : 'Consultar Meus ingressos'}
+          </button>
+          <Link className="secondary-link" href="/my-tickets">
+            Abrir Meus ingressos
+          </Link>
+        </div>
       </section>
     );
   }

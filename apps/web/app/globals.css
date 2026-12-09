@@ -379,6 +379,18 @@ p {
   opacity: 0.68;
 }
 
+.purchase-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.secondary-link {
+  color: #f2be34;
+  font-weight: 700;
+}
+
 .organizer-card {
   max-width: 48rem;
 }
