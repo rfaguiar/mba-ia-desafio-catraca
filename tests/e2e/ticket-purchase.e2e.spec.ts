@@ -225,8 +225,14 @@ test('does not fabricate a ticket when the purchase response is lost', async ({
       exact: true,
     }),
   ).toBeVisible();
-  await expect(card).toContainText('Consulte ou recarregue Meus ingressos.');
+  await expect(
+    card.getByText('Consulte ou recarregue Meus ingressos.', {
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(card.getByText('Pendente', { exact: true })).toHaveCount(0);
+  await expect(card.getByText('Confirmado', { exact: true })).toHaveCount(0);
+  await expect(card.getByText('Recusado', { exact: true })).toHaveCount(0);
   await expect(card.getByLabel('Cartão')).toHaveCount(0);
   await expect(prisma.ticket.count({
     where: { eventId: event.id },
