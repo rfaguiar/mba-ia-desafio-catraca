@@ -64,7 +64,17 @@ test('F05 done status validates canonical evaluator evidence', async () => {
     const reportContents = [
       '# Eval Report\n\n**Status:** `pending`\n',
       '# Eval Report\n\n**Status:** `fail`\n',
-      `# Eval Report\n\n**Status:** \`clean\`\n\n\`${screenshotPaths[0]}\`\n\`${screenshotPaths[1]}\`\n`,
+      [
+        '# Eval Report',
+        '',
+        '**Status:** `clean`',
+        '**Items:** `28` PASS · `0` FAIL · `0` BLOCKED',
+        '**ACs:** `8` ✓ verified · `0` ✗ failed · `0` undetermined',
+        '',
+        `\`${screenshotPaths[0]}\``,
+        `\`${screenshotPaths[1]}\``,
+        '',
+      ].join('\n'),
     ];
     for (const [index, path] of reportPaths.entries()) {
       await writeFile(join(evidenceRoot, path), reportContents[index]);
@@ -217,10 +227,19 @@ test('F05 done status validates canonical evaluator evidence', async () => {
     );
     await assert.rejects(executeValidator(), /not the newest report/u);
 
+    const invalidDateReportPath =
+      'eval-report-2026-02-30T17-00-00Z.md';
+    const invalidDateReport = reportContents[2];
+    await writeFile(
+      join(evidenceRoot, invalidDateReportPath),
+      invalidDateReport,
+    );
+    await assert.rejects(executeValidator(), /report time is invalid/u);
+    await rm(join(evidenceRoot, invalidDateReportPath));
+
     const extraReportPath =
       'eval-report-2026-12-09T17-00-00Z.md';
-    const extraReport =
-      `# Eval Report\n\n**Status:** \`clean\`\n\n\`${screenshotPaths[0]}\`\n`;
+    const extraReport = reportContents[2];
     await writeFile(join(evidenceRoot, extraReportPath), extraReport);
     await writeFile(
       progressPath,
@@ -307,6 +326,21 @@ test('F05 done status validates canonical evaluator evidence', async () => {
       ),
     );
     await assert.rejects(executeValidator(), /report is not clean/u);
+    await writeFile(join(directory, finalReportPath), reportContents[2]);
+
+    const incompleteReport = reportContents[2].replace(
+      '`28` PASS',
+      '`27` PASS',
+    );
+    await writeFile(join(directory, finalReportPath), incompleteReport);
+    await writeFile(
+      join(directory, manifestPath),
+      manifest.replace(
+        finalReportLine,
+        `${createHash('sha256').update(incompleteReport).digest('hex')}  ${finalReportPath}`,
+      ),
+    );
+    await assert.rejects(executeValidator(), /item totals are incomplete/u);
     await writeFile(join(directory, finalReportPath), reportContents[2]);
 
     await writeFile(

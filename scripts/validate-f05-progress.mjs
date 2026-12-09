@@ -95,13 +95,15 @@ if (progress.status === 'done') {
     if (!match) {
       throw new Error(`F05 evaluator report name is malformed: ${artifactPath}`);
     }
-    const timestamp = Date.parse(
-      match[1].replace(
-        /T(\d{2})-(\d{2})-(\d{2})Z$/u,
-        'T$1:$2:$3Z',
-      ),
+    const isoTimestamp = match[1].replace(
+      /T(\d{2})-(\d{2})-(\d{2})Z$/u,
+      'T$1:$2:$3Z',
     );
-    if (!Number.isFinite(timestamp)) {
+    const timestamp = Date.parse(isoTimestamp);
+    if (
+      !Number.isFinite(timestamp) ||
+      new Date(timestamp).toISOString().replace('.000', '') !== isoTimestamp
+    ) {
       throw new Error(`F05 evaluator report time is invalid: ${artifactPath}`);
     }
     return timestamp;
@@ -128,6 +130,20 @@ if (progress.status === 'done') {
   const report = await readFile(reportPath, 'utf8');
   if (!/\*\*Status:\*\*\s+`clean`/u.test(report)) {
     throw new Error('F05 canonical evaluator report is not clean');
+  }
+  if (
+    !/\*\*Items:\*\*\s+`28`\s+PASS\s+·\s+`0`\s+FAIL\s+·\s+`0`\s+BLOCKED/u.test(
+      report,
+    )
+  ) {
+    throw new Error('F05 canonical evaluator report item totals are incomplete');
+  }
+  if (
+    !/\*\*ACs:\*\*\s+`8`\s+✓ verified\s+·\s+`0`\s+✗ failed/u.test(
+      report,
+    )
+  ) {
+    throw new Error('F05 canonical evaluator report AC totals are incomplete');
   }
   const screenshotReferences = [
     ...new Set(
