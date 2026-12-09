@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { PartnerInvalidRequestError } from '../../../domain/partner/errors.js';
 import type {
+  CreatePartnerPurchaseInput,
+  CreatePartnerPurchaseOutput,
+} from '../../../usecase/partner/create-partner-purchase.dto.js';
+import type {
   Handler,
   HttpRequest,
   HttpResponse,
@@ -22,15 +26,9 @@ export function parsePartnerPurchaseBody(input: unknown): PartnerPurchaseBody {
 }
 
 type CreatePartnerPurchaseOperation = Readonly<{
-  execute(input: {
-    eventId: string;
-    buyerEmail: string;
-    cardNumber: string;
-  }): Promise<{
-    ticketId: string;
-    code: string;
-    status: 'pending';
-  }>;
+  execute(
+    input: CreatePartnerPurchaseInput,
+  ): Promise<CreatePartnerPurchaseOutput>;
 }>;
 
 export class CreatePurchaseHandler implements Handler {
