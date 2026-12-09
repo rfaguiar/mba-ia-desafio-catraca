@@ -254,6 +254,7 @@ const stepScopes = new Map([
       /^apps\/web\/components\/event-card\.tsx$/u,
       /^apps\/web\/tests\/event-api/u,
       /^tests\/e2e\/event-catalog\.e2e\.spec\.ts$/u,
+      /^tests\/integration\/participant-storefront\.spec\.ts$/u,
       /^scripts\/validate-f05-progress\.mjs$/u,
     ],
   ],
@@ -274,6 +275,7 @@ const stepScopes = new Map([
       /^apps\/web\/components\/purchase-ticket-form\.tsx$/u,
       /^apps\/web\/lib\/ticket-api\.ts$/u,
       /^apps\/web\/tests\/ticket-api\.spec\.ts$/u,
+      /^apps\/web\/components\/purchase-ticket-form\.spec\.tsx$/u,
       /^tests\/e2e\/participant-storefront\.e2e\.spec\.ts$/u,
       /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
     ],
@@ -284,6 +286,8 @@ const stepScopes = new Map([
       /^apps\/web\/components\/event-card\.tsx$/u,
       /^apps\/web\/components\/purchase-ticket-form\.tsx$/u,
       /^apps\/web\/lib\/ticket-api\.ts$/u,
+      /^apps\/web\/components\/purchase-ticket-form\.spec\.tsx$/u,
+      /^tests\/integration\/participant-storefront\.spec\.ts$/u,
       /^tests\/e2e\/participant-storefront\.e2e\.spec\.ts$/u,
       /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
     ],
@@ -351,13 +355,22 @@ const { stdout: headFiles } = await execute('git', [
 const auditPaths = new Set([
   'docs/prd_progress.json',
   'docs/F05-experiencia-do-participante/implementation-progress.md',
+  'scripts/validate-f05-progress.mjs',
 ]);
 const headFileList = headFiles
   .trim()
   .split(/\r?\n/u)
   .filter(Boolean);
+const hasLedgerUpdate = headFileList.some(
+  (path) =>
+    path === 'docs/prd_progress.json' ||
+    path ===
+      'docs/F05-experiencia-do-participante/implementation-progress.md',
+);
 const headIsAuditOnly =
-  headFileList.length > 0 && headFileList.every((path) => auditPaths.has(path));
+  hasLedgerUpdate &&
+  headFileList.length > 0 &&
+  headFileList.every((path) => auditPaths.has(path));
 const phaseHistory = history
   .trim()
   .split(/\r?\n/u)
