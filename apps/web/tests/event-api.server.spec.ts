@@ -54,6 +54,8 @@ describe('event API server adapter', () => {
           location: 'Rua das Artes, 100',
           priceCents: 10000,
           availableSeats: 8,
+          ownerEmail: 'private@example.com',
+          occupiedSeats: 2,
         },
       ]),
     );
