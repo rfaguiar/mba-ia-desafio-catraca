@@ -163,15 +163,23 @@ export function PurchaseTicketForm({
     setMessage('');
     try {
       const { tickets } = await listParticipantTickets();
-      const recovered = tickets.find(
+      const candidates = tickets.filter(
         (item) =>
           item.event.id === eventId &&
           !knownTicketIds.current.has(item.ticketId),
       );
-      if (!recovered) {
+      if (candidates.length === 0) {
         setMessage('Ainda não foi possível confirmar o estado da compra');
         return;
       }
+      if (candidates.length > 1) {
+        setMessage(
+          'Mais de um ingresso novo foi encontrado. Consulte Meus ingressos para identificar a compra.',
+        );
+        return;
+      }
+      const [recovered] = candidates;
+      if (!recovered) return;
 
       setTicket({
         ticketId: recovered.ticketId,

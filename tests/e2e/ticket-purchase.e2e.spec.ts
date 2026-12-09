@@ -241,6 +241,59 @@ test('does not fabricate a ticket when the purchase response is lost', async ({
   })).resolves.toBe(1);
 });
 
+test('keeps concurrent purchase recovery unresolved', async ({ page }) => {
+  const event = await createPublishedEvent({
+    capacity: 2,
+    name: 'Compra concorrente E2E',
+  });
+  await login(page);
+  await page.route(
+    `**/api/events/${event.id}/purchases`,
+    async (route) => {
+      await route.fetch();
+      await route.abort('failed');
+    },
+  );
+  await page.goto('/');
+
+  const card = eventCard(page, event.name);
+  await card.getByLabel('Cartão').fill('4000000000000001');
+  await card.getByRole('button', { name: 'Comprar ingresso' }).click();
+  await expect(
+    card.getByText('Não foi possível confirmar o estado da compra', {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  const participant = await prisma.user.findUniqueOrThrow({
+    where: { email: 'participant@catraca.local' },
+  });
+  await prisma.ticket.create({
+    data: {
+      id: randomUUID(),
+      eventId: event.id,
+      participantId: participant.id,
+      channel: 'web',
+      buyerEmail: null,
+      priceCents: 10_000,
+      code: `OTHER${Date.now().toString().slice(-5)}`,
+      status: 'confirmed',
+    },
+  });
+
+  await card
+    .getByRole('button', { name: 'Consultar Meus ingressos' })
+    .click();
+  await expect(card).toContainText(
+    'Mais de um ingresso novo foi encontrado.',
+  );
+  await expect(card.getByText('Pendente', { exact: true })).toHaveCount(0);
+  await expect(card.getByText('Confirmado', { exact: true })).toHaveCount(0);
+  await expect(prisma.ticket.count({
+    where: { eventId: event.id },
+  })).resolves.toBe(2);
+});
+
 async function createPublishedEvent(input: {
   capacity: number;
   name: string;
