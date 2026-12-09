@@ -269,7 +269,7 @@ test('keeps owned recovery when accounts share the browser', async ({
   page,
 }) => {
   const event = await createPublishedEvent({
-    capacity: 2,
+    capacity: 3,
     name: 'Recuperação entre contas E2E',
   });
   await login(page);
@@ -328,6 +328,7 @@ test('keeps owned recovery when accounts share the browser', async ({
   expect(response.status()).toBe(202);
   const body = await response.json();
   expect(body).toMatchObject({ status: 'pending' });
+  expect(JSON.stringify(body)).not.toContain('4000000000000001');
   await expect(
     recoveredCard.getByText('Pendente', { exact: true }),
   ).toBeVisible();
@@ -350,8 +351,14 @@ test('keeps owned recovery when accounts share the browser', async ({
   });
   expect(created.code).not.toBe(ownedTicket.code);
   await expect(recoveredCard).toContainText(created.code);
+  await expect(recoveredCard).toContainText('R$ 100,00');
   await expect(recoveredCard.getByLabel('Cartão')).toHaveCount(0);
   expect(await page.content()).not.toContain('4000000000000001');
+
+  await page.reload();
+  const restoredAfterPurchase = eventCard(page, event.name);
+  await expect(restoredAfterPurchase).toContainText(created.code);
+  await expect(restoredAfterPurchase.getByLabel('Cartão')).toHaveValue('');
 });
 
 test('shows the exact sold-out message without a purchase action', async ({
