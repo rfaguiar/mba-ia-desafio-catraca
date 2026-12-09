@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { PartnerInvalidRequestError } from '../../../domain/partner/errors.js';
+import { toHttpResponse } from '../error-handler.js';
 import {
   CreatePurchaseHandler,
   parsePartnerPurchaseBody,
@@ -52,9 +53,18 @@ describe('parsePartnerPurchaseBody', () => {
     { buyerEmail: 'ana@example.com', cardNumber: 4000000000000001 },
     { buyerEmail: 123, cardNumber: '4000000000000001' },
   ])('rejects malformed purchase input without returning details', (body) => {
-    expect(() => parsePartnerPurchaseBody(body)).toThrow(
-      PartnerInvalidRequestError,
-    );
+    try {
+      parsePartnerPurchaseBody(body);
+      throw new Error('Expected invalid purchase body');
+    } catch (error) {
+      expect(error).toBeInstanceOf(PartnerInvalidRequestError);
+      const response = toHttpResponse(error);
+      expect(response).toEqual({
+        status: 422,
+        body: { error: 'invalid_request' },
+      });
+      expect(JSON.stringify(response)).not.toContain('4000000000000001');
+    }
   });
 
   test('does not invoke the purchase operation for an invalid body', async () => {

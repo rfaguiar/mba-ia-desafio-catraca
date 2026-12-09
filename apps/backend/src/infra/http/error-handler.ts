@@ -109,5 +109,11 @@ function isPartnerPurchaseParsingError(
   ) {
     return false;
   }
-  return httpStatus(error) === 400 || httpStatus(error) === 415;
+  if (!error || typeof error !== 'object') return false;
+  const code = Reflect.get(error, 'code');
+  return (
+    code === 'FST_ERR_CTP_INVALID_JSON_BODY' ||
+    code === 'FST_ERR_CTP_EMPTY_JSON_BODY' ||
+    code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE'
+  );
 }
