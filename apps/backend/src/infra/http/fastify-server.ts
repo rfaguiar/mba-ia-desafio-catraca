@@ -7,6 +7,7 @@ import { AppError } from '../../domain/_shared/errors.js';
 import { InternalAppError } from '../../domain/_shared/errors.js';
 import { toHttpResponse } from './error-handler.js';
 import type { SessionAuthenticationMiddleware } from './middleware/auth.js';
+import type { PartnerApiKeyMiddleware } from './middleware/partner-api-key.js';
 import type { SameOriginMiddleware } from './middleware/same-origin.js';
 import type { HttpMethod, HttpRequest, HttpRoute } from './types.js';
 
@@ -17,6 +18,7 @@ type BuildFastifyServerInput = {
     'authenticate'
   >;
   sameOrigin?: Pick<SameOriginMiddleware, 'assertAllowed'>;
+  partnerApiKeyAuthentication?: Pick<PartnerApiKeyMiddleware, 'authenticate'>;
   logger: {
     level: 'debug' | 'info' | 'warn' | 'error';
   };
@@ -32,6 +34,7 @@ export const fastifyLogRedaction = {
     'job.payload.cardSuffix',
     'req.headers.authorization',
     'req.headers.cookie',
+    'req.headers.x-api-key',
     'req.body.password',
     'req.body.token',
     'req.body.cardNumber',
@@ -62,6 +65,7 @@ export function buildFastifyServer(input: BuildFastifyServerInput): FastifyInsta
     input.routes,
     input.sessionAuthentication,
     input.sameOrigin,
+    input.partnerApiKeyAuthentication,
   );
   return app;
 }
@@ -85,6 +89,14 @@ function ensureAuthenticationConfigured(
       'Same-origin validation is not configured for mutations',
     );
   }
+  if (
+    input.routes.some((route) => route.requiresPartnerApiKey) &&
+    !input.partnerApiKeyAuthentication
+  ) {
+    throw new InternalAppError(
+      'Partner API key authentication is not configured',
+    );
+  }
 }
 
 function registerRoutes(
@@ -94,11 +106,24 @@ function registerRoutes(
     | Pick<SessionAuthenticationMiddleware, 'authenticate'>
     | undefined,
   sameOrigin: Pick<SameOriginMiddleware, 'assertAllowed'> | undefined,
+  partnerApiKeyAuthentication:
+    | Pick<PartnerApiKeyMiddleware, 'authenticate'>
+    | undefined,
 ): void {
   for (const route of routes) {
     app.route({
       method: route.method,
       url: route.path,
+      ...(route.requiresPartnerApiKey
+        ? {
+            onRequest(request: FastifyRequest) {
+              if (!partnerApiKeyAuthentication) throw new InternalAppError();
+              partnerApiKeyAuthentication.authenticate(
+                toHttpRequest(route.method, request),
+              );
+            },
+          }
+        : {}),
       handler: async (request, reply) =>
         handleRoute(
           route,

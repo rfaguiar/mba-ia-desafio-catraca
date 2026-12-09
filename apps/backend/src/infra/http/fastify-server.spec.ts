@@ -11,6 +11,7 @@ describe('Fastify sensitive-field log redaction', () => {
         'req.body.cardSuffix',
         'req.body.payload.cardNumber',
         'req.body.payload.cardSuffix',
+        'req.headers.x-api-key',
         '*.cardNumber',
         '*.cardSuffix',
       ]),
@@ -36,11 +37,17 @@ describe('Fastify sensitive-field log redaction', () => {
           cardSuffix: '0003',
         },
       },
+      req: {
+        headers: {
+          'x-api-key': 'catraca-local-partner-api-key-v1',
+        },
+      },
     }, 'payment');
 
     const output = lines.join('');
     expect(output).not.toMatch(/400000000000000[123]/u);
     expect(output).not.toContain('"cardSuffix":"0003"');
+    expect(output).not.toContain('catraca-local-partner-api-key-v1');
     expect(output).toContain('[REDACTED]');
   });
 });
