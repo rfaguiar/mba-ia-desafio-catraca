@@ -69,7 +69,7 @@ test('F05 done status validates canonical evaluator evidence', async () => {
         '',
         '**Status:** `clean`',
         '**Items:** `28` PASS · `0` FAIL · `0` BLOCKED',
-        '**ACs:** `8` ✓ verified · `0` ✗ failed · `0` undetermined',
+        '**ACs:** `8` ✓ verified · `0` ✗ failed · `0` ⊘ undetermined',
         '',
         `\`${screenshotPaths[0]}\``,
         `\`${screenshotPaths[1]}\``,
@@ -341,6 +341,24 @@ test('F05 done status validates canonical evaluator evidence', async () => {
       ),
     );
     await assert.rejects(executeValidator(), /item totals are incomplete/u);
+    await writeFile(join(directory, finalReportPath), reportContents[2]);
+
+    const undeterminedReport = reportContents[2].replace(
+      '`0` ⊘ undetermined',
+      '`1` ⊘ undetermined',
+    );
+    await writeFile(
+      join(directory, finalReportPath),
+      undeterminedReport,
+    );
+    await writeFile(
+      join(directory, manifestPath),
+      manifest.replace(
+        finalReportLine,
+        `${createHash('sha256').update(undeterminedReport).digest('hex')}  ${finalReportPath}`,
+      ),
+    );
+    await assert.rejects(executeValidator(), /AC totals are incomplete/u);
     await writeFile(join(directory, finalReportPath), reportContents[2]);
 
     await writeFile(

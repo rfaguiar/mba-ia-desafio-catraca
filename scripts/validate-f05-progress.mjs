@@ -139,7 +139,7 @@ if (progress.status === 'done') {
     throw new Error('F05 canonical evaluator report item totals are incomplete');
   }
   if (
-    !/\*\*ACs:\*\*\s+`8`\s+✓ verified\s+·\s+`0`\s+✗ failed/u.test(
+    !/\*\*ACs:\*\*\s+`8`\s+✓ verified\s+·\s+`0`\s+✗ failed\s+·\s+`0`\s+⊘ undetermined/u.test(
       report,
     )
   ) {
