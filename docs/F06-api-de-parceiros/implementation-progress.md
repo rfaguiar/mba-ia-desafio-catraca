@@ -15,7 +15,7 @@
 |---|---|---|---|---|---|---|---|
 | 1 | Diário de implementação | concluído | `114bd19`; correções `29cca5b` e `f45cfff` | JSON parseado e `git diff --check` verdes | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão final de `f45cfff`: Standards 0 / Spec 0 | fase isolada em branch própria; timestamp auditável normalizado para UTC |
 | 2 | Configuração da chave | concluído | `c22189f`; correções `995577d` e `9810563` | red por chave ainda aceita/ausente e runtime sem propagação; 9/9 focados + 3/3 de configuração, lint raiz/backend, typecheck, arquitetura, build, `git diff --check` e scan de segredos verdes | prerequisite `PARTNER_API_KEY`; API-AUTH-01/02 e E2E-SANITIZATION-01 | revisão final de `9810563`: Standards 0 / Spec 0 | chave local determinística de 32 caracteres; sem default, Compose/backend-only e sem prefixo web |
-| 3 | Erros públicos do parceiro | concluído | `822bfe3`; correção atual | red por boundary ausente; 22/22 focados, lint, typecheck, arquitetura, build, `git diff --check` e scan de segredos verdes | API-AUTH-01/02, API-PURCHASE-02 a API-PURCHASE-07 e API-TICKET-02 | Standards 1 / Spec 0 em `822bfe3`; hierarquia de autenticação corrigida nesta auditoria | erros F06 ficam no domínio parceiro e o mapeador central sanitiza mensagens/detalhes |
+| 3 | Erros públicos do parceiro | concluído | `822bfe3`; correção `f18993c` | red por boundary ausente; 23/23 focados, lint, typecheck, arquitetura, build, `git diff --check` e scan de segredos verdes | API-AUTH-01/02, API-PURCHASE-02 a API-PURCHASE-07 e API-TICKET-02 | re-revisão de `f18993c`: Standards 1 documental / Spec 0; hash registrado nesta auditoria | erros F06 ficam no domínio parceiro e o mapeador central sanitiza mensagens/detalhes |
 
 ## Evidências de validação
 
