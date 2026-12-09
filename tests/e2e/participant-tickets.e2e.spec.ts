@@ -242,7 +242,7 @@ test('replaces pending with the latest persisted status after reload', async ({
   await expect(restored.getByLabel('Cartão')).toHaveCount(0);
   await page.getByRole('link', { name: 'Meus ingressos' }).click();
 
-  await page.waitForTimeout(5_000);
+  const reloadNotBefore = Date.now() + 5_000;
   await expect
     .poll(
       async () =>
@@ -252,9 +252,10 @@ test('replaces pending with the latest persisted status after reload', async ({
             select: { status: true },
           })
         ).status,
-      { timeout: 10_000 },
+      { timeout: 5_000 },
     )
     .toBe('confirmed');
+  await page.waitForTimeout(Math.max(0, reloadNotBefore - Date.now()));
   await page.reload();
 
   await expect(card).toContainText('Confirmado');
