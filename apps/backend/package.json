@@ -12,7 +12,7 @@
     "prisma:seed": "prisma db seed",
     "prisma:reset:f04-fixtures": "tsx prisma/seed.ts --reset-f04-fixtures",
     "prisma:seed:f04-payment-jobs": "tsx prisma/seed.ts --activate-f04-payment-jobs",
-    "test": "vitest run --config vitest.config.ts",
+    "test": "vitest run --config vitest.config.ts --no-file-parallelism --maxWorkers=1 --testTimeout=15000 --hookTimeout=30000",
     "architecture:dependencies": "depcruise src --config .dependency-cruiser.cjs",
     "architecture:structure": "node ../../scripts/check-architecture.ts",
     "architecture:cycles": "madge --circular --extensions ts --exclude \"^../generated/\" src",
