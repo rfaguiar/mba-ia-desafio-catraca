@@ -325,8 +325,7 @@ for (const line of diary.split(/\r?\n/u)) {
         (path) =>
           path === 'docs/prd_progress.json' ||
           path ===
-            'docs/F05-experiencia-do-participante/implementation-progress.md' ||
-          path === 'scripts/validate-f05-progress.mjs',
+            'docs/F05-experiencia-do-participante/implementation-progress.md',
       );
     const stepHasProductiveCommit = [
       ...commitColumn.matchAll(/`([0-9a-f]{7,40})`/giu),
@@ -337,7 +336,6 @@ for (const line of diary.split(/\r?\n/u)) {
           path !== 'docs/prd_progress.json' &&
           path !==
             'docs/F05-experiencia-do-participante/implementation-progress.md' &&
-          path !== 'scripts/validate-f05-progress.mjs' &&
           scope.some((pattern) => pattern.test(path)),
       );
     });
@@ -361,8 +359,7 @@ for (const [fullHash, steps] of citedStepsByCommit) {
       (path) =>
         path === 'docs/prd_progress.json' ||
         path ===
-          'docs/F05-experiencia-do-participante/implementation-progress.md' ||
-        path === 'scripts/validate-f05-progress.mjs',
+          'docs/F05-experiencia-do-participante/implementation-progress.md',
     );
   for (const path of commitPaths) {
     if (
@@ -392,7 +389,6 @@ for (const [fullHash, steps] of citedStepsByCommit) {
             candidate !== 'docs/prd_progress.json' &&
             candidate !==
               'docs/F05-experiencia-do-participante/implementation-progress.md' &&
-            candidate !== 'scripts/validate-f05-progress.mjs' &&
             scope.some((pattern) => pattern.test(candidate)),
         ),
       );
@@ -414,7 +410,6 @@ const { stdout: headFiles } = await execute('git', [
 const auditPaths = new Set([
   'docs/prd_progress.json',
   'docs/F05-experiencia-do-participante/implementation-progress.md',
-  'scripts/validate-f05-progress.mjs',
 ]);
 const headFileList = headFiles
   .trim()

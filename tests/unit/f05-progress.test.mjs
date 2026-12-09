@@ -201,6 +201,29 @@ test('F05 validator rejects omitted or misattributed validator commits', async (
       '--short=7',
       'HEAD',
     ]);
+    await mkdir(
+      join(directory, 'docs', 'F05-experiencia-do-participante'),
+      { recursive: true },
+    );
+    await writeFile(
+      join(
+        directory,
+        'docs',
+        'F05-experiencia-do-participante',
+        'implementation-progress.md',
+      ),
+      'audit correction\n',
+    );
+    await git(directory, [
+      'add',
+      'docs/F05-experiencia-do-participante/implementation-progress.md',
+    ]);
+    await git(directory, ['commit', '-m', 'audit-only correction']);
+    const { stdout: auditCommit } = await git(directory, [
+      'rev-parse',
+      '--short=7',
+      'HEAD',
+    ]);
     await Promise.all([
       writeFile(
         progressPath,
@@ -233,8 +256,8 @@ test('F05 validator rejects omitted or misattributed validator commits', async (
     await writeFile(
       diaryPath,
       [
-        `| 1 | Boundary | concluído | \`${commit}\` |`,
-        `| 2 | Projection | concluído | \`${commit}\`, \`${validatorCommit.trim()}\` |`,
+        `| 1 | Boundary | concluído | \`${commit}\`, \`${validatorCommit.trim()}\` |`,
+        `| 2 | Projection | concluído | \`${commit}\`, \`${auditCommit.trim()}\` |`,
         ...[3, 4, 5].map(
           (step) =>
             `| ${step} | Boundary | concluído | \`${commit}\` |`,
