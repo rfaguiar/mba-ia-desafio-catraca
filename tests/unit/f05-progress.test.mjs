@@ -233,6 +233,22 @@ test('F05 validator rejects omitted or misattributed validator commits', async (
     await writeFile(
       diaryPath,
       [
+        `| 1 | Audit | concluído | \`${commit}\`, \`${validatorCommit.trim()}\` |`,
+        ...[2, 3, 4, 5].map(
+          (step) =>
+            `| ${step} | Boundary | concluído | \`${commit}\` |`,
+        ),
+      ].join('\n'),
+    );
+    await assert.doesNotReject(
+      execute(process.execPath, [validator, progressPath, diaryPath], {
+        cwd: directory,
+        env: environment,
+      }),
+    );
+    await writeFile(
+      diaryPath,
+      [
         ...[1, 2, 3, 4, 5].map(
           (step) =>
             `| ${step} | Boundary | concluído | \`${commit}\` |`,

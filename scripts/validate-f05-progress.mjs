@@ -255,6 +255,7 @@ const stepScopes = new Map([
       /^apps\/web\/tests\/event-api/u,
       /^tests\/e2e\/event-catalog\.e2e\.spec\.ts$/u,
       /^tests\/integration\/participant-storefront\.spec\.ts$/u,
+      /^tests\/unit\/f05-progress\.test\.mjs$/u,
       /^scripts\/validate-f05-progress\.mjs$/u,
     ],
   ],
