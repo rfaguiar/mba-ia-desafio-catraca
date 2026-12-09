@@ -181,7 +181,10 @@ if (progress.status === 'done') {
     const absolutePath = confinedArtifact(artifactPath);
     const artifact = await readFile(absolutePath);
     const normalizedArtifact = artifactPath.endsWith('.md')
-      ? Buffer.from(artifact.toString('utf8').replaceAll('\r\n', '\n'))
+      ? Buffer.from(
+          artifact.toString('latin1').replaceAll('\r\n', '\n'),
+          'latin1',
+        )
       : artifact;
     const actualHash = createHash('sha256')
       .update(normalizedArtifact)
