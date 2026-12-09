@@ -61,6 +61,9 @@ export async function purchaseTicket(
   if (!response.ok) {
     throw readApiError(response.status, body);
   }
+  if (response.status !== 202) {
+    throw new TicketApiError(502, 'invalid_backend_response');
+  }
   return readCreatedTicketPurchase(body);
 }
 

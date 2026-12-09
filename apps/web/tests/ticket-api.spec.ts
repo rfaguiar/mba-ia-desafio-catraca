@@ -97,6 +97,33 @@ describe('ticket API browser client', () => {
     });
   });
 
+  test.each([200, 201])(
+    'rejects purchase success status %s outside the 202 contract',
+    async (status) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          Response.json({
+            ticketId: 'ticket-1',
+            code: 'K8P4N2Q7RT',
+            eventId: 'event-1',
+            status: 'pending',
+            checkedIn: false,
+            priceCents: 10_000,
+            createdAt: '2027-01-10T18:00:00.000Z',
+          }, { status }),
+        ),
+      );
+
+      await expect(
+        purchaseTicket('event-1', '4000000000000001'),
+      ).rejects.toMatchObject({
+        status: 502,
+        code: 'invalid_backend_response',
+      });
+    },
+  );
+
   test('reads a purchase through the authenticated production boundary', async () => {
     const ticket = {
       ticketId: 'ticket/1',
