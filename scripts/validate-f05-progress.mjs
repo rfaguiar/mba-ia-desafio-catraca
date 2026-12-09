@@ -1,6 +1,7 @@
 import { execFile, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
@@ -56,6 +57,41 @@ if (
   )
 ) {
   throw new Error('audit placeholder remains in F05 diary');
+}
+
+if (progress.status === 'done' && progress.report_path) {
+  const checksumManifestPath =
+    'docs/F05-experiencia-do-participante/phase-05-step-20-sha256.txt';
+  const checksumManifest = await readFile(
+    resolve(checksumManifestPath),
+    'utf8',
+  );
+  for (const line of checksumManifest.trim().split(/\r?\n/u)) {
+    const match = line.match(/^([0-9a-f]{64})\s{2}(.+)$/u);
+    if (!match) {
+      throw new Error(`F05 evidence checksum manifest is malformed: ${line}`);
+    }
+    const [, expectedHash, artifactPath] = match;
+    const actualHash = createHash('sha256')
+      .update(await readFile(resolve(artifactPath)))
+      .digest('hex');
+    if (actualHash !== expectedHash) {
+      throw new Error(`F05 evidence checksum mismatch: ${artifactPath}`);
+    }
+  }
+
+  const report = await readFile(resolve(progress.report_path), 'utf8');
+  const screenshotReferences = [
+    ...report.matchAll(/`(eval-screenshots-[^`]+\.(?:png|jpg|jpeg|webp))`/giu),
+  ].map((match) => match[1]);
+  if (screenshotReferences.length === 0) {
+    throw new Error('F05 canonical report has no screenshot references');
+  }
+  await Promise.all(
+    screenshotReferences.map((screenshotPath) =>
+      readFile(resolve(dirname(progress.report_path), screenshotPath)),
+    ),
+  );
 }
 
 const commitHashes = diary
@@ -386,6 +422,7 @@ const stepScopes = new Map([
       /^docs\/F05-experiencia-do-participante\/eval-report-/u,
       /^docs\/F05-experiencia-do-participante\/eval-screenshots-/u,
       /^docs\/F05-experiencia-do-participante\/phase-05-step-20-evidence\.md$/u,
+      /^docs\/F05-experiencia-do-participante\/phase-05-step-20-sha256\.txt$/u,
       /^tests\/integration\/f05-contract-prerequisites\.spec\.ts$/u,
       /^tests\/integration\/helpers\/run-seed\.ts$/u,
       /^tests\/integration\/ticket-pii\.spec\.ts$/u,
