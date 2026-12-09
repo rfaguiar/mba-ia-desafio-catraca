@@ -68,6 +68,35 @@ describe('PartnerApiKeyMiddleware', () => {
     await app.close();
   });
 
+  test('allows a matching key to reach the protected handler', async () => {
+    const handler = vi.fn().mockResolvedValue({
+      status: 200,
+      body: { authenticated: true },
+    });
+    const app = buildFastifyServer({
+      routes: [
+        {
+          method: 'GET',
+          path: '/api/partner/events',
+          handler: { handle: handler },
+        },
+      ],
+      partnerApiKeyAuthentication: new PartnerApiKeyMiddleware(apiKey),
+      logger: { level: 'error' },
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/partner/events',
+      headers: { 'x-api-key': apiKey },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ authenticated: true });
+    expect(handler).toHaveBeenCalledOnce();
+    await app.close();
+  });
+
   test('requires authentication wiring for partner-protected routes', () => {
     expect(() =>
       buildFastifyServer({

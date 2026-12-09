@@ -124,7 +124,7 @@ function registerRoutes(
 
   app.register(
     (partnerApp) => {
-      partnerApp.addHook('onRequest', (request) => {
+      partnerApp.addHook('onRequest', async (request) => {
         if (!partnerApiKeyAuthentication) throw new InternalAppError();
         partnerApiKeyAuthentication.authenticate(request);
       });
