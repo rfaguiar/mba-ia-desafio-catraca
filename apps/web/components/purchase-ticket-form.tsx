@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   getTicketPurchase,
+  listParticipantTickets,
   purchaseTicket,
   TicketApiError,
   type TicketPurchase,
@@ -30,10 +31,12 @@ export function PurchaseTicketForm({
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
   const [purchaseStateUnknown, setPurchaseStateUnknown] = useState(false);
+  const [reconciling, setReconciling] = useState(false);
   const [restoring, setRestoring] = useState(true);
   const [restoreFailed, setRestoreFailed] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const submitting = useRef(false);
+  const purchaseStartedAt = useRef(0);
 
   useEffect(() => {
     setRestoring(true);
@@ -103,6 +106,7 @@ export function PurchaseTicketForm({
     }
 
     submitting.current = true;
+    purchaseStartedAt.current = Date.now();
     setPending(true);
     setMessage('');
     try {
@@ -142,6 +146,48 @@ export function PurchaseTicketForm({
       submitting.current = false;
       setPending(false);
       setCardNumber('');
+    }
+  }
+
+  async function reconcilePurchase(): Promise<void> {
+    setReconciling(true);
+    setMessage('');
+    try {
+      const { tickets } = await listParticipantTickets();
+      const recovered = tickets.find(
+        (item) =>
+          item.event.id === eventId &&
+          Date.parse(item.createdAt) >= purchaseStartedAt.current - 1_000,
+      );
+      if (!recovered) {
+        setMessage('Ainda não foi possível confirmar o estado da compra');
+        return;
+      }
+
+      setTicket({
+        ticketId: recovered.ticketId,
+        code: recovered.code,
+        eventId: recovered.event.id,
+        status: recovered.status,
+        checkedIn: false,
+        priceCents: recovered.priceCents,
+        createdAt: recovered.createdAt,
+      });
+      setPurchaseStateUnknown(false);
+      try {
+        window.localStorage.setItem(
+          storageKey(participantId, eventId),
+          recovered.ticketId,
+        );
+      } catch {
+        setMessage(
+          'Ingresso recuperado, mas a recuperação após recarregar ficou indisponível.',
+        );
+      }
+    } catch {
+      setMessage('Não foi possível consultar Meus ingressos.');
+    } finally {
+      setReconciling(false);
     }
   }
 
@@ -213,14 +259,15 @@ export function PurchaseTicketForm({
   if (purchaseStateUnknown) {
     return (
       <section className="purchase-recovery-error" role="alert">
-        <p>{message}</p>
+        <p>{message || 'Não foi possível confirmar o estado da compra'}</p>
         <p>Consulte ou recarregue Meus ingressos.</p>
         <button
           type="button"
           className="secondary-button"
-          onClick={() => window.location.reload()}
+          disabled={reconciling}
+          onClick={() => void reconcilePurchase()}
         >
-          Recarregar
+          {reconciling ? 'Consultando...' : 'Consultar Meus ingressos'}
         </button>
       </section>
     );

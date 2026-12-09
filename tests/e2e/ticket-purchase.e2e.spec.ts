@@ -206,7 +206,10 @@ test('does not fabricate a ticket when the purchase response is lost', async ({
   await login(page);
   await page.route(
     `**/api/events/${event.id}/purchases`,
-    async (route) => route.abort('failed'),
+    async (route) => {
+      await route.fetch();
+      await route.abort('failed');
+    },
   );
   await page.goto('/');
 
@@ -224,7 +227,15 @@ test('does not fabricate a ticket when the purchase response is lost', async ({
   await expect(card.getByLabel('Cartão')).toHaveCount(0);
   await expect(prisma.ticket.count({
     where: { eventId: event.id },
-  })).resolves.toBe(0);
+  })).resolves.toBe(1);
+
+  await card
+    .getByRole('button', { name: 'Consultar Meus ingressos' })
+    .click();
+  await expect(card.getByText('Pendente', { exact: true })).toBeVisible();
+  await expect(prisma.ticket.count({
+    where: { eventId: event.id },
+  })).resolves.toBe(1);
 });
 
 async function createPublishedEvent(input: {
