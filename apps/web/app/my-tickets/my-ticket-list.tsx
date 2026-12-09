@@ -1,5 +1,6 @@
 import type { ParticipantTicket } from '../../lib/ticket-api';
 import { presentTicketStatus } from '../../lib/ticket-presenter';
+import { CopyTicketCode } from '../../components/copy-ticket-code';
 
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',
@@ -66,7 +67,9 @@ export function MyTicketList({ tickets }: MyTicketListProps) {
             </div>
             <div className="ticket-code">
               <dt>Código</dt>
-              <dd>{ticket.code}</dd>
+              <dd>
+                <CopyTicketCode code={ticket.code} />
+              </dd>
             </div>
           </dl>
         </li>

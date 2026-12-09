@@ -118,6 +118,36 @@ test('renders all owned ticket details with canonical status labels', async ({
   await expect(cards.nth(1)).toContainText('F05CONF01');
   await expect(cards.nth(1)).toContainText('Noite dos ingressos F05');
   await expect(cards.nth(1)).toContainText('Rua das Artes, 100');
+
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const copyButton = cards.nth(1).getByRole('button', {
+    name: 'Copiar código',
+  });
+  await copyButton.focus();
+  await copyButton.press('Enter');
+  await expect(
+    cards.nth(1).getByRole('status', { name: 'Resultado da cópia' }),
+  ).toHaveText('Código copiado');
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe('F05CONF01');
+  await expect(cards.nth(1)).toContainText('F05CONF01');
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async () => {
+          throw new Error('clipboard denied');
+        },
+      },
+    });
+  });
+  await copyButton.click();
+  await expect(
+    cards.nth(1).getByRole('status', { name: 'Resultado da cópia' }),
+  ).toHaveText('Não foi possível copiar. Selecione o código manualmente.');
+  await expect(cards.nth(1)).toContainText('F05CONF01');
 });
 
 async function createParticipant(): Promise<void> {
