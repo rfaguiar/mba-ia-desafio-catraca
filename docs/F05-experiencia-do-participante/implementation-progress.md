@@ -2,11 +2,11 @@
 
 ## Estado atual
 
-- Status: fase 4 concluída preliminarmente; steps 13–17 encerrados
-- Branch: `feature/F05-experiencia-do-participante-fase-04`
+- Status: fase 5 em execução; step 18 encerrado
+- Branch: `feature/F05-experiencia-do-participante-fase-05`
 - Início: 2026-12-08T17:07:00Z
-- Escopo: fase 4 — Meus ingressos e estado após reload
-- Baseline: `94a7405` (`master`, PR #24 mergeado)
+- Escopo: fase 5 — Verificação integrada e PR
+- Baseline: `d430235` (`master`, PR #25 mergeado)
 - Dependências: F02, F03 e F04 concluídas na baseline
 
 ## Slices auditáveis
@@ -30,6 +30,7 @@
 | 15 | Código copiável | concluído | `970e88f`; correções `65035e0`, `8c03ea4` e auditoria `c24a0da` | red pelo botão ausente no E2E; 2/2 componentes, 67/67 testes web, cópia por teclado, clipboard integral, feedback e falha com seleção manual exercitados no browser | UI-COPY-01/E2E-COPY-01: botão acessível copia o código, mantém o texto visível e direciona o teclado ao fallback selecionado quando a API falha | revisão final Standards 0 / Spec 0 após fallback focado, teste de componente e audit | a leitura manual usa input readonly selecionável, sem URL, storage ou transformação do código |
 | 16 | Reload de status | concluído | `36612b1`; correção `a239ec6`; auditoria `bbef2ab` | prova inicial passou com fixture sintética; revisão exigiu fluxo real, então compra com final `0001`, observa worker persistido e recarrega `/my-tickets` com isolamento | API-RELOAD-01/UI-TICKETS-03/E2E-RELOAD-01: snapshot inicial pendente é substituído por confirmado após worker, mantendo `ticketId`/código e ocultando ingresso alheio | revisão final Standards 0 / Spec 0 após uso do fluxo real do worker | o teste não altera status diretamente e depende da decisão real do job de F04 |
 | 17 | Falha sem estado fabricado | concluído | `a884f70`; auditorias `bad92e7`, `2126ad0` e `aa2b5e0`; correção PR #25 `a7a8eed` | red pela saída de navegação ausente; 67/67 testes web, 3/3 E2E de erros e navegação SPA, lint, typecheck, build via runtime, scan e `git diff --check` verdes | UI-NETWORK-01/UI-PURCHASE-03/E2E-NETWORK-01: resposta perdida, sold out conhecido e corrida `409` não criam status ou ingresso local; cartão limpo; retry recarrega a página; navegação ida/volta reconsulta snapshot | revisão final Standards 0 / Spec 0; correções dos 3 comentários Copilot sem achados adicionais | a reconciliação permanece consulta-only; a ação “Abrir Meus ingressos” observa a fonte persistida sem reemitir compra e asserts de isolamento localizam cards por ID |
+| 18 | Jornadas cross-stack de vitrine | concluído | `dbae892` | 13/13 Playwright verdes com browser, BFF, Fastify, PostgreSQL e worker reais; `validate-f05-progress.mjs`, `git diff --check` e teste do diário verdes | E2E-VISITOR-01, E2E-PARTICIPANT-01, E2E-PARTICIPANT-02, E2E-SOLD-OUT-01 e E2E-NETWORK-01: catálogo publicável, login seguro, `202 pending` com cartão `0001`, worker, sold out e falha sem estado fabricado | revisão `dbae892`: Standards 1 / Spec 1; evidência detalhada e progresso corrigidos no boundary | sem alteração de produção; os testes existentes exercitam os seams públicos da spec em viewport real |
 
 ## Evidências de validação
 
@@ -112,3 +113,11 @@ principal resolvido de F02. O visitante retorna ao login e a coleção só é
 carregada por sessão de participante no servidor.
 - O estado vazio, loading e erro não inferem posse ou status; todos mantêm a
 próxima observação ancorada em uma nova leitura da coleção autorizada.
+
+## Verificação da fase 5
+
+- Step 18: a suíte focada `participant-storefront` + `ticket-purchase`
+  terminou 13/13 verde em 26,9 s. O navegador observou catálogo público,
+  retorno seguro após login, compra com cartão final `0001`, confirmação
+  `pending`, transição real por worker, resposta `409 sold_out`, bloqueio de
+  submissões repetidas e ausência de estado fabricado quando a rede falha.

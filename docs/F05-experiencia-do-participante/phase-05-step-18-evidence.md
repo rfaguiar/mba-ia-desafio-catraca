@@ -13,15 +13,14 @@ npx playwright test tests/e2e/participant-storefront.e2e.spec.ts tests/e2e/ticke
 
 ## Jornadas observadas
 
-- visitante visualiza somente eventos publicáveis e segue para login/cadastro
-  sem criar compra;
-- compra autenticada com cartão final `0001` retorna e exibe primeiro o estado
-  `pending`;
-- o worker real conclui a decisão, mantendo código e identidade do ingresso;
-- evento sem vaga e corrida de reserva convergem para
-  **Ingressos esgotados** sem ação ou ingresso parcial;
-- resposta perdida, cartão inválido, sessão expirada, evento indisponível e
-  recuperação concorrente não fabricam estado local nem expõem dados sensíveis.
+| Jornada | Casos Playwright observados |
+|---|---|
+| Visitante e catálogo | `returns the visitor to the chosen event after authentication`: somente o evento publicado fica no DOM, o destino seguro é preservado, login/cadastro concluem e nenhuma requisição de compra é emitida. |
+| Compra `0001` | `purchases a pending ticket and recovers its confirmed state on reload`: o POST real retorna `202`, o primeiro card exibe **Pendente**, o cartão completo desaparece do DOM e o registro real é criado. |
+| Worker e reload | O mesmo caso observa no PostgreSQL a transição para `confirmed` em até 5 segundos, recarrega e confirma que o mesmo código é restaurado. |
+| Sold out | `shows the exact sold-out message without a purchase action` e `converges a purchase race to the sold-out state`: snapshot zerado e `409 {"error":"sold_out"}` exibem exatamente **Ingressos esgotados**, sem CTA ou confirmação parcial. |
+| Falha sem estado fabricado | `does not fabricate a ticket when the purchase response is lost`, `cleans an invalid card without partial confirmation`, `redirects an expired session to safe authentication`, `removes an event that becomes unavailable during purchase` e `keeps concurrent purchase recovery unresolved` mantêm estado local honesto e orientação para observar a fonte persistida. |
+| Isolamento de recuperação | `keeps owned recovery when accounts share the browser` e `redirects when the session expires during recovery` preservam a posse pelo cookie e impedem recuperação visual entre contas. |
 
 Nenhuma mudança produtiva foi necessária neste boundary; a evidência confirma
 os seams públicos já implementados pelos steps 9–12 e 17.
