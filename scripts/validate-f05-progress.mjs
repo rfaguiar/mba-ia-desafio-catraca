@@ -585,6 +585,10 @@ const stepScopes = new Map([
     21,
     [
       /^docs\/F05-experiencia-do-participante\/phase-05-step-21-evidence\.md$/u,
+      /^docs\/F05-experiencia-do-participante\/phase-05-step-20-sha256\.txt$/u,
+      /^scripts\/up\.mjs$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+      /^tests\/unit\/f05-progress\.test\.mjs$/u,
     ],
   ],
 ]);
