@@ -267,7 +267,7 @@ async function seed(): Promise<void> {
         status: 'pending',
         attempts: 0,
         availableAt: seedStartedAt,
-        createdAt: new Date(seedStartedAt.getTime() + 2_000),
+        createdAt: seedStartedAt,
       },
       update: resetF05Fixtures
         ? {
@@ -282,7 +282,7 @@ async function seed(): Promise<void> {
             gatewayCompletedAt: null,
             completedAt: null,
             lastError: null,
-            createdAt: new Date(seedStartedAt.getTime() + 2_000),
+            createdAt: seedStartedAt,
           }
         : {},
     });
