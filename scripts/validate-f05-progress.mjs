@@ -1,7 +1,7 @@
 import { execFile, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
@@ -59,37 +59,81 @@ if (
   throw new Error('audit placeholder remains in F05 diary');
 }
 
-if (progress.status === 'done' && progress.report_path) {
+if (progress.status === 'done') {
+  if (!progress.report_path) {
+    throw new Error('F05 done progress requires an evaluator report');
+  }
+  const evidenceRoot = resolve(
+    'docs/F05-experiencia-do-participante',
+  );
+  const confinedArtifact = (artifactPath) => {
+    const absolutePath = resolve(artifactPath);
+    const relativePath = relative(evidenceRoot, absolutePath);
+    if (
+      relativePath === '' ||
+      relativePath.startsWith('..') ||
+      isAbsolute(relativePath)
+    ) {
+      throw new Error(`F05 evidence path escapes feature scope: ${artifactPath}`);
+    }
+    return absolutePath;
+  };
+  const reportPath = confinedArtifact(progress.report_path);
+  const report = await readFile(reportPath, 'utf8');
+  const screenshotReferences = [
+    ...report.matchAll(/`(eval-screenshots-[^`]+\.(?:png|jpg|jpeg|webp))`/giu),
+  ].map((match) =>
+    relative(
+      process.cwd(),
+      resolve(dirname(reportPath), match[1]),
+    ).replaceAll('\\', '/'),
+  );
+  if (screenshotReferences.length === 0) {
+    throw new Error('F05 canonical report has no screenshot references');
+  }
+
   const checksumManifestPath =
     'docs/F05-experiencia-do-participante/phase-05-step-20-sha256.txt';
   const checksumManifest = await readFile(
     resolve(checksumManifestPath),
     'utf8',
   );
+  const manifestPaths = new Set();
   for (const line of checksumManifest.trim().split(/\r?\n/u)) {
     const match = line.match(/^([0-9a-f]{64})\s{2}(.+)$/u);
     if (!match) {
       throw new Error(`F05 evidence checksum manifest is malformed: ${line}`);
     }
     const [, expectedHash, artifactPath] = match;
+    if (manifestPaths.has(artifactPath)) {
+      throw new Error(`F05 evidence checksum duplicated: ${artifactPath}`);
+    }
+    manifestPaths.add(artifactPath);
+    const absolutePath = confinedArtifact(artifactPath);
     const actualHash = createHash('sha256')
-      .update(await readFile(resolve(artifactPath)))
+      .update(await readFile(absolutePath))
       .digest('hex');
     if (actualHash !== expectedHash) {
       throw new Error(`F05 evidence checksum mismatch: ${artifactPath}`);
     }
   }
-
-  const report = await readFile(resolve(progress.report_path), 'utf8');
-  const screenshotReferences = [
-    ...report.matchAll(/`(eval-screenshots-[^`]+\.(?:png|jpg|jpeg|webp))`/giu),
-  ].map((match) => match[1]);
-  if (screenshotReferences.length === 0) {
-    throw new Error('F05 canonical report has no screenshot references');
+  const reportPaths = [...manifestPaths].filter(
+    (artifactPath) => /\/eval-report-[^/]+\.md$/u.test(artifactPath),
+  );
+  if (reportPaths.length < 3) {
+    throw new Error('F05 evidence manifest lacks the evaluation history');
+  }
+  for (const expectedPath of [
+    progress.report_path,
+    ...screenshotReferences,
+  ]) {
+    if (!manifestPaths.has(expectedPath)) {
+      throw new Error(`F05 evidence manifest omits: ${expectedPath}`);
+    }
   }
   await Promise.all(
     screenshotReferences.map((screenshotPath) =>
-      readFile(resolve(dirname(progress.report_path), screenshotPath)),
+      readFile(resolve(screenshotPath)),
     ),
   );
 }
