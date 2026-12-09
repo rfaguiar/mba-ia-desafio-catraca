@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- Status: fase 3 em andamento; steps 5–9 encerrados
+- Status: fase 3 em andamento; steps 5–10 encerrados
 - Branch: `feature/F05-experiencia-do-participante-fase-03`
 - Início: 2026-12-08T17:07:00Z
 - Escopo: fase 3 — Vitrine pública e compra
@@ -21,7 +21,8 @@
 | 6 | Isolamento de conta | concluído | `c92ed53`; correções `50148a0` e `0aedfe0` | integração real red pela reaplicação consumida do corpo; 3/3 focados verdes e 44/44 integrações; `npm run gates` verde com 26/26 E2E; lint, typecheck, arquitetura, build, scan e `git diff --check` verdes; `code-simplifier` sem alteração; 0/500 linhas produtivas | API-MY-TICKETS-01/02/03 e R13: A recebe todos os próprios em ordem, B não recebe A, parceiro não aparece e visitante/organizador não observam ingressos | revisão da correção de histórico Standards 1 / Spec 0; re-revisão Standards 0 / Spec 0 | o teste filtra os IDs do fixture para provar ordem relativa sem assumir que a conta não possui histórico legítimo anterior |
 | 7 | BFF de Meus ingressos | concluído | `830f432`; correção `02bcb87` | red pelo cliente ausente; 8/8 unitários do cliente, 19/19 testes web focados e 2/2 BFF reais verdes; `npm run gates` verde com 44/44 integrações e 26/26 E2E; lint, typecheck, arquitetura, build, scan e `git diff --check` verdes; `code-simplifier` sem alteração; 95/500 linhas produtivas | API-MY-TICKETS-01/03 na origem web: cookie opaco, `401`, `200`, corpo/lista conhecida, forma sanitizada e ausência de URL/token interno | revisão inicial Standards 1 / Spec 0; correção Copilot Standards 0 / Spec 0 | o Route Handler genérico já provia o repasse seguro; a integração cria e limpa ingresso próprio conhecido, impedindo sucesso por lista sempre vazia |
 | 8 | BFF de compra | concluído | `b676792`; correção `dbbf2d7` | red ao aceitar `202 confirmed`; 25/25 testes web focados e integração BFF 1/1 verdes; `npm run gates` verde com 44/44 integrações e 26/26 E2E; lint, typecheck, arquitetura, build, scan e `git diff --check` verdes; `code-simplifier` sem alteração; 13/500 linhas produtivas | API-PURCHASE-01/02/03: somente cartão no payload, identidade pela sessão, exatamente `202 pending`, `409 sold_out`, `404 event_not_available`, status/corpo opacos e sem URL interna | Standards 0; Spec 1 por rastreabilidade; correção Copilot Standards 0 / Spec 0 | o cliente reutiliza F04, rejeita `200`/`201`, estados diferentes de `pending` ou `checkedIn=true`, sem recriar autorização, reserva ou sold out |
-| 9 | Cartões de evento publicados | concluído | `45abed0`; correções de auditoria `cd1cad7`, `8f90eec`, `4605430`, `fe69ff0`, `284bc49`, `b30ebcd`, `ae02722`, `7f38405` e `c657060` | red pela resposta com `ownerEmail`/`occupiedSeats`; adapter focado 3/3 verde; lint, typecheck, dependências, estrutura, ciclos, exports, build via runtime, browser e `git diff --check` verdes; scan de segredos vazio; `code-simplifier` sem alteração; 34/500 linhas produtivas | API-CATALOG-01/UI-STORE-01: somente projeção pública com nome, início, local, preço e disponibilidade; metadados internos descartados antes do RSC | revisão inicial Standards 1 / Spec 0; cobertura audit-only corrigida e testada em `c657060` | a validação estreita também rejeita snapshots públicos com shape inválido como `502 invalid_backend_response` |
+| 9 | Cartões de evento publicados | concluído | `45abed0`; correções de auditoria `cd1cad7`, `8f90eec`, `4605430`, `fe69ff0`, `284bc49`, `b30ebcd`, `ae02722`, `7f38405`, `c657060` e `e003b60` | red pela resposta com `ownerEmail`/`occupiedSeats`; adapter focado 3/3 verde; lint, typecheck, dependências, estrutura, ciclos, exports, build via runtime, browser e `git diff --check` verdes; scan de segredos vazio; `code-simplifier` sem alteração; 34/500 linhas produtivas | API-CATALOG-01/UI-STORE-01: somente projeção pública com nome, início, local, preço e disponibilidade; metadados internos descartados antes do RSC | revisão inicial Standards 1 / Spec 0; cobertura audit-only corrigida e testada em `c657060`; re-revisão final Standards 0 / Spec 0 | a validação estreita também rejeita snapshots públicos com shape inválido como `502 invalid_backend_response` |
+| 10 | Jornada de visitante | concluído | `e921186`; correção `96d2206` | red pelo helper `authenticationPath` ausente; 11/11 testes web e 1/1 E2E da jornada verdes; lint, typecheck, build via runtime, browser, scan de segredos e `git diff --check` verdes; `code-simplifier` sem alteração; 22/500 linhas produtivas | UI-STORE-02/E2E-VISITOR-01: CTA entra em login, mantém destino de fragmento ao alternar cadastro/entrada, retorna ao evento após login e não envia compra | revisão inicial Standards 1 / Spec 0; re-revisão Standards 0 / Spec 0 | o destino de retorno é reduzido a uma URL local antes de entrar no `next` |
 
 ## Evidências de validação
 
@@ -47,6 +48,8 @@
 - O step 9 remove campos internos anexados pelo upstream antes de o snapshot
   chegar à página; o navegador confirmou os eventos públicos, preço, local,
   disponibilidade e ausência dos rótulos de draft/cancelado.
+- O step 10 usa o fragmento estável do card na URL local de retorno e o E2E
+  prova que login/cadastro não emitem `POST .../purchases`.
 - A integração do step 4 consulta `pg_indexes` e falha se o
   `ix_tickets_participant_created` ou sua definição parcial/descendente
   desaparecer; também prova as FKs `tickets.participant_id → users.id` e
