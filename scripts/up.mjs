@@ -44,9 +44,6 @@ export async function runUp() {
     .includes('backend');
 
   console.log('Parando o backend antes do seed...');
-  await run('docker', ['compose', 'stop', 'backend']);
-
-  console.log('Aplicando migrações e seed...');
   const databaseEnvironment = {
     ...process.env,
     DATABASE_URL: databaseUrl,
@@ -54,6 +51,8 @@ export async function runUp() {
     RESET_F05_FIXTURES: 'true',
   };
   try {
+    await run('docker', ['compose', 'stop', 'backend']);
+    console.log('Aplicando migrações e seed...');
     await run(npm, ['run', 'prisma:generate', '--workspace', '@catraca/backend'], {
       env: databaseEnvironment,
     });
