@@ -546,14 +546,21 @@ p {
   gap: 0.75rem;
 }
 
-.copy-ticket-code code {
+.copy-ticket-code input {
+  width: 100%;
   padding: 0.75rem;
+  border: 1px solid rgb(255 255 255 / 16%);
   border-radius: 0.65rem;
-  overflow-wrap: anywhere;
+  color: #f7f2e8;
   background: rgb(5 5 5 / 32%);
+  font: inherit;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   letter-spacing: 0.08em;
-  user-select: all;
+}
+
+.copy-ticket-code input:focus-visible {
+  border-color: #f2be34;
+  outline: 3px solid rgb(242 190 52 / 24%);
 }
 
 .copy-ticket-feedback {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 type CopyTicketCodeProps = {
   code: string;
@@ -8,6 +8,7 @@ type CopyTicketCodeProps = {
 
 export function CopyTicketCode({ code }: CopyTicketCodeProps) {
   const [feedback, setFeedback] = useState('');
+  const codeInput = useRef<HTMLInputElement>(null);
 
   async function copyCode(): Promise<void> {
     try {
@@ -18,12 +19,20 @@ export function CopyTicketCode({ code }: CopyTicketCodeProps) {
       setFeedback('Código copiado');
     } catch {
       setFeedback('Não foi possível copiar. Selecione o código manualmente.');
+      codeInput.current?.focus();
+      codeInput.current?.select();
     }
   }
 
   return (
     <div className="copy-ticket-code">
-      <code tabIndex={0}>{code}</code>
+      <input
+        ref={codeInput}
+        aria-label="Código do ingresso"
+        readOnly
+        value={code}
+        onFocus={(event) => event.currentTarget.select()}
+      />
       <button
         type="button"
         className="secondary-button"

@@ -112,10 +112,14 @@ test('renders all owned ticket details with canonical status labels', async ({
   await expect(cards).toHaveCount(2);
   await expect(cards.first()).toContainText('Pendente');
   await expect(cards.first()).toContainText('R$ 100,00');
-  await expect(cards.first()).toContainText('F05PEND01');
+  await expect(
+    cards.first().getByRole('textbox', { name: 'Código do ingresso' }),
+  ).toHaveValue('F05PEND01');
   await expect(cards.nth(1)).toContainText('Confirmado');
   await expect(cards.nth(1)).toContainText('R$ 120,00');
-  await expect(cards.nth(1)).toContainText('F05CONF01');
+  await expect(
+    cards.nth(1).getByRole('textbox', { name: 'Código do ingresso' }),
+  ).toHaveValue('F05CONF01');
   await expect(cards.nth(1)).toContainText('Noite dos ingressos F05');
   await expect(cards.nth(1)).toContainText('Rua das Artes, 100');
 
@@ -131,7 +135,7 @@ test('renders all owned ticket details with canonical status labels', async ({
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toBe('F05CONF01');
-  await expect(cards.nth(1)).toContainText('F05CONF01');
+  await expect(copyButton).toBeVisible();
 
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
@@ -147,7 +151,16 @@ test('renders all owned ticket details with canonical status labels', async ({
   await expect(
     cards.nth(1).getByRole('status', { name: 'Resultado da cópia' }),
   ).toHaveText('Não foi possível copiar. Selecione o código manualmente.');
-  await expect(cards.nth(1)).toContainText('F05CONF01');
+  const codeInput = cards.nth(1).getByRole('textbox', {
+    name: 'Código do ingresso',
+  });
+  await expect(codeInput).toHaveValue('F05CONF01');
+  await expect(codeInput).toBeFocused();
+  await expect
+    .poll(() => codeInput.evaluate((input: HTMLInputElement) =>
+      [input.selectionStart, input.selectionEnd],
+    ))
+    .toEqual([0, 9]);
 });
 
 async function createParticipant(): Promise<void> {
