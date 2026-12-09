@@ -427,6 +427,46 @@ test('does not fabricate a ticket when the purchase response is lost', async ({
   })).resolves.toBe(1);
 });
 
+test('redirects when the session expires during recovery', async ({
+  page,
+}) => {
+  const event = await createPublishedEvent({
+    capacity: 1,
+    name: 'Sessão de recuperação E2E',
+  });
+  await login(page);
+  await page.route(
+    `**/api/events/${event.id}/purchases`,
+    async (route) => {
+      await route.fetch();
+      await route.abort('failed');
+    },
+  );
+  await page.goto('/');
+
+  const card = eventCard(page, event.name);
+  await card.getByLabel('Cartão').fill('4000000000000001');
+  await card.getByRole('button', { name: 'Comprar ingresso' }).click();
+  await expect(
+    card.getByRole('button', { name: 'Consultar Meus ingressos' }),
+  ).toBeVisible();
+  const sessionCookie = (await page.context().cookies()).find(
+    (cookie) => cookie.name === 'catraca_session',
+  );
+  if (!sessionCookie) throw new Error('Authenticated session is missing');
+  await prisma.session.deleteMany({
+    where: { tokenHash: hashSessionToken(sessionCookie.value) },
+  });
+
+  await card
+    .getByRole('button', { name: 'Consultar Meus ingressos' })
+    .click();
+
+  await expect(page).toHaveURL(
+    `/login?next=${encodeURIComponent(`/#event-${event.id}`)}`,
+  );
+});
+
 test('keeps concurrent purchase recovery unresolved', async ({ page }) => {
   const event = await createPublishedEvent({
     capacity: 2,

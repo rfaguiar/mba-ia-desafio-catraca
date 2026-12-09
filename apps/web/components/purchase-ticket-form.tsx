@@ -72,6 +72,7 @@ export function PurchaseTicketForm({
       })
       .catch((error: unknown) => {
         if (!active) return;
+        if (redirectIfUnauthenticated(error, eventId)) return;
         if (error instanceof TicketApiError && error.status === 404) {
           try {
             window.localStorage.removeItem(
@@ -125,10 +126,8 @@ export function PurchaseTicketForm({
         if (error.code === 'sold_out') {
           setSoldOut(true);
           setMessage('');
-        } else if (error.status === 401 && error.code === 'unauthenticated') {
-          window.location.assign(
-            authenticationPath('/login', `/#event-${eventId}`),
-          );
+        } else if (redirectIfUnauthenticated(error, eventId)) {
+          return;
         } else if (
           error.status === 404 &&
           error.code === 'event_not_available'
@@ -169,7 +168,8 @@ export function PurchaseTicketForm({
       setMessage(
         'Há ingressos registrados em Meus ingressos. Confirme os detalhes antes de tentar novamente.',
       );
-    } catch {
+    } catch (error: unknown) {
+      if (redirectIfUnauthenticated(error, eventId)) return;
       setMessage('Não foi possível consultar Meus ingressos.');
     } finally {
       setReconciling(false);
@@ -321,4 +321,19 @@ function statusLabel(status: TicketPurchase['status']): string {
     refunded: 'Estornado',
   };
   return labels[status];
+}
+
+function redirectIfUnauthenticated(error: unknown, eventId: string): boolean {
+  if (
+    !(error instanceof TicketApiError) ||
+    error.status !== 401 ||
+    error.code !== 'unauthenticated'
+  ) {
+    return false;
+  }
+
+  window.location.assign(
+    authenticationPath('/login', `/#event-${eventId}`),
+  );
+  return true;
 }
