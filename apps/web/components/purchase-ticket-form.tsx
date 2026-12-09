@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  getTicketPurchase,
   listParticipantTickets,
   purchaseTicket,
   TicketApiError,
+  type ParticipantTicket,
   type TicketPurchase,
 } from '../lib/ticket-api';
 import { authenticationPath } from '../lib/navigation';
@@ -14,6 +14,9 @@ const priceFormatter = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
   currency: 'BRL',
 });
+let participantTicketsSnapshot:
+  | ReturnType<typeof listParticipantTickets>
+  | null = null;
 
 type PurchaseTicketFormProps = {
   eventId: string;
@@ -32,59 +35,21 @@ export function PurchaseTicketForm({
   const [purchaseStateUnknown, setPurchaseStateUnknown] = useState(false);
   const [reconciling, setReconciling] = useState(false);
   const [restoring, setRestoring] = useState(true);
-  const [restoreFailed, setRestoreFailed] = useState(false);
-  const [restoreAttempt, setRestoreAttempt] = useState(0);
   const submitting = useRef(false);
 
   useEffect(() => {
     setRestoring(true);
-    setRestoreFailed(false);
-    let ticketId: string | null;
-    try {
-      ticketId = window.localStorage.getItem(
-        storageKey(eventId),
-      );
-    } catch {
-      setMessage('A recuperação do ingresso não está disponível.');
-      setRestoring(false);
-      return;
-    }
-    if (!ticketId) {
-      setRestoring(false);
-      return;
-    }
-
     let active = true;
-    void getTicketPurchase(ticketId)
-      .then((restored) => {
+    void participantTicketSnapshot()
+      .then(({ tickets }) => {
         if (!active) return;
-        if (restored.eventId !== eventId) {
-          try {
-            window.localStorage.removeItem(
-              storageKey(eventId),
-            );
-          } catch {
-            setMessage('Não foi possível limpar o ingresso antigo.');
-          }
-          return;
-        }
-        setTicket(restored);
+        const restored = tickets.find((item) => item.event.id === eventId);
+        if (restored) setTicket(toTicketPurchase(restored));
       })
       .catch((error: unknown) => {
         if (!active) return;
         if (redirectIfUnauthenticated(error, eventId)) return;
-        if (error instanceof TicketApiError && error.status === 404) {
-          try {
-            window.localStorage.removeItem(
-              storageKey(eventId),
-            );
-          } catch {
-            setMessage('Não foi possível limpar o ingresso antigo.');
-          }
-          return;
-        }
-        setRestoreFailed(true);
-        setMessage('Não foi possível recuperar o ingresso.');
+        setMessage('Não foi possível consultar ingressos anteriores.');
       })
       .finally(() => {
         if (active) setRestoring(false);
@@ -92,7 +57,7 @@ export function PurchaseTicketForm({
     return () => {
       active = false;
     };
-  }, [eventId, initiallySoldOut, restoreAttempt]);
+  }, [eventId]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -111,16 +76,6 @@ export function PurchaseTicketForm({
       setTicket(created);
       setSoldOut(false);
       setPurchaseStateUnknown(false);
-      try {
-        window.localStorage.setItem(
-          storageKey(eventId),
-          created.ticketId,
-        );
-      } catch {
-        setMessage(
-          'Ingresso comprado, mas a recuperação após recarregar ficou indisponível.',
-        );
-      }
     } catch (error) {
       if (error instanceof TicketApiError) {
         if (error.code === 'sold_out') {
@@ -180,21 +135,6 @@ export function PurchaseTicketForm({
     return <p role="status">Carregando ingresso...</p>;
   }
 
-  if (restoreFailed) {
-    return (
-      <section className="purchase-recovery-error" role="alert">
-        <p>{message}</p>
-        <button
-          type="button"
-          className="secondary-button"
-          onClick={() => setRestoreAttempt((attempt) => attempt + 1)}
-        >
-          Tentar recuperar novamente
-        </button>
-      </section>
-    );
-  }
-
   if (ticket) {
     return (
       <>
@@ -218,20 +158,8 @@ export function PurchaseTicketForm({
               type="button"
               className="secondary-button"
               onClick={() => {
-                let recoveryCleared = true;
-                try {
-                  window.localStorage.removeItem(
-                    storageKey(eventId),
-                  );
-                } catch {
-                  recoveryCleared = false;
-                }
                 setTicket(null);
-                setMessage(
-                  recoveryCleared
-                    ? ''
-                    : 'Ingresso recusado; a tentativa anterior não pôde ser removida do navegador.',
-                );
+                setMessage('');
                 setSoldOut(false);
               }}
             >
@@ -308,10 +236,6 @@ export function PurchaseTicketForm({
   );
 }
 
-function storageKey(eventId: string): string {
-  return `catraca:purchase:${eventId}`;
-}
-
 function statusLabel(status: TicketPurchase['status']): string {
   const labels: Record<TicketPurchase['status'], string> = {
     pending: 'Pendente',
@@ -336,4 +260,26 @@ function redirectIfUnauthenticated(error: unknown, eventId: string): boolean {
     authenticationPath('/login', `/#event-${eventId}`),
   );
   return true;
+}
+
+function participantTicketSnapshot(): ReturnType<
+  typeof listParticipantTickets
+> {
+  participantTicketsSnapshot ??= listParticipantTickets().catch((error) => {
+    participantTicketsSnapshot = null;
+    throw error;
+  });
+  return participantTicketsSnapshot;
+}
+
+function toTicketPurchase(ticket: ParticipantTicket): TicketPurchase {
+  return {
+    ticketId: ticket.ticketId,
+    code: ticket.code,
+    eventId: ticket.event.id,
+    status: ticket.status,
+    checkedIn: false,
+    priceCents: ticket.priceCents,
+    createdAt: ticket.createdAt,
+  };
 }

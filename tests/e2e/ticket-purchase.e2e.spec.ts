@@ -11,6 +11,7 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
 const createdEventIds = new Set<string>();
+const createdParticipantEmails = new Set<string>();
 
 test.use({ trace: 'off' });
 
@@ -22,6 +23,12 @@ test.afterEach(async ({ context }) => {
     await prisma.session.deleteMany({
       where: { tokenHash: { in: tokenHashes } },
     });
+  }
+  if (createdParticipantEmails.size > 0) {
+    await prisma.user.deleteMany({
+      where: { email: { in: [...createdParticipantEmails] } },
+    });
+    createdParticipantEmails.clear();
   }
 });
 
@@ -86,7 +93,7 @@ test('purchases a pending ticket and recovers its confirmed state on reload', as
       { timeout: 5_000 },
     )
     .toBe('confirmed');
-  const recoveryRoute = `**/api/tickets/${persisted.id}`;
+  const recoveryRoute = '**/api/me/tickets';
   await page.route(recoveryRoute, async (route) => {
     await route.fulfill({
       status: 503,
@@ -97,19 +104,13 @@ test('purchases a pending ticket and recovers its confirmed state on reload', as
   await page.reload();
   const reloaded = eventCard(page, event.name);
   await expect(
-    reloaded.getByText('Não foi possível recuperar o ingresso.', {
-      exact: true,
-    }),
+    reloaded.getByRole('status').filter({ hasText: 'Ingressos esgotados' }),
   ).toBeVisible();
-  await expect(
-    reloaded.getByRole('button', { name: 'Comprar ingresso' }),
-  ).toHaveCount(0);
   await page.unroute(recoveryRoute);
-  await reloaded
-    .getByRole('button', { name: 'Tentar recuperar novamente' })
-    .click();
-  await expect(reloaded.getByText('Confirmado', { exact: true })).toBeVisible();
-  await expect(reloaded).toContainText(persisted.code);
+  await page.reload();
+  const recovered = eventCard(page, event.name);
+  await expect(recovered.getByText('Confirmado', { exact: true })).toBeVisible();
+  await expect(recovered).toContainText(persisted.code);
 });
 
 test('cleans an invalid card without partial confirmation', async ({ page }) => {
@@ -167,6 +168,8 @@ test('redirects an expired session to safe authentication', async ({ page }) => 
   });
   await login(page);
   await page.goto('/');
+  const card = eventCard(page, event.name);
+  await card.getByLabel('Cartão').fill('4000000000000001');
   const sessionCookie = (await page.context().cookies()).find(
     (cookie) => cookie.name === 'catraca_session',
   );
@@ -177,8 +180,6 @@ test('redirects an expired session to safe authentication', async ({ page }) => 
     },
   });
 
-  const card = eventCard(page, event.name);
-  await card.getByLabel('Cartão').fill('4000000000000001');
   await card.getByRole('button', { name: 'Comprar ingresso' }).click();
 
   await expect(page).toHaveURL(
@@ -264,6 +265,47 @@ test('allows another purchase after a declined ticket is reloaded', async ({
   expect(declined.status).toBe('declined');
 });
 
+test('keeps owned recovery when accounts share the browser', async ({
+  page,
+}) => {
+  const event = await createPublishedEvent({
+    capacity: 2,
+    name: 'Recuperação entre contas E2E',
+  });
+  await login(page);
+  await page.goto('/');
+  const participantCard = eventCard(page, event.name);
+  await participantCard.getByLabel('Cartão').fill('4000000000000001');
+  await participantCard
+    .getByRole('button', { name: 'Comprar ingresso' })
+    .click();
+  await expect(
+    participantCard.getByText('Pendente', { exact: true }),
+  ).toBeVisible();
+  const ownedTicket = await prisma.ticket.findFirstOrThrow({
+    where: { eventId: event.id },
+  });
+
+  await page.getByRole('button', { name: 'Sair' }).click();
+  const otherEmail = `other-${Date.now()}@catraca.local`;
+  createdParticipantEmails.add(otherEmail);
+  await page.goto('/register?next=/');
+  await page.getByLabel('Nome').fill('Outro participante');
+  await page.getByLabel('E-mail').fill(otherEmail);
+  await page.getByLabel('Senha').fill('Catraca123!');
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(page).toHaveURL('/');
+  const otherCard = eventCard(page, event.name);
+  await expect(otherCard.getByLabel('Cartão')).toBeVisible();
+  await expect(otherCard).not.toContainText(ownedTicket.code);
+
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await login(page);
+  const recoveredCard = eventCard(page, event.name);
+  await expect(recoveredCard).toContainText(ownedTicket.code);
+  await expect(recoveredCard.getByLabel('Cartão')).toHaveCount(0);
+});
+
 test('shows the exact sold-out message without a purchase action', async ({
   page,
 }) => {
@@ -289,15 +331,6 @@ test('shows the exact sold-out message without a purchase action', async ({
       status: 'confirmed',
     },
   });
-  await page.evaluate(
-    ([soldEventId, ticketId]) => {
-      localStorage.setItem(
-        `catraca:purchase:${soldEventId}`,
-        ticketId,
-      );
-    },
-    [event.id, restoredTicketId],
-  );
   await page.goto('/');
   const card = eventCard(page, event.name);
 
