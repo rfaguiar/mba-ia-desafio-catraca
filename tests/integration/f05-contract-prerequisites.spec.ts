@@ -29,14 +29,35 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  const cleanupErrors: unknown[] = [];
   for (const cookie of issuedCookies) {
-    await fetch(`${backendBaseUrl}/api/auth/logout`, {
-      method: 'POST',
-      headers: { cookie, origin: webBaseUrl },
-    });
+    try {
+      const response = await fetch(`${backendBaseUrl}/api/auth/logout`, {
+        method: 'POST',
+        headers: { cookie, origin: webBaseUrl },
+      });
+      if (response.status !== 204) {
+        cleanupErrors.push(
+          new Error(`F05 logout cleanup returned ${response.status}`),
+        );
+      }
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
   }
-  await runSeed({ resetF05Fixtures: true });
-  await prisma.$disconnect();
+  try {
+    await runSeed({ resetF05Fixtures: true });
+  } catch (error) {
+    cleanupErrors.push(error);
+  }
+  try {
+    await prisma.$disconnect();
+  } catch (error) {
+    cleanupErrors.push(error);
+  }
+  if (cleanupErrors.length > 0) {
+    throw new AggregateError(cleanupErrors, 'F05 prerequisite cleanup failed');
+  }
 });
 
 test('seeds canonical F05 participant ownership fixtures', async () => {
@@ -170,21 +191,5 @@ async function f05FixtureSnapshot() {
       where: { ticketId: ticketAPendingId },
     }),
   ]);
-  return {
-    ticket: {
-      eventId: ticket.eventId,
-      participantId: ticket.participantId,
-      channel: ticket.channel,
-      code: ticket.code,
-      status: ticket.status,
-      priceCents: ticket.priceCents,
-    },
-    job: {
-      kind: job.kind,
-      payload: job.payload,
-      eligible:
-        job.availableAt.getTime() <= Date.now() &&
-        ['pending', 'processing'].includes(job.status),
-    },
-  };
+  return { ticket, job };
 }
