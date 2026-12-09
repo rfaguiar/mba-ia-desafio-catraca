@@ -1,5 +1,6 @@
 import type { PublicEvent } from '../lib/event-api';
 import Link from 'next/link';
+import { authenticationPath } from '../lib/navigation';
 import { PurchaseTicketForm } from './purchase-ticket-form';
 
 const startFormatter = new Intl.DateTimeFormat('pt-BR', {
@@ -15,14 +16,14 @@ const priceFormatter = new Intl.NumberFormat('pt-BR', {
 
 type EventCardProps = {
   event: PublicEvent;
-  participantId: string | null;
+  canPurchase: boolean;
 };
 
-export function EventCard({ event, participantId }: EventCardProps) {
+export function EventCard({ event, canPurchase }: EventCardProps) {
   const startsAt = new Date(event.startsAt);
 
   return (
-    <article className="event-card">
+    <article className="event-card" id={`event-${event.id}`}>
       <span className="eyebrow">Próximo evento</span>
       <h2>{event.name}</h2>
       <dl>
@@ -45,18 +46,22 @@ export function EventCard({ event, participantId }: EventCardProps) {
           <dd>{availableSeatsLabel(event.availableSeats)}</dd>
         </div>
       </dl>
-      {participantId ? (
+      {canPurchase ? (
         <PurchaseTicketForm
           eventId={event.id}
-          participantId={participantId}
           initiallySoldOut={event.availableSeats <= 0}
         />
       ) : event.availableSeats > 0 ? (
-        <Link className="purchase-link" href="/login">
+        <Link
+          className="purchase-link"
+          href={authenticationPath('/login', `/#event-${event.id}`)}
+        >
           Comprar ingresso
         </Link>
       ) : (
-        <p className="purchase-sold-out">Ingressos esgotados</p>
+        <p className="purchase-sold-out" role="status">
+          Ingressos esgotados
+        </p>
       )}
     </article>
   );

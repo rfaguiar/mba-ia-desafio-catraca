@@ -75,6 +75,38 @@ export async function publishEvent(
   );
 }
 
+export function readPublicEvents(body: unknown): PublicEvent[] {
+  if (!Array.isArray(body)) {
+    throw new EventApiError(502, 'invalid_backend_response');
+  }
+  return body.map(readPublicEvent);
+}
+
+function readPublicEvent(body: unknown): PublicEvent {
+  if (!body || typeof body !== 'object') {
+    throw new EventApiError(502, 'invalid_backend_response');
+  }
+
+  const id = Reflect.get(body, 'id');
+  const name = Reflect.get(body, 'name');
+  const startsAt = Reflect.get(body, 'startsAt');
+  const location = Reflect.get(body, 'location');
+  const priceCents = Reflect.get(body, 'priceCents');
+  const availableSeats = Reflect.get(body, 'availableSeats');
+  if (
+    typeof id !== 'string' ||
+    typeof name !== 'string' ||
+    typeof startsAt !== 'string' ||
+    typeof location !== 'string' ||
+    typeof priceCents !== 'number' ||
+    typeof availableSeats !== 'number'
+  ) {
+    throw new EventApiError(502, 'invalid_backend_response');
+  }
+
+  return { id, name, startsAt, location, priceCents, availableSeats };
+}
+
 async function requestEventApi<T>(
   path: string,
   init: RequestInit,

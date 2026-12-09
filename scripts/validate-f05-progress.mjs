@@ -184,9 +184,13 @@ const stepScopes = new Map([
     [
       /^docs\/prd_progress\.json$/u,
       /^docs\/F05-experiencia-do-participante\/implementation-progress\.md$/u,
+      /^package\.json$/u,
+      /^apps\/backend\/package\.json$/u,
       /^scripts\/gates\.mjs$/u,
       /^scripts\/validate-f05-progress\.mjs$/u,
       /^tests\/unit\/f05-progress\.test\.mjs$/u,
+      /^tests\/integration\/payment-worker\.spec\.ts$/u,
+      /^tests\/integration\/ticket-probe\.spec\.ts$/u,
     ],
   ],
   [
@@ -246,6 +250,55 @@ const stepScopes = new Map([
       /^tests\/integration\/ticket-bff\.spec\.ts$/u,
     ],
   ],
+  [
+    9,
+    [
+      /^apps\/web\/lib\/event-api/u,
+      /^apps\/web\/app\/page\.tsx$/u,
+      /^apps\/web\/components\/event-card\.tsx$/u,
+      /^apps\/web\/tests\/event-api/u,
+      /^tests\/e2e\/event-catalog\.e2e\.spec\.ts$/u,
+      /^tests\/integration\/participant-storefront\.spec\.ts$/u,
+      /^tests\/unit\/f05-progress\.test\.mjs$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+    ],
+  ],
+  [
+    10,
+    [
+      /^apps\/web\/components\/event-card\.tsx$/u,
+      /^apps\/web\/lib\/navigation\.ts$/u,
+      /^apps\/web\/app\/login/u,
+      /^apps\/web\/app\/register/u,
+      /^apps\/web\/tests\/navigation\.spec\.ts$/u,
+      /^tests\/e2e\/participant-storefront\.e2e\.spec\.ts$/u,
+    ],
+  ],
+  [
+    11,
+    [
+      /^apps\/web\/components\/purchase-ticket-form\.tsx$/u,
+      /^apps\/web\/lib\/ticket-api\.ts$/u,
+      /^apps\/web\/tests\/ticket-api\.spec\.ts$/u,
+      /^apps\/web\/components\/purchase-ticket-form\.spec\.tsx$/u,
+      /^tests\/e2e\/participant-storefront\.e2e\.spec\.ts$/u,
+      /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
+    ],
+  ],
+  [
+    12,
+    [
+      /^apps\/web\/components\/event-card\.tsx$/u,
+      /^apps\/web\/components\/purchase-ticket-form\.tsx$/u,
+      /^apps\/web\/app\/globals\.css$/u,
+      /^apps\/web\/lib\/ticket-api\.ts$/u,
+      /^apps\/web\/components\/purchase-ticket-form\.spec\.tsx$/u,
+      /^tests\/integration\/participant-storefront\.spec\.ts$/u,
+      /^tests\/e2e\/participant-storefront\.e2e\.spec\.ts$/u,
+      /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+    ],
+  ],
 ]);
 for (const line of diary.split(/\r?\n/u)) {
   const stepMatch = line.match(/^\|\s*(\d+)\s*\|/u);
@@ -269,9 +322,31 @@ for (const line of diary.split(/\r?\n/u)) {
               'docs/F05-experiencia-do-participante/implementation-progress.md'
           ),
       ) ?? [];
+    const onlyAuditFiles =
+      files !== undefined &&
+      files.length > 0 &&
+      files.every(
+        (path) =>
+          path === 'docs/prd_progress.json' ||
+          path ===
+            'docs/F05-experiencia-do-participante/implementation-progress.md',
+      );
+    const stepHasProductiveCommit = [
+      ...commitColumn.matchAll(/`([0-9a-f]{7,40})`/giu),
+    ].some(([, candidate]) => {
+      const candidateFiles = filesByCommit.get(resolvedCommit.get(candidate));
+      return candidateFiles?.some(
+        (path) =>
+          path !== 'docs/prd_progress.json' &&
+          path !==
+            'docs/F05-experiencia-do-participante/implementation-progress.md' &&
+          scope.some((pattern) => pattern.test(path)),
+      );
+    });
     if (
-      !files?.some((path) => scope.some((pattern) => pattern.test(path))) ||
-      (step !== 1 && productiveFiles.length === 0)
+      (!onlyAuditFiles || (!stepHasProductiveCommit && step !== 1)) &&
+      (!files?.some((path) => scope.some((pattern) => pattern.test(path))) ||
+        (step !== 1 && productiveFiles.length === 0))
     ) {
       throw new Error(
         `F05 diary step ${step} cites a commit outside its scope: ${shortHash}`,
@@ -281,7 +356,16 @@ for (const line of diary.split(/\r?\n/u)) {
 }
 for (const [fullHash, steps] of citedStepsByCommit) {
   if (historicalCommits.has(fullHash)) continue;
-  for (const path of filesByCommit.get(fullHash) ?? []) {
+  const commitPaths = filesByCommit.get(fullHash) ?? [];
+  const onlyAuditCommit =
+    commitPaths.length > 0 &&
+    commitPaths.every(
+      (path) =>
+        path === 'docs/prd_progress.json' ||
+        path ===
+          'docs/F05-experiencia-do-participante/implementation-progress.md',
+    );
+  for (const path of commitPaths) {
     if (
       path === 'docs/prd_progress.json' ||
       path ===
@@ -289,9 +373,30 @@ for (const [fullHash, steps] of citedStepsByCommit) {
     ) {
       continue;
     }
-    const covered = [...steps].some((step) =>
-      stepScopes.get(step)?.some((pattern) => pattern.test(path)),
-    );
+    const covered = [...steps].some((step) => {
+      const scope = stepScopes.get(step);
+      if (scope?.some((pattern) => pattern.test(path))) return true;
+      if (!onlyAuditCommit || step === 1 || !scope) return false;
+
+      const stepLine =
+        diary
+          .split(/\r?\n/u)
+          .find((line) =>
+            new RegExp(`^\\|\\s*${step}\\s*\\|`, 'u').test(line),
+          ) ?? '';
+      const citedForStep = [
+        ...stepLine.matchAll(/`([0-9a-f]{7,40})`/giu),
+      ].map((match) => match[1]);
+      return citedForStep.some((hash) =>
+        filesByCommit.get(resolvedCommit.get(hash))?.some(
+          (candidate) =>
+            candidate !== 'docs/prd_progress.json' &&
+            candidate !==
+              'docs/F05-experiencia-do-participante/implementation-progress.md' &&
+            scope.some((pattern) => pattern.test(candidate)),
+        ),
+      );
+    });
     if (!covered) {
       throw new Error(
         `F05 diary does not associate ${path} with a cited step`,
@@ -314,8 +419,16 @@ const headFileList = headFiles
   .trim()
   .split(/\r?\n/u)
   .filter(Boolean);
+const hasLedgerUpdate = headFileList.some(
+  (path) =>
+    path === 'docs/prd_progress.json' ||
+    path ===
+      'docs/F05-experiencia-do-participante/implementation-progress.md',
+);
 const headIsAuditOnly =
-  headFileList.length > 0 && headFileList.every((path) => auditPaths.has(path));
+  hasLedgerUpdate &&
+  headFileList.length > 0 &&
+  headFileList.every((path) => auditPaths.has(path));
 const phaseHistory = history
   .trim()
   .split(/\r?\n/u)

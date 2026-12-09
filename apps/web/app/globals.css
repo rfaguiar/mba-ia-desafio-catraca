@@ -156,6 +156,10 @@ main {
     font-weight: 800;
 }
 
+.purchase-sold-out:empty {
+    margin: 0;
+}
+
 .purchase-confirmation {
     margin-top: 1.5rem;
     padding: 1rem;

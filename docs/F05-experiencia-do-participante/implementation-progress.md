@@ -2,18 +2,18 @@
 
 ## Estado atual
 
-- Status: fase 2 concluída preliminarmente; steps 5–8 encerrados
-- Branch: `feature/F05-experiencia-do-participante-fase-02`
+- Status: fase 3 concluída preliminarmente; steps 9–12 encerrados
+- Branch: `feature/F05-experiencia-do-participante-fase-03`
 - Início: 2026-12-08T17:07:00Z
-- Escopo: fase 2 — HTTP seguro e BFF
-- Baseline: `c88a4b7` (`master`, PR #22 mergeado)
+- Escopo: fase 3 — Vitrine pública e compra
+- Baseline: `7af1ca1` (`master`, PR #23 mergeado)
 - Dependências: F02, F03 e F04 concluídas na baseline
 
 ## Slices auditáveis
 
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
-| 1 | Diário de implementação | concluído | `d94b870`; correções `2cc56af`, `d362240`, `564c789`, `41fdc55`, `3d0cead`, `2aac1a5`, `acfb6e6`, `9a842ad`, `09bc6f2`, `be167e3`, `e217e9c`, `945ac69`, `68108a2`, `be52a19`, `bf03550`, `1e323c9`, `501a748`, `62bb9db`, `7d69db7`, `11f57fe`, `970b743`, `4588428`, `ad2fc2e`, `0efd44c`, `b4ea3d2`, `33e3f60`, `2eb8442`, `707de04`, `060e99c`, `77873f8`, `b235776`, `a2ed952`, `0c7645f`, `07e1599`, `2e7f852`, `f703722`, `5bb61cb`, `ec30886`, `e00548a`, `4846d40`, `0d98b7a`, `1bbc065` e `eab3793` | red pelo validator ausente e fixture com placeholder; testes focados 4/4 verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; scan de segredos e JSON verde; `code-simplifier` sem alteração; 282/500 linhas produtivas tocadas no step 1 | `plan.md` step 1; P-SLICE; sem AC observável próprio | achados intermediários registrados; revisão histórica Standards 0 / Spec 0; correção do PR 0/0 após as quatro ressalvas da Copilot | execução usa worktree dedicado e branch com sufixo de fase; todos os commits documentais também ficam citados, inclusive os anteriores ao `HEAD` audit-only |
+| 1 | Diário de implementação | concluído | `d94b870`; correções `2cc56af`, `d362240`, `564c789`, `41fdc55`, `3d0cead`, `2aac1a5`, `acfb6e6`, `9a842ad`, `09bc6f2`, `be167e3`, `e217e9c`, `945ac69`, `68108a2`, `be52a19`, `bf03550`, `1e323c9`, `501a748`, `62bb9db`, `7d69db7`, `11f57fe`, `970b743`, `4588428`, `ad2fc2e`, `0efd44c`, `b4ea3d2`, `33e3f60`, `2eb8442`, `707de04`, `060e99c`, `77873f8`, `b235776`, `a2ed952`, `0c7645f`, `07e1599`, `2e7f852`, `f703722`, `5bb61cb`, `ec30886`, `e00548a`, `4846d40`, `0d98b7a`, `1bbc065`, `eab3793`, `8b72f1d`, `a8633d0`, `70c2ca5`, `9e3aecf`, `ef8a744`, `6efc3f7`, `ddcea0f`, `464d6e3`, `b252efe`, `6a80b9a`, `29f128c`, `02b5e81`, `184fb56`, `e2f7ef9`, `6a346ed` e `89f1790` | red pelo validator ausente e fixture com placeholder; testes focados 20/20, backend 356/356 e web 56/56 em duas execuções verdes; integrações 44/44 em duas execuções; lint, typecheck, arquitetura, build e `git diff --check` verdes; scan de segredos e JSON verde; `code-simplifier` sem alteração; gates repetíveis abaixo de limites de produto | `plan.md` step 1; P-SLICE; sem AC observável próprio | achados intermediários registrados; revisão histórica Standards 0 / Spec 0; correção do PR 0/0 após as quatro ressalvas da Copilot | execução usa branch curta da fase; validador, fixture e comandos de teste são produtivos com scope próprio; arquivos e integrações temporizadas são seriais com timeout operacional, sem alterar asserts |
 | 2 | Projeção de ingresso próprio | concluído | `c8372ac`; correção `afcff93` | red pelo DTO/porta ausentes; testes focados 3/3 verdes; lint, typecheck, dependências, estrutura, ciclos, exports, build e `git diff --check` verdes; `code-simplifier` sem alteração; 84/500 linhas produtivas | base de API-MY-TICKETS-01/API-MY-TICKETS-02; DTO sem `participantId`, e-mail, cartão, job ou metadado interno de evento | revisão inicial Standards 2 / Spec 1; re-revisão `afcff93`: Standards 0 / Spec 0 | a porta de listagem evolui a query F04; o leitor de detalhe recebe apenas `getById` via `Pick` |
 | 3 | Caso de uso de listagem | concluído | `1e9c09c`; correção `3f5f4d3` | red pelo use case ausente e, na correção, pela fixture fora de ordem; 6/6 focados verdes; lint, typecheck, arquitetura, build e `git diff --check` verdes; `code-simplifier` sem alteração; 49/500 linhas produtivas | API-MY-TICKETS-01/02/03 na autorização pelo principal, papel participante, ordem e DTO sanitizado | revisão inicial Standards 4 / Spec 1; re-revisão `3f5f4d3`: Standards 0 / Spec 0 | a autenticação 401 pertence ao HTTP da fase 2; o use case recebe principal confiável |
 | 4 | Query PostgreSQL de posse | concluído | `5d3a4f0`; correções de query/teste `cdbcbc9`, `09bc6f2` e `be167e3` | red por `listByParticipant` ausente; integração real 1/1 e unitários focados 4/4 verdes; `npm run gates` verde com 39/39 integrações e 26/26 E2E; `code-simplifier` sem alteração; 42/500 linhas produtivas | API-MY-TICKETS-01/02 e R09/R13 no filtro de posse, canal web, join, ordem, índice e FKs | revisão histórica do diff `e1d31bf...e217e9c` em dois contextos isolados: Standards 0 / Spec 0; HEAD posterior aguarda revisão externa do PR | a query consome `ix_tickets_participant_created` e os vínculos entregues por F04 sem migration adicional; `09bc6f2`/`be167e3` são transversais ao gate do step 1 |
@@ -21,6 +21,10 @@
 | 6 | Isolamento de conta | concluído | `c92ed53`; correções `50148a0` e `0aedfe0` | integração real red pela reaplicação consumida do corpo; 3/3 focados verdes e 44/44 integrações; `npm run gates` verde com 26/26 E2E; lint, typecheck, arquitetura, build, scan e `git diff --check` verdes; `code-simplifier` sem alteração; 0/500 linhas produtivas | API-MY-TICKETS-01/02/03 e R13: A recebe todos os próprios em ordem, B não recebe A, parceiro não aparece e visitante/organizador não observam ingressos | revisão da correção de histórico Standards 1 / Spec 0; re-revisão Standards 0 / Spec 0 | o teste filtra os IDs do fixture para provar ordem relativa sem assumir que a conta não possui histórico legítimo anterior |
 | 7 | BFF de Meus ingressos | concluído | `830f432`; correção `02bcb87` | red pelo cliente ausente; 8/8 unitários do cliente, 19/19 testes web focados e 2/2 BFF reais verdes; `npm run gates` verde com 44/44 integrações e 26/26 E2E; lint, typecheck, arquitetura, build, scan e `git diff --check` verdes; `code-simplifier` sem alteração; 95/500 linhas produtivas | API-MY-TICKETS-01/03 na origem web: cookie opaco, `401`, `200`, corpo/lista conhecida, forma sanitizada e ausência de URL/token interno | revisão inicial Standards 1 / Spec 0; correção Copilot Standards 0 / Spec 0 | o Route Handler genérico já provia o repasse seguro; a integração cria e limpa ingresso próprio conhecido, impedindo sucesso por lista sempre vazia |
 | 8 | BFF de compra | concluído | `b676792`; correção `dbbf2d7` | red ao aceitar `202 confirmed`; 25/25 testes web focados e integração BFF 1/1 verdes; `npm run gates` verde com 44/44 integrações e 26/26 E2E; lint, typecheck, arquitetura, build, scan e `git diff --check` verdes; `code-simplifier` sem alteração; 13/500 linhas produtivas | API-PURCHASE-01/02/03: somente cartão no payload, identidade pela sessão, exatamente `202 pending`, `409 sold_out`, `404 event_not_available`, status/corpo opacos e sem URL interna | Standards 0; Spec 1 por rastreabilidade; correção Copilot Standards 0 / Spec 0 | o cliente reutiliza F04, rejeita `200`/`201`, estados diferentes de `pending` ou `checkedIn=true`, sem recriar autorização, reserva ou sold out |
+| 9 | Cartões de evento publicados | concluído | `45abed0`; correções `70272f0`; auditorias `cd1cad7`, `8f90eec`, `4605430`, `fe69ff0`, `284bc49`, `b30ebcd`, `ae02722`, `7f38405`, `c657060` e `e003b60` | red pela resposta com `ownerEmail`/`occupiedSeats`; adapter focado 3/3 verde; lint, typecheck, dependências, estrutura, ciclos, exports, build via runtime, browser e `git diff --check` verdes; scan de segredos vazio; `code-simplifier` sem alteração; 34/500 linhas produtivas | API-CATALOG-01/UI-STORE-01: somente projeção pública com nome, início, local, preço e disponibilidade; metadados internos e `participantId` descartados antes do cliente | revisão inicial Standards 1 / Spec 0; cobertura audit-only corrigida e testada em `c657060`; re-revisão final Standards 0 / Spec 0 | a validação estreita também rejeita snapshots públicos com shape inválido como `502 invalid_backend_response` |
+| 10 | Jornada de visitante | concluído | `e921186`; correções `96d2206`, `a35e2d4` e `0554b1e`; auditorias `deb4d0b`, `5eb29fa` e `5d42011` | red pelo helper `authenticationPath` ausente; 11/11 testes web e 1/1 E2E da jornada verdes; lint, typecheck, build via runtime, browser, scan de segredos e `git diff --check` verdes; `code-simplifier` sem alteração; 22/500 linhas produtivas | UI-STORE-02/E2E-VISITOR-01: CTA entra em login/cadastro, mantém destino de fragmento, retorna ao evento após autenticação, não envia compra e exclui draft/cancelado antes/depois | revisão inicial Standards 1 / Spec 0; re-revisão e isolamento de estado Standards 0 / Spec 0 | o destino é local e o E2E cadastra/limpa conta própria para não depender da conta seed |
+| 11 | Compra pendente | concluído | `24a83c6`; correções `1493e02`, `9da74ce`, `adf9785`, `eaadcd9`, `d2bc6ae`, `0554b1e`, `244bbda`, `70272f0`, `7f68fd5` e `c2d8d80`; auditorias `e465ffc`, `03a4ed7`, `3610520`, `67db056` e `5a1ad83` | red por rótulo minúsculo e resposta perdida sem consulta; 56/56 testes web e 12/12 E2E de compra verdes; lint, typecheck, build via runtime, browser, scan de segredos e `git diff --check` verdes; `code-simplifier` sem alteração; 72/500 linhas produtivas | UI-PURCHASE-01/02 e UI-NETWORK-01: bloqueio durante envio; `202 pending` mostra **Pendente**, evento, código e preço pago, limpa o campo e omite o cartão completo/`participantId`; cartão inválido mostra **Cartão inválido**, deixa o campo vazio e nenhum ingresso; `401` e `404` têm navegação segura; recuperação usa somente a coleção autorizada; consulta opcional não bloqueia POST; resposta perdida não fabrica estado e instrui exatamente **Consulte ou recarregue Meus ingressos.** | revisões intermediárias com correções de recuperação; revisão final Standards 0 / Spec 0 | sem idempotency key em F04, a consulta pós-falha informa existência sem associar candidato ou depender de relógio/snapshot concorrente |
+| 12 | Evento esgotado | concluído | `4b6527d`; correções `8ae5d90`, `0554b1e`, `244bbda`, `70272f0` e `c2d8d80`; auditorias `e4f7209` e `5d42011` | red porque o estado não tinha live region estável e o teste simulava 409; 56/56 testes web e 12/12 E2E de compra verdes; lint, typecheck, build via runtime, browser, scan de segredos e `git diff --check` verdes; `code-simplifier` sem alteração; 76/500 linhas produtivas | UI-STORE-03/UI-PURCHASE-03/E2E-SOLD-OUT-01: snapshot zerado e `409 sold_out` real convergem para o texto exato **Ingressos esgotados**, live region persistente e sem CTA; ingresso histórico recuperado pela coleção pode coexistir, mas nunca recebe **Tentar outro cartão** em sold out e a tentativa 409 não cria ingresso adicional | revisão inicial Standards 2 / Spec 2; re-revisão Standards 0 / Spec 0 | a corrida altera coerentemente a reserva ativa e `occupied_seats` depois do snapshot; o POST atravessa BFF e backend reais |
 
 ## Evidências de validação
 
@@ -43,6 +47,17 @@
   públicos estritos, descartando qualquer campo privado anexado pelo upstream.
 - O step 8 consome a resposta canônica de F04 e prova no BFF os status
   `202`, `409` e `404` sem expor Fastify, cartão, token ou identidade interna.
+- O step 9 remove campos internos anexados pelo upstream antes de o snapshot
+  chegar à página; o navegador confirmou os eventos públicos, preço, local,
+  disponibilidade e ausência dos rótulos de draft/cancelado.
+- O step 10 usa o fragmento estável do card na URL local de retorno e o E2E
+  prova que login/cadastro não emitem `POST .../purchases`.
+- O step 11 não antecipa a consulta de reconciliação ao envio da compra. Quando
+  a resposta é perdida, uma consulta explícita informa apenas a existência de
+  ingressos registrados sem inventar associação, status, código ou vínculo.
+- O step 12 prova sold out pelo snapshot e por uma reserva concorrente coerente:
+  a resposta real é `409 {"error":"sold_out"}`, o cartão desaparece e a live
+  region mantém somente a mensagem exata.
 - A integração do step 4 consulta `pg_indexes` e falha se o
   `ix_tickets_participant_created` ou sua definição parcial/descendente
   desaparecer; também prova as FKs `tickets.participant_id → users.id` e
@@ -58,6 +73,7 @@
 
 - Nenhum conhecido ao iniciar a fase 1.
 - Nenhum conhecido ao iniciar a fase 2.
+- Nenhum conhecido ao iniciar a fase 3.
 - Desvio de processo documentado para aprovação no PR: após `e217e9c`, algumas
   correções exclusivamente documentais/de gate foram convergidas em revisões
   globais encadeadas, em vez de manter cada commit documental em 0/0 antes do
@@ -72,3 +88,14 @@
   o endpoint HTTP, BFF e UI pertencem às fases seguintes.
 - Fase 1 implementada e validada com `npm run gates` verde; a revisão
   Standards/Spec do `HEAD` será encerrada pelo PR desta fase.
+
+## Verificação da fase 3
+
+- Step 9 implementado com teste vermelho pela projeção anexada, seguido por
+  teste verde, browser real e build do runtime.
+- Steps 9–12 encerrados com revisão isolada; a fase está pronta para abertura
+  do PR.
+- `npm run gates` final verde: Prisma, lint, typecheck, arquitetura,
+  build, auditoria, preparação/entrega/artefatos, dependências e scan de
+  segredos; runtime real; 44/44 integrações e 35/35 E2E em execução
+  ininterrupta com a configuração determinística final.

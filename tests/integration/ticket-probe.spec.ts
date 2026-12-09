@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { afterAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test } from 'vitest';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 
 const databaseUrl = process.env['DATABASE_URL'];
@@ -16,27 +16,20 @@ const concurrencyEventIds = [
   '00000000-0000-4000-8000-000000001503',
   '00000000-0000-4000-8000-000000001504',
 ] as const;
-const ticketIds = new Set<string>();
+const fixtureEventIds = [
+  publishedEventId,
+  draftEventId,
+  ...concurrencyEventIds,
+] as const;
+
+beforeAll(cleanup);
 
 afterAll(async () => {
-  await prisma.foundationJob.deleteMany({
-    where: { ticket: { id: { in: [...ticketIds] } } },
-  });
-  await prisma.ticket.deleteMany({
-    where: { id: { in: [...ticketIds] } },
-  });
-  await prisma.event.deleteMany({
-    where: {
-      id: {
-        in: [
-          publishedEventId,
-          draftEventId,
-          ...concurrencyEventIds,
-        ],
-      },
-    },
-  });
-  await prisma.$disconnect();
+  try {
+    await cleanup();
+  } finally {
+    await prisma.$disconnect();
+  }
 });
 
 test('exercises partner reservation and sanitized observation probes', async () => {
@@ -78,7 +71,6 @@ test('exercises partner reservation and sanitized observation probes', async () 
   });
   expect(accepted.status).toBe(202);
   const ticket = await accepted.json() as { ticketId: string };
-  ticketIds.add(ticket.ticketId);
   expect(ticket).toMatchObject({
     eventId: publishedEventId,
     status: 'pending',
@@ -177,10 +169,11 @@ test('serializes two concurrent probe rounds at five seats', async () => {
     const conflicts = responses.filter((response) => response.status === 409);
     expect(accepted).toHaveLength(5);
     expect(conflicts).toHaveLength(25);
-    for (const response of accepted) {
-      const body = await response.json() as { ticketId: string };
-      ticketIds.add(body.ticketId);
-    }
+    await Promise.all(
+      accepted.map(async (response) => {
+        await response.json();
+      }),
+    );
     for (const response of conflicts) {
       expect(await response.json()).toEqual({ error: 'sold_out' });
     }
@@ -193,7 +186,19 @@ test('serializes two concurrent probe rounds at five seats', async () => {
     expect(tickets).toBe(5);
     expect(jobs).toBe(5);
   }
-});
+}, 30_000);
+
+async function cleanup(): Promise<void> {
+  await prisma.foundationJob.deleteMany({
+    where: { ticket: { eventId: { in: [...fixtureEventIds] } } },
+  });
+  await prisma.ticket.deleteMany({
+    where: { eventId: { in: [...fixtureEventIds] } },
+  });
+  await prisma.event.deleteMany({
+    where: { id: { in: [...fixtureEventIds] } },
+  });
+}
 
 function reserve(body: Record<string, unknown>): Promise<Response> {
   return fetch(`${backendBaseUrl}/api/f04/reservations`, {

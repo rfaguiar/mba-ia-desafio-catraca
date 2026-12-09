@@ -2,6 +2,7 @@ import { backendUrl } from './backend';
 import {
   type OrganizerEvent,
   type PublicEvent,
+  readPublicEvents,
   toEventApiError,
 } from './event-api';
 import { getSessionCookieHeader } from './session';
@@ -34,7 +35,7 @@ export async function listPublicEvents(): Promise<PublicEvent[]> {
   if (!response.ok) {
     throw toEventApiError(response.status, await response.json());
   }
-  return await response.json() as PublicEvent[];
+  return readPublicEvents(await response.json());
 }
 
 async function serverEventRequest(path: string): Promise<Response> {
