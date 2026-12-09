@@ -155,6 +155,80 @@ describe('authentication BFF', () => {
     expect(response.headers.get('location')).toBeNull();
   });
 
+  test('forwards the owned ticket list with opaque status and body', async () => {
+    const tickets = {
+      tickets: [
+        {
+          ticketId: 'ticket-1',
+          code: 'K8P4N2Q7RT',
+          status: 'confirmed',
+          priceCents: 10_000,
+          createdAt: '2027-01-10T18:00:00.000Z',
+          event: {
+            id: 'event-1',
+            name: 'Jazz no Porão',
+            startsAt: '2027-01-20T21:00:00.000Z',
+            location: 'Rua das Artes, 100',
+          },
+        },
+      ],
+    };
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json(tickets, { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await GET(
+      new Request('http://127.0.0.1:3000/api/me/tickets', {
+        headers: {
+          host: '127.0.0.1:3000',
+          cookie:
+            'tracking=public; catraca_session=opaque-token; preference=dark',
+          authorization: 'Bearer private-token',
+        },
+      }),
+      context(['me', 'tickets']),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(tickets);
+    const [target, init] = fetchMock.mock.calls[0] as [
+      URL,
+      RequestInit,
+    ];
+    expect(target.href).toBe('http://127.0.0.1:4000/api/me/tickets');
+    const headers = new Headers(init.headers);
+    expect(headers.get('cookie')).toBe('catraca_session=opaque-token');
+    expect(headers.has('authorization')).toBe(false);
+  });
+
+  test.each([
+    [409, 'sold_out'],
+    [404, 'event_not_available'],
+  ])('preserves purchase failure %s from the backend', async (status, code) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ error: code }, { status })),
+    );
+
+    const response = await POST(
+      new Request('http://127.0.0.1:3000/api/events/event-1/purchases', {
+        method: 'POST',
+        headers: {
+          host: '127.0.0.1:3000',
+          origin: 'http://127.0.0.1:3000',
+          cookie: 'catraca_session=opaque-token',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ cardNumber: '4000000000000001' }),
+      }),
+      context(['events', 'event-1', 'purchases']),
+    );
+
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ error: code });
+  });
+
   test('forwards event edits and strips unrelated cookies', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       Response.json({ id: 'event-1', capacity: 12 }),

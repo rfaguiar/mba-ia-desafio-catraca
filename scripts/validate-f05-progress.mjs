@@ -36,7 +36,11 @@ if (
 ) {
   throw new Error('F05 progress timestamps are not auditable');
 }
-for (const step of [1, 2, 3, 4]) {
+const completedStepNumbers = [...diary.matchAll(
+  /^\|\s*(\d+)\s*\|[^|]+\|\s*concluído\s*\|/gmu,
+)].map((match) => Number(match[1]));
+const latestCompletedStep = Math.max(4, ...completedStepNumbers);
+for (let step = 1; step <= latestCompletedStep; step += 1) {
   if (
     !new RegExp(
       `\\|\\s*${step}\\s*\\|[^|]+\\|\\s*concluído\\s*\\|`,
@@ -210,6 +214,38 @@ const stepScopes = new Map([
       /^scripts\/validate-f05-progress\.mjs$/u,
     ],
   ],
+  [
+    5,
+    [
+      /^apps\/backend\/src\/infra\/http\/ticket\/list-participant-tickets\.handler\.ts$/u,
+      /^apps\/backend\/src\/infra\/http\/ticket\/ticket\.routes/u,
+      /^apps\/backend\/src\/main\.ts$/u,
+    ],
+  ],
+  [
+    6,
+    [
+      /^tests\/integration\/participant-tickets-api\.spec\.ts$/u,
+    ],
+  ],
+  [
+    7,
+    [
+      /^apps\/web\/lib\/ticket-api\.ts$/u,
+      /^apps\/web\/tests\/ticket-api\.spec\.ts$/u,
+      /^apps\/web\/tests\/bff-auth\.spec\.ts$/u,
+      /^tests\/integration\/participant-list-bff\.spec\.ts$/u,
+    ],
+  ],
+  [
+    8,
+    [
+      /^apps\/web\/lib\/ticket-api\.ts$/u,
+      /^apps\/web\/tests\/ticket-api\.spec\.ts$/u,
+      /^apps\/web\/tests\/bff-auth\.spec\.ts$/u,
+      /^tests\/integration\/ticket-bff\.spec\.ts$/u,
+    ],
+  ],
 ]);
 for (const line of diary.split(/\r?\n/u)) {
   const stepMatch = line.match(/^\|\s*(\d+)\s*\|/u);
@@ -280,12 +316,14 @@ const headFileList = headFiles
   .filter(Boolean);
 const headIsAuditOnly =
   headFileList.length > 0 && headFileList.every((path) => auditPaths.has(path));
-const previousCommits = history
+const phaseHistory = history
   .trim()
   .split(/\r?\n/u)
-  .filter(Boolean)
-  .slice(headIsAuditOnly ? 1 : 0);
-const missingCommits = previousCommits.filter((hash) => !citedCommits.has(hash));
+  .filter(Boolean);
+const previousCommits = headIsAuditOnly ? phaseHistory.slice(1) : phaseHistory;
+const missingCommits = previousCommits.filter(
+  (hash) => !citedCommits.has(hash),
+);
 if (missingCommits.length > 0) {
   throw new Error(
     `F05 diary omits phase commits: ${missingCommits.join(', ')}`,

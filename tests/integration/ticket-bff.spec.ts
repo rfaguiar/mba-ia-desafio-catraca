@@ -10,6 +10,7 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
 const eventId = '00000000-0000-4000-8000-000000001403';
+const draftEventId = '00000000-0000-4000-8000-000000001405';
 const ticketIds = new Set<string>();
 const issuedCookies = new Set<string>();
 const createdParticipantEmails = new Set<string>();
@@ -21,7 +22,9 @@ afterAll(async () => {
   await prisma.ticket.deleteMany({
     where: { id: { in: [...ticketIds] } },
   });
-  await prisma.event.deleteMany({ where: { id: eventId } });
+  await prisma.event.deleteMany({
+    where: { id: { in: [eventId, draftEventId] } },
+  });
   for (const cookie of issuedCookies) {
     await fetch(`${webBaseUrl}/api/auth/logout`, {
       method: 'POST',
@@ -39,7 +42,9 @@ test('purchases through the same-origin web BFF with the session cookie', async 
     where: { ticket: { eventId } },
   });
   await prisma.ticket.deleteMany({ where: { eventId } });
-  await prisma.event.deleteMany({ where: { id: eventId } });
+  await prisma.event.deleteMany({
+    where: { id: { in: [eventId, draftEventId] } },
+  });
   const [owner, participant] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { email: 'organizer-a@catraca.local' },
@@ -48,18 +53,31 @@ test('purchases through the same-origin web BFF with the session cookie', async 
       where: { email: 'participant@catraca.local' },
     }),
   ]);
-  await prisma.event.create({
-    data: {
-      id: eventId,
-      ownerId: owner.id,
-      name: 'Compra via BFF F04',
-      startsAt: new Date(Date.now() + 86_400_000),
-      location: 'Online',
-      capacity: 1,
-      occupiedSeats: 0,
-      priceCents: 10_000,
-      status: 'published',
-    },
+  await prisma.event.createMany({
+    data: [
+      {
+        id: eventId,
+        ownerId: owner.id,
+        name: 'Compra via BFF F04',
+        startsAt: new Date(Date.now() + 86_400_000),
+        location: 'Online',
+        capacity: 1,
+        occupiedSeats: 0,
+        priceCents: 10_000,
+        status: 'published',
+      },
+      {
+        id: draftEventId,
+        ownerId: owner.id,
+        name: 'Rascunho via BFF F04',
+        startsAt: new Date(Date.now() + 86_400_000),
+        location: 'Online',
+        capacity: 1,
+        occupiedSeats: 0,
+        priceCents: 10_000,
+        status: 'draft',
+      },
+    ],
   });
   const cookie = await login();
 
@@ -135,6 +153,22 @@ test('purchases through the same-origin web BFF with the session cookie', async 
   );
   expect(soldOut.status).toBe(409);
   expect(await soldOut.json()).toEqual({ error: 'sold_out' });
+  const unavailable = await fetch(
+    `${webBaseUrl}/api/events/${draftEventId}/purchases`,
+    {
+      method: 'POST',
+      headers: {
+        cookie,
+        origin: webBaseUrl,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ cardNumber: '4000000000000001' }),
+    },
+  );
+  expect(unavailable.status).toBe(404);
+  expect(await unavailable.json()).toEqual({
+    error: 'event_not_available',
+  });
 });
 
 async function login(): Promise<string> {

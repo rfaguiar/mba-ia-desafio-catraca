@@ -147,6 +147,111 @@ test('F05 tracking validator rejects unresolved audit placeholders', async () =>
   }
 });
 
+test('F05 validator rejects omitted or misattributed validator commits', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'f05-validator-scope-'));
+  const progressPath = join(directory, 'progress.json');
+  const diaryPath = join(directory, 'implementation-progress.md');
+
+  try {
+    await git(directory, ['init', '-b', 'master']);
+    await git(directory, ['config', 'user.email', 'f05@example.com']);
+    await git(directory, ['config', 'user.name', 'F05 Validator']);
+    await writeFile(join(directory, 'baseline.txt'), 'baseline\n');
+    await git(directory, ['add', 'baseline.txt']);
+    await git(directory, ['commit', '-m', 'baseline']);
+    const { stdout: base } = await git(directory, ['rev-parse', 'HEAD']);
+    await git(directory, [
+      'update-ref',
+      'refs/remotes/origin/master',
+      base.trim(),
+    ]);
+    await git(directory, ['checkout', '-b', 'feature/F05-validator-scope']);
+    const scopePaths = [
+      'docs/prd_progress.json',
+      'apps/backend/src/domain/ticket/ticket.queries.ts',
+      'apps/backend/src/usecase/ticket/list-participant-tickets.usecase.ts',
+      'apps/backend/src/infra/queries/ticket/ticket.prisma-queries.ts',
+      'apps/backend/src/infra/http/ticket/list-participant-tickets.handler.ts',
+    ];
+    for (const path of scopePaths) {
+      await mkdir(
+        join(directory, path.slice(0, path.lastIndexOf('/'))),
+        { recursive: true },
+      );
+      await writeFile(join(directory, path), `${path}\n`);
+    }
+    await git(directory, ['add', ...scopePaths]);
+    await git(directory, ['commit', '-m', 'tracked feature work']);
+    const { stdout: trackedCommit } = await git(directory, [
+      'rev-parse',
+      '--short=7',
+      'HEAD',
+    ]);
+    const commit = trackedCommit.trim();
+
+    await mkdir(join(directory, 'scripts'), { recursive: true });
+    await writeFile(
+      join(directory, 'scripts', 'validate-f05-progress.mjs'),
+      'export {}\n',
+    );
+    await git(directory, ['add', 'scripts/validate-f05-progress.mjs']);
+    await git(directory, ['commit', '-m', 'uncited validator change']);
+    const { stdout: validatorCommit } = await git(directory, [
+      'rev-parse',
+      '--short=7',
+      'HEAD',
+    ]);
+    await Promise.all([
+      writeFile(
+        progressPath,
+        JSON.stringify({
+          features: {
+            F05: {
+              status: 'implementing',
+              started_at: '2026-12-08T17:00:00.000Z',
+              updated_at: '2026-12-08T17:01:00.000Z',
+            },
+          },
+        }),
+      ),
+      writeFile(
+        diaryPath,
+        [1, 2, 3, 4, 5]
+          .map((step) => `| ${step} | Boundary | concluído | \`${commit}\` |`)
+          .join('\n'),
+      ),
+    ]);
+
+    const { GITHUB_HEAD_REF: _headRef, ...environment } = process.env;
+    await assert.rejects(
+      execute(process.execPath, [validator, progressPath, diaryPath], {
+        cwd: directory,
+        env: environment,
+      }),
+      /omits phase commits/u,
+    );
+    await writeFile(
+      diaryPath,
+      [
+        ...[1, 2, 3, 4, 5].map(
+          (step) =>
+            `| ${step} | Boundary | concluído | \`${commit}\` |`,
+        ),
+        `| 6 | Isolation | concluído | \`${validatorCommit.trim()}\` |`,
+      ].join('\n'),
+    );
+    await assert.rejects(
+      execute(process.execPath, [validator, progressPath, diaryPath], {
+        cwd: directory,
+        env: environment,
+      }),
+      /outside its scope/u,
+    );
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+}, 15_000);
+
 test('F05 validator resolves the pull request head of a synthetic merge', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'f05-merge-'));
 
@@ -274,4 +379,4 @@ test('F05 validator resolves the pull request head of a synthetic merge', async 
   } finally {
     await rm(directory, { recursive: true });
   }
-});
+}, 15_000);
