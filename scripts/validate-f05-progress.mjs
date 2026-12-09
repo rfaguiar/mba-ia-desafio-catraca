@@ -378,6 +378,7 @@ const stepScopes = new Map([
   [
     20,
     [
+      /^\.gitattributes$/u,
       /^\.env\.test$/u,
       /^apps\/backend\/prisma\/f05-fixtures\.ts$/u,
       /^apps\/backend\/prisma\/seed\.ts$/u,
