@@ -22,6 +22,7 @@ describe('webBaseUrlSchema', () => {
     const common = {
       webBaseUrl: 'http://127.0.0.1:3000',
       databaseUrl: 'postgresql://catraca:catraca@localhost/catraca',
+      partnerApiKey: 'catraca-local-partner-api-key-v1',
       gatewayMode: 'simulated',
     };
 
@@ -45,6 +46,7 @@ describe('webBaseUrlSchema', () => {
     const common = {
       webBaseUrl: 'http://127.0.0.1:3000',
       databaseUrl: 'postgresql://catraca:catraca@localhost/catraca',
+      partnerApiKey: 'catraca-local-partner-api-key-v1',
       gatewayMode: 'simulated',
     };
 
@@ -62,5 +64,31 @@ describe('webBaseUrlSchema', () => {
         f04ReservationProbeEnabled: 'true',
       }).success,
     ).toBe(false);
+  });
+
+  test('requires a server-side partner API key with at least 32 characters', () => {
+    const common = {
+      nodeEnv: 'test',
+      webBaseUrl: 'http://127.0.0.1:3000',
+      databaseUrl: 'postgresql://catraca:catraca@localhost/catraca',
+      gatewayMode: 'simulated',
+    };
+
+    expect(backendConfigSchema.safeParse(common).success).toBe(false);
+    expect(
+      backendConfigSchema.safeParse({
+        ...common,
+        partnerApiKey: 'too-short',
+      }).success,
+    ).toBe(false);
+    const parsed = backendConfigSchema.safeParse({
+      ...common,
+      partnerApiKey: 'catraca-local-partner-api-key-v1',
+    });
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) throw new Error('Expected valid partner API key');
+    expect(parsed.data.partnerApiKey).toBe(
+      'catraca-local-partner-api-key-v1',
+    );
   });
 });
