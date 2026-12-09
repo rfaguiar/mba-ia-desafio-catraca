@@ -13,7 +13,7 @@
 
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
-| 1 | Diário de implementação | concluído | `114bd19`; correção atual | JSON parseado e `git diff --check` verdes | `plan.md` step 1; P-SLICE; sem AC observável próprio | Standards 1 / Spec 2 em `114bd19`; achados resolvidos nesta correção | fase isolada em branch própria; timestamp auditável normalizado para UTC |
+| 1 | Diário de implementação | concluído | `114bd19`; correção `29cca5b` | JSON parseado e `git diff --check` verdes | `plan.md` step 1; P-SLICE; sem AC observável próprio | re-revisão de `29cca5b`: Standards 1 documental / Spec 0; hash registrado nesta auditoria | fase isolada em branch própria; timestamp auditável normalizado para UTC |
 
 ## Evidências de validação
 
