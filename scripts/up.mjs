@@ -38,7 +38,6 @@ export async function runUp() {
     await capture(
       'docker',
       ['compose', 'ps', '--status', 'running', '--services'],
-      true,
     )
   )
     .split(/\r?\n/u)
@@ -67,9 +66,14 @@ export async function runUp() {
   } catch (error) {
     if (backendWasRunning) {
       console.log('Restaurando o backend após falha de preparação...');
-      await run('docker', ['compose', 'up', '-d', 'backend'], {
-        allowFailure: true,
-      });
+      try {
+        await run('docker', ['compose', 'start', 'backend']);
+      } catch (restorationError) {
+        throw new AggregateError(
+          [error, restorationError],
+          'Falha ao preparar o banco e restaurar o backend.',
+        );
+      }
     }
     throw error;
   }
