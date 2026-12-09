@@ -46,6 +46,22 @@ describe('partner event HTTP route', () => {
     expect(listPublished).not.toHaveBeenCalled();
     await app.close();
   });
+
+  test('does not expose internal catalog validation failures', async () => {
+    const app = buildApp(
+      vi.fn().mockResolvedValue([{ ...event, availableSeats: -1 }]),
+    );
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/partner/events',
+      headers: { 'x-api-key': apiKey },
+    });
+
+    expect(response.statusCode).toBe(500);
+    expect(response.json()).toEqual({ error: 'internal_error' });
+    await app.close();
+  });
 });
 
 describe('partner ticket HTTP route', () => {
@@ -102,6 +118,27 @@ describe('partner ticket HTTP route', () => {
     expect(response.statusCode).toBe(401);
     expect(response.json()).toEqual({ error: 'unauthorized' });
     expect(getById).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  test('does not expose internal ticket validation failures', async () => {
+    const getById = vi.fn().mockResolvedValue({
+      ticketId: '51d1d5d9-cfa8-4dbb-a9f7-a1263c3fef70',
+      code: 'K8P4N2Q7RT',
+      eventId: event.id,
+      status: 'unexpected',
+      checkedIn: false,
+    });
+    const app = buildTicketApp(undefined, getById);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/partner/tickets/51d1d5d9-cfa8-4dbb-a9f7-a1263c3fef70',
+      headers: { 'x-api-key': apiKey },
+    });
+
+    expect(response.statusCode).toBe(500);
+    expect(response.json()).toEqual({ error: 'internal_error' });
     await app.close();
   });
 });

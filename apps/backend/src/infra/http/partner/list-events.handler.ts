@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { InternalAppError } from '../../../domain/_shared/errors.js';
 import type { ListPartnerEventsUseCase } from '../../../usecase/partner/list-partner-events.usecase.js';
 import type { Handler, HttpResponse } from '../types.js';
 
@@ -22,9 +23,11 @@ export class ListEventsHandler implements Handler {
 
   async handle(): Promise<HttpResponse> {
     const events = await this.listPartnerEvents.execute();
+    const parsed = partnerEventsResponseSchema.safeParse(events);
+    if (!parsed.success) throw new InternalAppError();
     return {
       status: 200,
-      body: partnerEventsResponseSchema.parse(events),
+      body: parsed.data,
     };
   }
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { InternalAppError } from '../../../domain/_shared/errors.js';
 import { PartnerTicketNotFoundError } from '../../../domain/partner/errors.js';
 import { ticketStatuses } from '../../../domain/ticket/ticket-status.vo.js';
 import type { GetPartnerTicketUseCase } from '../../../usecase/partner/get-partner-ticket.usecase.js';
@@ -28,9 +29,11 @@ export class GetTicketHandler implements Handler {
     const ticket = await this.getPartnerTicket.execute({
       ticketId: parsed.data,
     });
+    const response = ticketResponseSchema.safeParse(ticket);
+    if (!response.success) throw new InternalAppError();
     return {
       status: 200,
-      body: ticketResponseSchema.parse(ticket),
+      body: response.data,
     };
   }
 }
