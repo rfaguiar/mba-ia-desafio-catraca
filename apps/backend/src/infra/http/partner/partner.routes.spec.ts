@@ -1,11 +1,12 @@
 import { describe, expect, test, vi } from 'vitest';
+import { config } from '../../../config/env.js';
 import { ListPartnerEventsUseCase } from '../../../usecase/partner/list-partner-events.usecase.js';
 import { buildFastifyServer } from '../fastify-server.js';
 import { PartnerApiKeyMiddleware } from '../middleware/partner-api-key.js';
 import { ListEventsHandler } from './list-events.handler.js';
 import { partnerRoutes } from './partner.routes.js';
 
-const apiKey = 'local-partner-api-key-for-tests-123456';
+const apiKey = config.partnerApiKey;
 const event = {
   id: '9d75a8aa-9a2d-4a93-89f4-7522e4ef08dd',
   name: 'Jazz no Porão',
