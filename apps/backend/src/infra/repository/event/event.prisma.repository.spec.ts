@@ -271,6 +271,7 @@ describe('EventPrismaRepository', () => {
         name: 'Evento publicado',
         capacity: 10,
         occupiedSeats: 3,
+        availableSeats: 7,
       }),
     ]);
   });
