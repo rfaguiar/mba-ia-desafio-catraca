@@ -9,6 +9,7 @@ import {
   type TicketPurchase,
 } from '../lib/ticket-api';
 import { authenticationPath } from '../lib/navigation';
+import { presentTicketStatus } from '../lib/ticket-presenter';
 
 const priceFormatter = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -140,7 +141,7 @@ export function PurchaseTicketForm({
       <>
         <section className="purchase-confirmation" role="status">
           <p>
-            Status: <strong>{statusLabel(ticket.status)}</strong>
+            Status: <strong>{presentTicketStatus(ticket.status)}</strong>
           </p>
           <dl>
             <div>
@@ -234,17 +235,6 @@ export function PurchaseTicketForm({
       )}
     </>
   );
-}
-
-function statusLabel(status: TicketPurchase['status']): string {
-  const labels: Record<TicketPurchase['status'], string> = {
-    pending: 'Pendente',
-    confirmed: 'Confirmado',
-    declined: 'Recusado',
-    cancelled: 'Cancelado',
-    refunded: 'Estornado',
-  };
-  return labels[status];
 }
 
 function redirectIfUnauthenticated(error: unknown, eventId: string): boolean {
