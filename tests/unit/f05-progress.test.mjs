@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,6 +21,201 @@ async function git(cwd, args) {
 test('F05 phase 1 starts with auditable implementation tracking', async () => {
   await execute(process.execPath, [validator], { cwd: root });
 });
+
+test('F05 done status validates canonical evaluator evidence', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'f05-evidence-'));
+  const evidenceRoot = join(
+    directory,
+    'docs',
+    'F05-experiencia-do-participante',
+  );
+  const progressPath = join(directory, 'docs', 'prd_progress.json');
+  const diaryPath = join(evidenceRoot, 'implementation-progress.md');
+  const reportPaths = [
+    'eval-report-2026-12-09T15-15-33Z.md',
+    'eval-report-2026-12-09T15-57-59Z.md',
+    'eval-report-2026-12-09T16-29-45Z.md',
+  ];
+  const screenshotPath =
+    'eval-screenshots-2026-12-09T16-29-45Z/UI-STORE-01.png';
+
+  try {
+    await git(directory, ['init', '-b', 'master']);
+    await git(directory, ['config', 'user.email', 'f05@example.com']);
+    await git(directory, ['config', 'user.name', 'F05 Validator']);
+    await writeFile(join(directory, 'baseline.txt'), 'baseline\n');
+    await git(directory, ['add', 'baseline.txt']);
+    await git(directory, ['commit', '-m', 'baseline']);
+    const { stdout: base } = await git(directory, ['rev-parse', 'HEAD']);
+    await git(directory, [
+      'update-ref',
+      'refs/remotes/origin/master',
+      base.trim(),
+    ]);
+    await git(directory, ['checkout', '-b', 'feature/F05-evidence-fixture']);
+
+    await mkdir(evidenceRoot, { recursive: true });
+    await writeFile(diaryPath, 'audit seed\n');
+    await git(directory, ['add', 'docs']);
+    await git(directory, ['commit', '-m', 'audit seed']);
+    const reportContents = [
+      '# pending\n',
+      '# fail\n',
+      `# clean\n\n\`${screenshotPath}\`\n`,
+    ];
+    for (const [index, path] of reportPaths.entries()) {
+      await writeFile(join(evidenceRoot, path), reportContents[index]);
+    }
+    await mkdir(join(evidenceRoot, screenshotPath, '..'), {
+      recursive: true,
+    });
+    await writeFile(join(evidenceRoot, screenshotPath), 'png\n');
+
+    const artifacts = [
+      ...reportPaths.map((path) => [
+        `docs/F05-experiencia-do-participante/${path}`,
+        reportContents[reportPaths.indexOf(path)],
+      ]),
+      [
+        `docs/F05-experiencia-do-participante/${screenshotPath}`,
+        'png\n',
+      ],
+    ];
+    const manifest = artifacts
+      .map(([path, content]) =>
+        `${createHash('sha256').update(content).digest('hex')}  ${path}`,
+      )
+      .join('\n');
+    const manifestPath =
+      'docs/F05-experiencia-do-participante/phase-05-step-20-sha256.txt';
+    await writeFile(join(directory, manifestPath), manifest);
+    await writeFile(
+      progressPath,
+      JSON.stringify({
+        features: {
+          F05: {
+            status: 'done',
+            started_at: '2026-12-08T17:00:00.000Z',
+            updated_at: '2026-12-08T17:01:00.000Z',
+            report_path:
+              'docs/F05-experiencia-do-participante/eval-report-2026-12-09T16-29-45Z.md',
+          },
+        },
+      }),
+    );
+    await git(directory, ['add', 'docs']);
+    await git(directory, ['commit', '-m', 'evaluator evidence']);
+    const { stdout: evidenceBase } = await git(directory, [
+      'rev-parse',
+      'HEAD',
+    ]);
+    await git(directory, [
+      'update-ref',
+      'refs/remotes/origin/master',
+      evidenceBase.trim(),
+    ]);
+    const featurePaths = [
+      'scripts/validate-f05-progress.mjs',
+      'apps/backend/src/domain/ticket/ticket.queries.ts',
+      'apps/backend/src/infra/queries/ticket/ticket.prisma-queries.ts',
+    ];
+    for (const path of featurePaths) {
+      await mkdir(
+        join(directory, path.slice(0, path.lastIndexOf('/'))),
+        { recursive: true },
+      );
+      await writeFile(join(directory, path), `${path}\n`);
+    }
+    await git(directory, ['add', ...featurePaths]);
+    await git(directory, ['commit', '-m', 'feature evidence scope']);
+    const { stdout: featureHashOutput } = await git(directory, [
+      'rev-parse',
+      '--short=7',
+      'HEAD',
+    ]);
+    const featureHash = featureHashOutput.trim();
+    await writeFile(diaryPath, 'audit finalized\n');
+    await git(directory, ['add', diaryPath]);
+    await git(directory, ['commit', '-m', 'audit finalized']);
+    const { stdout: auditHashOutput } = await git(directory, [
+      'rev-parse',
+      '--short=7',
+      'HEAD',
+    ]);
+    const auditHash = auditHashOutput.trim();
+    await writeFile(
+      diaryPath,
+      [1, 2, 3, 4]
+        .map(
+          (step) =>
+            `| ${step} | Boundary | concluído | \`${featureHash}\`, \`${auditHash}\` |`,
+        )
+        .join('\n'),
+    );
+
+    const { GITHUB_HEAD_REF: _headRef, ...environment } = process.env;
+    const executeValidator = () =>
+      execute(process.execPath, [validator, progressPath, diaryPath], {
+        cwd: directory,
+        env: environment,
+      });
+    await assert.doesNotReject(executeValidator());
+
+    const progressWithoutReport = JSON.parse(
+      JSON.stringify({
+        features: {
+          F05: {
+            status: 'done',
+            started_at: '2026-12-08T17:00:00.000Z',
+            updated_at: '2026-12-08T17:01:00.000Z',
+          },
+        },
+      }),
+    );
+    await writeFile(
+      progressPath,
+      JSON.stringify(progressWithoutReport),
+    );
+    await assert.rejects(executeValidator(), /requires an evaluator report/u);
+
+    await writeFile(
+      progressPath,
+      JSON.stringify({
+        features: {
+          F05: {
+            status: 'done',
+            started_at: '2026-12-08T17:00:00.000Z',
+            updated_at: '2026-12-08T17:01:00.000Z',
+            report_path:
+              'docs/F05-experiencia-do-participante/eval-report-2026-12-09T16-29-45Z.md',
+          },
+        },
+      }),
+    );
+    await writeFile(
+      join(directory, manifestPath),
+      `${manifest}\n${createHash('sha256').update('outside').digest('hex')}  ../outside.txt`,
+    );
+    await assert.rejects(executeValidator(), /escapes feature scope/u);
+
+    await writeFile(
+      join(directory, manifestPath),
+      manifest
+        .split('\n')
+        .filter((line) => !line.endsWith(screenshotPath))
+        .join('\n'),
+    );
+    await assert.rejects(executeValidator(), /evidence manifest omits/u);
+
+    await writeFile(
+      join(directory, manifestPath),
+      manifest.replace(/^[0-9a-f]{64}/u, '0'.repeat(64)),
+    );
+    await assert.rejects(executeValidator(), /checksum mismatch/u);
+  } finally {
+    await rm(directory, { recursive: true });
+  }
+}, 20_000);
 
 test('F05 tracking validator rejects unresolved audit placeholders', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'f05-progress-'));

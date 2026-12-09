@@ -1,6 +1,6 @@
 import { execFile, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
@@ -122,6 +122,26 @@ if (progress.status === 'done') {
   );
   if (reportPaths.length < 3) {
     throw new Error('F05 evidence manifest lacks the evaluation history');
+  }
+  const discoveredEvidence = (await readdir(evidenceRoot, {
+    recursive: true,
+  }))
+    .map((artifactPath) => artifactPath.replaceAll('\\', '/'))
+    .filter(
+      (artifactPath) =>
+        /^eval-report-[^/]+\.md$/u.test(artifactPath) ||
+        /^eval-screenshots-[^/]+\/.+\.(?:png|jpg|jpeg|webp)$/u.test(
+          artifactPath,
+        ),
+    )
+    .map(
+      (artifactPath) =>
+        `docs/F05-experiencia-do-participante/${artifactPath}`,
+    );
+  for (const artifactPath of discoveredEvidence) {
+    if (!manifestPaths.has(artifactPath)) {
+      throw new Error(`F05 evidence manifest omits: ${artifactPath}`);
+    }
   }
   for (const expectedPath of [
     progress.report_path,
