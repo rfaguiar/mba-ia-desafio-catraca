@@ -378,9 +378,17 @@ const stepScopes = new Map([
   [
     20,
     [
+      /^\.env\.test$/u,
+      /^apps\/backend\/prisma\/f05-fixtures\.ts$/u,
+      /^apps\/backend\/prisma\/seed\.ts$/u,
       /^docs\/F05-experiencia-do-participante\/eval-report-/u,
+      /^docs\/F05-experiencia-do-participante\/eval-screenshots-/u,
       /^docs\/F05-experiencia-do-participante\/phase-05-step-20-evidence\.md$/u,
+      /^tests\/integration\/f05-contract-prerequisites\.spec\.ts$/u,
+      /^tests\/integration\/helpers\/run-seed\.ts$/u,
+      /^tests\/unit\/quality-config\.test\.mjs$/u,
       /^scripts\/validate-f05-progress\.mjs$/u,
+      /^scripts\/up\.mjs$/u,
     ],
   ],
   [

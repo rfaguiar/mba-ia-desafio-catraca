@@ -39,6 +39,7 @@ export async function runUp() {
     ...process.env,
     DATABASE_URL: databaseUrl,
     SEED_PASSWORD: process.env['SEED_PASSWORD'] ?? 'Catraca123!',
+    RESET_F05_FIXTURES: 'true',
   };
   await run(npm, ['run', 'prisma:generate', '--workspace', '@catraca/backend'], {
     env: databaseEnvironment,

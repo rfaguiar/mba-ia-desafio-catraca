@@ -42,6 +42,9 @@ const activateF04PaymentJobs = process.argv.includes(
 );
 const resetF04Fixtures =
   activateF04PaymentJobs || process.argv.includes('--reset-f04-fixtures');
+const resetF05Fixtures =
+  process.env['RESET_F05_FIXTURES'] === 'true' ||
+  process.argv.includes('--reset-f05-fixtures');
 type EventFixture = {
   id: string;
   name: string;
@@ -249,7 +252,7 @@ async function seed(): Promise<void> {
       await transaction.ticket.upsert({
         where: { id: fixture.id },
         create: { id: fixture.id, ...values },
-        update: values,
+        update: resetF05Fixtures ? values : {},
       });
     }
 
@@ -263,23 +266,25 @@ async function seed(): Promise<void> {
         ticketId: pendingFixture.id,
         status: 'pending',
         attempts: 0,
-        availableAt: new Date('9999-12-31T00:00:00.000Z'),
-        createdAt: seedStartedAt,
+        availableAt: seedStartedAt,
+        createdAt: new Date(seedStartedAt.getTime() + 2_000),
       },
-      update: {
-        kind: 'process_payment',
-        payload: { cardSuffix: pendingFixture.cardSuffix },
-        ticketId: pendingFixture.id,
-        status: 'pending',
-        attempts: 0,
-        availableAt: new Date('9999-12-31T00:00:00.000Z'),
-        lockedAt: null,
-        leaseExpiresAt: null,
-        gatewayCompletedAt: null,
-        completedAt: null,
-        lastError: null,
-        createdAt: seedStartedAt,
-      },
+      update: resetF05Fixtures
+        ? {
+            kind: 'process_payment',
+            payload: { cardSuffix: pendingFixture.cardSuffix },
+            ticketId: pendingFixture.id,
+            status: 'pending',
+            attempts: 0,
+            availableAt: seedStartedAt,
+            lockedAt: null,
+            leaseExpiresAt: null,
+            gatewayCompletedAt: null,
+            completedAt: null,
+            lastError: null,
+            createdAt: new Date(seedStartedAt.getTime() + 2_000),
+          }
+        : {},
     });
   });
 }
