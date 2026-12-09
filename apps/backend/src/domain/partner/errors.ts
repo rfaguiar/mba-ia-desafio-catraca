@@ -1,13 +1,12 @@
 import {
-  AppError,
   ConflictError,
   DomainError,
   NotFoundError,
+  UnauthenticatedError,
 } from '../_shared/errors.js';
 
-export class PartnerUnauthorizedError extends AppError {
+export class PartnerUnauthorizedError extends UnauthenticatedError {
   readonly code = 'unauthorized';
-  readonly status = 401;
 
   constructor() {
     super('Partner API authentication failed');
