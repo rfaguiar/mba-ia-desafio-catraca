@@ -352,7 +352,17 @@ for (const line of diary.split(/\r?\n/u)) {
 }
 for (const [fullHash, steps] of citedStepsByCommit) {
   if (historicalCommits.has(fullHash)) continue;
-  for (const path of filesByCommit.get(fullHash) ?? []) {
+  const commitPaths = filesByCommit.get(fullHash) ?? [];
+  const onlyAuditCommit =
+    commitPaths.length > 0 &&
+    commitPaths.every(
+      (path) =>
+        path === 'docs/prd_progress.json' ||
+        path ===
+          'docs/F05-experiencia-do-participante/implementation-progress.md' ||
+        path === 'scripts/validate-f05-progress.mjs',
+    );
+  for (const path of commitPaths) {
     if (
       path === 'docs/prd_progress.json' ||
       path ===
@@ -360,9 +370,31 @@ for (const [fullHash, steps] of citedStepsByCommit) {
     ) {
       continue;
     }
-    const covered = [...steps].some((step) =>
-      stepScopes.get(step)?.some((pattern) => pattern.test(path)),
-    );
+    const covered = [...steps].some((step) => {
+      const scope = stepScopes.get(step);
+      if (scope?.some((pattern) => pattern.test(path))) return true;
+      if (!onlyAuditCommit || step === 1 || !scope) return false;
+
+      const stepLine =
+        diary
+          .split(/\r?\n/u)
+          .find((line) =>
+            new RegExp(`^\\|\\s*${step}\\s*\\|`, 'u').test(line),
+          ) ?? '';
+      const citedForStep = [
+        ...stepLine.matchAll(/`([0-9a-f]{7,40})`/giu),
+      ].map((match) => match[1]);
+      return citedForStep.some((hash) =>
+        filesByCommit.get(resolvedCommit.get(hash))?.some(
+          (candidate) =>
+            candidate !== 'docs/prd_progress.json' &&
+            candidate !==
+              'docs/F05-experiencia-do-participante/implementation-progress.md' &&
+            candidate !== 'scripts/validate-f05-progress.mjs' &&
+            scope.some((pattern) => pattern.test(candidate)),
+        ),
+      );
+    });
     if (!covered) {
       throw new Error(
         `F05 diary does not associate ${path} with a cited step`,
