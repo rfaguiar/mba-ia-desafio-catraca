@@ -163,6 +163,63 @@ test('renders all owned ticket details with canonical status labels', async ({
     .toEqual([0, 9]);
 });
 
+test('replaces pending with the latest persisted status after reload', async ({
+  page,
+}) => {
+  await createParticipant();
+  const owner = await prisma.user.findUniqueOrThrow({
+    where: { email: 'organizer-a@catraca.local' },
+  });
+  await prisma.event.create({
+    data: {
+      id: eventId,
+      ownerId: owner.id,
+      name: 'Reload persistido F05',
+      startsAt: new Date('2027-01-20T21:00:00.000Z'),
+      location: 'Sala Reload',
+      capacity: 2,
+      occupiedSeats: 1,
+      priceCents: 10_000,
+      status: 'published',
+    },
+  });
+  await prisma.ticket.create({
+    data: {
+      id: pendingTicketId,
+      eventId,
+      participantId,
+      channel: 'web',
+      code: 'F05RELD01',
+      status: 'pending',
+      priceCents: 10_000,
+      createdAt: new Date('2027-01-11T18:00:00.000Z'),
+    },
+  });
+
+  await page.goto('/login?next=%2Fmy-tickets');
+  await page.getByLabel('E-mail').fill(participantEmail);
+  await page.getByLabel('Senha').fill('Catraca123!');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  const card = page.locator(`[data-ticket-id="${pendingTicketId}"]`);
+  await expect(card).toContainText('Pendente');
+  await expect(
+    card.getByRole('textbox', { name: 'Código do ingresso' }),
+  ).toHaveValue('F05RELD01');
+
+  await prisma.ticket.update({
+    where: { id: pendingTicketId },
+    data: { status: 'confirmed' },
+  });
+  await page.reload();
+
+  await expect(card).toContainText('Confirmado');
+  await expect(card).not.toContainText('Pendente');
+  await expect(card).toHaveAttribute('data-ticket-id', pendingTicketId);
+  await expect(
+    card.getByRole('textbox', { name: 'Código do ingresso' }),
+  ).toHaveValue('F05RELD01');
+});
+
 async function createParticipant(): Promise<void> {
   await cleanupParticipant();
   await prisma.event.deleteMany({ where: { id: eventId } });
