@@ -325,10 +325,23 @@ for (const line of diary.split(/\r?\n/u)) {
             'docs/F05-experiencia-do-participante/implementation-progress.md' ||
           path === 'scripts/validate-f05-progress.mjs',
       );
+    const stepHasProductiveCommit = [
+      ...commitColumn.matchAll(/`([0-9a-f]{7,40})`/giu),
+    ].some(([, candidate]) => {
+      const candidateFiles = filesByCommit.get(resolvedCommit.get(candidate));
+      return candidateFiles?.some(
+        (path) =>
+          path !== 'docs/prd_progress.json' &&
+          path !==
+            'docs/F05-experiencia-do-participante/implementation-progress.md' &&
+          path !== 'scripts/validate-f05-progress.mjs' &&
+          scope.some((pattern) => pattern.test(path)),
+      );
+    });
     if (
-      (!onlyAuditFiles &&
-        !files?.some((path) => scope.some((pattern) => pattern.test(path)))) ||
-      (step !== 1 && productiveFiles.length === 0 && !onlyAuditFiles)
+      (!onlyAuditFiles || (!stepHasProductiveCommit && step !== 1)) &&
+      (!files?.some((path) => scope.some((pattern) => pattern.test(path))) ||
+        (step !== 1 && productiveFiles.length === 0))
     ) {
       throw new Error(
         `F05 diary step ${step} cites a commit outside its scope: ${shortHash}`,
