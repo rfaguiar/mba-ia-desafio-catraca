@@ -246,6 +246,48 @@ const stepScopes = new Map([
       /^tests\/integration\/ticket-bff\.spec\.ts$/u,
     ],
   ],
+  [
+    9,
+    [
+      /^apps\/web\/lib\/event-api/u,
+      /^apps\/web\/app\/page\.tsx$/u,
+      /^apps\/web\/components\/event-card\.tsx$/u,
+      /^apps\/web\/tests\/event-api/u,
+      /^tests\/e2e\/event-catalog\.e2e\.spec\.ts$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+    ],
+  ],
+  [
+    10,
+    [
+      /^apps\/web\/components\/event-card\.tsx$/u,
+      /^apps\/web\/lib\/navigation\.ts$/u,
+      /^apps\/web\/app\/login/u,
+      /^apps\/web\/app\/register/u,
+      /^apps\/web\/tests\/navigation\.spec\.ts$/u,
+      /^tests\/e2e\/participant-storefront\.e2e\.spec\.ts$/u,
+    ],
+  ],
+  [
+    11,
+    [
+      /^apps\/web\/components\/purchase-ticket-form\.tsx$/u,
+      /^apps\/web\/lib\/ticket-api\.ts$/u,
+      /^apps\/web\/tests\/ticket-api\.spec\.ts$/u,
+      /^tests\/e2e\/participant-storefront\.e2e\.spec\.ts$/u,
+      /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
+    ],
+  ],
+  [
+    12,
+    [
+      /^apps\/web\/components\/event-card\.tsx$/u,
+      /^apps\/web\/components\/purchase-ticket-form\.tsx$/u,
+      /^apps\/web\/lib\/ticket-api\.ts$/u,
+      /^tests\/e2e\/participant-storefront\.e2e\.spec\.ts$/u,
+      /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
+    ],
+  ],
 ]);
 for (const line of diary.split(/\r?\n/u)) {
   const stepMatch = line.match(/^\|\s*(\d+)\s*\|/u);
