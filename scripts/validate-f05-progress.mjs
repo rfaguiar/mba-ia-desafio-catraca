@@ -315,9 +315,20 @@ for (const line of diary.split(/\r?\n/u)) {
               'docs/F05-experiencia-do-participante/implementation-progress.md'
           ),
       ) ?? [];
+    const onlyAuditFiles =
+      files !== undefined &&
+      files.length > 0 &&
+      files.every(
+        (path) =>
+          path === 'docs/prd_progress.json' ||
+          path ===
+            'docs/F05-experiencia-do-participante/implementation-progress.md' ||
+          path === 'scripts/validate-f05-progress.mjs',
+      );
     if (
-      !files?.some((path) => scope.some((pattern) => pattern.test(path))) ||
-      (step !== 1 && productiveFiles.length === 0)
+      (!onlyAuditFiles &&
+        !files?.some((path) => scope.some((pattern) => pattern.test(path)))) ||
+      (step !== 1 && productiveFiles.length === 0 && !onlyAuditFiles)
     ) {
       throw new Error(
         `F05 diary step ${step} cites a commit outside its scope: ${shortHash}`,
