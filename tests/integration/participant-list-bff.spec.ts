@@ -1,18 +1,75 @@
-import { afterAll, describe, expect, test } from 'vitest';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 
+const databaseUrl = process.env['DATABASE_URL'];
 const webBaseUrl = process.env['WEB_BASE_URL'] ?? 'http://127.0.0.1:3000';
 const backendBaseUrl =
   process.env['BACKEND_BASE_URL'] ?? 'http://127.0.0.1:4000';
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL is required for participant list BFF');
+}
 
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: databaseUrl }),
+});
+const eventId = '00000000-0000-4000-8000-000000002201';
+const ticketId = '00000000-0000-4000-8000-000000002202';
 const issuedCookies = new Set<string>();
 
 describe('participant ticket list BFF', () => {
+  beforeAll(async () => {
+    const [owner, participant] = await Promise.all([
+      prisma.user.findUniqueOrThrow({
+        where: { email: 'organizer-a@catraca.local' },
+      }),
+      prisma.user.findUniqueOrThrow({
+        where: { email: 'participant@catraca.local' },
+      }),
+    ]);
+    await cleanup();
+    await prisma.event.create({
+      data: {
+        id: eventId,
+        ownerId: owner.id,
+        name: 'Listagem BFF F05',
+        startsAt: new Date('2027-04-20T21:00:00.000Z'),
+        location: 'Sala BFF',
+        capacity: 2,
+        occupiedSeats: 0,
+        priceCents: 12_000,
+        status: 'published',
+      },
+    });
+    await prisma.ticket.create({
+      data: {
+        id: ticketId,
+        eventId,
+        participantId: participant.id,
+        channel: 'web',
+        buyerEmail: null,
+        priceCents: 12_000,
+        code: 'F05BFF001',
+        status: 'confirmed',
+        createdAt: new Date('2027-04-10T18:00:00.000Z'),
+      },
+    });
+  });
+
   afterAll(async () => {
-    for (const cookie of issuedCookies) {
-      await fetch(`${webBaseUrl}/api/auth/logout`, {
-        method: 'POST',
-        headers: { cookie, origin: webBaseUrl },
-      });
+    try {
+      for (const cookie of issuedCookies) {
+        await fetch(`${webBaseUrl}/api/auth/logout`, {
+          method: 'POST',
+          headers: { cookie, origin: webBaseUrl },
+        });
+      }
+    } finally {
+      try {
+        await cleanup();
+      } finally {
+        await prisma.$disconnect();
+      }
     }
   });
 
@@ -48,6 +105,18 @@ describe('participant ticket list BFF', () => {
       }>;
     };
     expect(Array.isArray(body.tickets)).toBe(true);
+    expect(body.tickets).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          ticketId,
+          code: 'F05BFF001',
+          event: expect.objectContaining({
+            id: eventId,
+            name: 'Listagem BFF F05',
+          }),
+        }),
+      ]),
+    );
     expect(body.tickets.every((ticket) =>
       typeof ticket.ticketId === 'string' &&
       typeof ticket.code === 'string' &&
@@ -66,6 +135,14 @@ describe('participant ticket list BFF', () => {
     expect(response.headers.get('location')).toBeNull();
   });
 });
+
+async function cleanup(): Promise<void> {
+  await prisma.foundationJob.deleteMany({
+    where: { ticketId },
+  });
+  await prisma.ticket.deleteMany({ where: { id: ticketId } });
+  await prisma.event.deleteMany({ where: { id: eventId } });
+}
 
 async function login(): Promise<string> {
   const response = await fetch(`${webBaseUrl}/api/auth/login`, {
