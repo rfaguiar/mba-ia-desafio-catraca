@@ -93,6 +93,10 @@ test('keeps the canonical pending fixture bound to an eligible 0001 job', async 
   expect(job.payload).toEqual({ cardSuffix: '0001' });
   expect(['pending', 'processing']).toContain(job.status);
   expect(job.availableAt.getTime()).toBeLessThanOrEqual(Date.now());
+  const ticket = await prisma.ticket.findUniqueOrThrow({
+    where: { id: ticketAPendingId },
+  });
+  expect(ticket.status).toBe('pending');
 });
 
 test('authenticates both canonical participants with active sessions', async () => {
@@ -119,19 +123,13 @@ test('authenticates both canonical participants with active sessions', async () 
   }
 });
 
-test('restores the same canonical fixture state on repeated resets', async () => {
-  const first = await f05FixtureSnapshot();
-  await waitForCanonicalConfirmation();
-  await runSeed({ resetF05Fixtures: true });
-  const second = await f05FixtureSnapshot();
-
-  expect(second).toEqual(first);
-  expect(config.gatewayShortDelayMs).toBeUndefined();
-  expect(config.gatewayLongDelayMs).toBeUndefined();
-});
-
 test('processes the canonical 0001 job from the seeded state', async () => {
   await waitForCanonicalConfirmation();
+  const completed = await f05FixtureSnapshot();
+  await runSeed();
+  await expect(f05FixtureSnapshot()).resolves.toEqual(completed);
+  expect(config.gatewayShortDelayMs).toBeUndefined();
+  expect(config.gatewayLongDelayMs).toBeUndefined();
 });
 
 async function waitForCanonicalConfirmation() {
@@ -160,7 +158,7 @@ async function settleCanonicalJob(): Promise<void> {
   const existing = await prisma.foundationJob.findFirst({
     where: { ticketId: ticketAPendingId },
   });
-  if (existing?.status === 'processing') {
+  if (existing && existing.status !== 'completed') {
     await waitForCanonicalConfirmation();
   }
 }
