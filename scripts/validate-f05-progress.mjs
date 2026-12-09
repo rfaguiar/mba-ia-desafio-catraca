@@ -286,6 +286,7 @@ const stepScopes = new Map([
     [
       /^apps\/web\/components\/event-card\.tsx$/u,
       /^apps\/web\/components\/purchase-ticket-form\.tsx$/u,
+      /^apps\/web\/app\/globals\.css$/u,
       /^apps\/web\/lib\/ticket-api\.ts$/u,
       /^apps\/web\/components\/purchase-ticket-form\.spec\.tsx$/u,
       /^tests\/integration\/participant-storefront\.spec\.ts$/u,

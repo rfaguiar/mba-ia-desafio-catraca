@@ -264,42 +264,46 @@ export function PurchaseTicketForm({
     );
   }
 
-  if (soldOut) {
-    return (
-      <p className="purchase-sold-out" role="status">
-        Ingressos esgotados
-      </p>
-    );
-  }
-
   return (
-    <form className="purchase-form" onSubmit={submit} noValidate>
-      <label htmlFor={`card-${eventId}`}>Cartão</label>
-      <input
-        id={`card-${eventId}`}
-        name="cardNumber"
-        type="text"
-        inputMode="numeric"
-        autoComplete="cc-number"
-        value={cardNumber}
-        onChange={(input) => setCardNumber(input.currentTarget.value)}
-        aria-invalid={message === 'Cartão inválido'}
-        aria-describedby={message ? `purchase-error-${eventId}` : undefined}
-        disabled={pending}
-      />
-      {message && (
-        <p
-          id={`purchase-error-${eventId}`}
-          className="form-error"
-          role="alert"
-        >
-          {message}
-        </p>
+    <>
+      <p
+        className="purchase-sold-out"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {soldOut ? 'Ingressos esgotados' : ''}
+      </p>
+      {!soldOut && (
+        <form className="purchase-form" onSubmit={submit} noValidate>
+          <label htmlFor={`card-${eventId}`}>Cartão</label>
+          <input
+            id={`card-${eventId}`}
+            name="cardNumber"
+            type="text"
+            inputMode="numeric"
+            autoComplete="cc-number"
+            value={cardNumber}
+            onChange={(input) => setCardNumber(input.currentTarget.value)}
+            aria-invalid={message === 'Cartão inválido'}
+            aria-describedby={message ? `purchase-error-${eventId}` : undefined}
+            disabled={pending}
+          />
+          {message && (
+            <p
+              id={`purchase-error-${eventId}`}
+              className="form-error"
+              role="alert"
+            >
+              {message}
+            </p>
+          )}
+          <button type="submit" disabled={pending}>
+            {pending ? 'Comprando...' : 'Comprar ingresso'}
+          </button>
+        </form>
       )}
-      <button type="submit" disabled={pending}>
-        {pending ? 'Comprando...' : 'Comprar ingresso'}
-      </button>
-    </form>
+    </>
   );
 }
 
