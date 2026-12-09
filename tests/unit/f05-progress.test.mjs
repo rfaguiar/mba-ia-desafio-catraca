@@ -64,7 +64,7 @@ test('F05 done status validates canonical evaluator evidence', async () => {
     const reportContents = [
       '# Eval Report\n\n**Status:** `pending`\n',
       '# Eval Report\n\n**Status:** `fail`\n',
-      `# Eval Report\n\n**Status:** \`clean\`\n\n\`${screenshotPaths[0]}\`\n`,
+      `# Eval Report\n\n**Status:** \`clean\`\n\n\`${screenshotPaths[0]}\`\n\`${screenshotPaths[1]}\`\n`,
     ];
     for (const [index, path] of reportPaths.entries()) {
       await writeFile(join(evidenceRoot, path), reportContents[index]);
@@ -217,6 +217,28 @@ test('F05 done status validates canonical evaluator evidence', async () => {
     );
     await assert.rejects(executeValidator(), /not the newest report/u);
 
+    const extraReportPath =
+      'eval-report-2026-12-09T17-00-00Z.md';
+    const extraReport =
+      `# Eval Report\n\n**Status:** \`clean\`\n\n\`${screenshotPaths[0]}\`\n`;
+    await writeFile(join(evidenceRoot, extraReportPath), extraReport);
+    await writeFile(
+      progressPath,
+      JSON.stringify({
+        features: {
+          F05: {
+            status: 'done',
+            started_at: '2026-12-08T17:00:00.000Z',
+            updated_at: '2026-12-08T17:01:00.000Z',
+            report_path:
+              'docs/F05-experiencia-do-participante/eval-report-2026-12-09T17-00-00Z.md',
+          },
+        },
+      }),
+    );
+    await assert.rejects(executeValidator(), /evidence manifest omits/u);
+    await rm(join(evidenceRoot, extraReportPath));
+
     await writeFile(
       progressPath,
       JSON.stringify({
@@ -261,6 +283,31 @@ test('F05 done status validates canonical evaluator evidence', async () => {
         .join('\n'),
     );
     await assert.rejects(executeValidator(), /evidence manifest omits/u);
+
+    const duplicateLine = manifest.split('\n')[0];
+    await writeFile(
+      join(directory, manifestPath),
+      `${manifest}\n${duplicateLine}`,
+    );
+    await assert.rejects(executeValidator(), /checksum duplicated/u);
+
+    const finalReportPath =
+      'docs/F05-experiencia-do-participante/eval-report-2026-12-09T16-29-45Z.md';
+    const finalReportLine = manifest
+      .split('\n')
+      .find((line) => line.endsWith(reportPaths[2]));
+    assert.ok(finalReportLine);
+    const failedReport = reportContents[2].replace('`clean`', '`fail`');
+    await writeFile(join(directory, finalReportPath), failedReport);
+    await writeFile(
+      join(directory, manifestPath),
+      manifest.replace(
+        finalReportLine,
+        `${createHash('sha256').update(failedReport).digest('hex')}  ${finalReportPath}`,
+      ),
+    );
+    await assert.rejects(executeValidator(), /report is not clean/u);
+    await writeFile(join(directory, finalReportPath), reportContents[2]);
 
     await writeFile(
       join(directory, manifestPath),

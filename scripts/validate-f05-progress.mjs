@@ -88,7 +88,27 @@ if (progress.status === 'done') {
   if (discoveredReports.length < 3) {
     throw new Error('F05 evidence lacks the evaluation history');
   }
-  const canonicalReport = discoveredReports.at(-1);
+  const reportTimestamp = (artifactPath) => {
+    const match = artifactPath.match(
+      /\/eval-report-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z)\.md$/u,
+    );
+    if (!match) {
+      throw new Error(`F05 evaluator report name is malformed: ${artifactPath}`);
+    }
+    const timestamp = Date.parse(
+      match[1].replace(
+        /T(\d{2})-(\d{2})-(\d{2})Z$/u,
+        'T$1:$2:$3Z',
+      ),
+    );
+    if (!Number.isFinite(timestamp)) {
+      throw new Error(`F05 evaluator report time is invalid: ${artifactPath}`);
+    }
+    return timestamp;
+  };
+  const canonicalReport = discoveredReports.toSorted(
+    (left, right) => reportTimestamp(left) - reportTimestamp(right),
+  ).at(-1);
   if (progress.report_path.replaceAll('\\', '/') !== canonicalReport) {
     throw new Error('F05 progress report_path is not the newest report');
   }
@@ -106,14 +126,21 @@ if (progress.status === 'done') {
   };
   const reportPath = confinedArtifact(progress.report_path);
   const report = await readFile(reportPath, 'utf8');
+  if (!/\*\*Status:\*\*\s+`clean`/u.test(report)) {
+    throw new Error('F05 canonical evaluator report is not clean');
+  }
   const screenshotReferences = [
-    ...report.matchAll(/`(eval-screenshots-[^`]+\.(?:png|jpg|jpeg|webp))`/giu),
-  ].map((match) =>
-    relative(
-      process.cwd(),
-      resolve(dirname(reportPath), match[1]),
-    ).replaceAll('\\', '/'),
-  );
+    ...new Set(
+      [...report.matchAll(
+        /\b(eval-screenshots-[A-Za-z0-9._/-]+\.(?:png|jpg|jpeg|webp))\b/giu,
+      )].map((match) =>
+        relative(
+          process.cwd(),
+          resolve(dirname(reportPath), match[1]),
+        ).replaceAll('\\', '/'),
+      ),
+    ),
+  ];
   if (screenshotReferences.length === 0) {
     throw new Error('F05 canonical report has no screenshot references');
   }
@@ -153,6 +180,29 @@ if (progress.status === 'done') {
     if (!manifestPaths.has(artifactPath)) {
       throw new Error(`F05 evidence manifest omits: ${artifactPath}`);
     }
+  }
+  if (
+    [...manifestPaths].some(
+      (artifactPath) => !discoveredEvidence.includes(artifactPath),
+    )
+  ) {
+    throw new Error('F05 evidence manifest contains an undiscovered artifact');
+  }
+  const canonicalRun = canonicalReport
+    .match(/eval-report-(.+)\.md$/u)?.[1];
+  const canonicalScreenshots = discoveredEvidence.filter(
+    (artifactPath) =>
+      artifactPath.includes(`/eval-screenshots-${canonicalRun}/`),
+  );
+  if (
+    canonicalScreenshots.length !== screenshotReferences.length ||
+    canonicalScreenshots.some(
+      (artifactPath) => !screenshotReferences.includes(artifactPath),
+    )
+  ) {
+    throw new Error(
+      'F05 canonical report does not reference its complete screenshot set',
+    );
   }
   for (const expectedPath of [
     progress.report_path,
