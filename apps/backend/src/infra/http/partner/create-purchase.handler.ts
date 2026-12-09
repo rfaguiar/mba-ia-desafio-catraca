@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import { PartnerInvalidRequestError } from '../../../domain/partner/errors.js';
+import type {
+  Handler,
+  HttpRequest,
+  HttpResponse,
+} from '../types.js';
 
 const partnerPurchaseBodySchema = z
   .object({
@@ -14,4 +19,34 @@ export function parsePartnerPurchaseBody(input: unknown): PartnerPurchaseBody {
   const parsed = partnerPurchaseBodySchema.safeParse(input);
   if (!parsed.success) throw new PartnerInvalidRequestError();
   return parsed.data;
+}
+
+type CreatePartnerPurchaseOperation = Readonly<{
+  execute(input: {
+    eventId: string;
+    buyerEmail: string;
+    cardNumber: string;
+  }): Promise<{
+    ticketId: string;
+    code: string;
+    status: 'pending';
+  }>;
+}>;
+
+export class CreatePurchaseHandler implements Handler {
+  constructor(
+    private readonly createPartnerPurchase: CreatePartnerPurchaseOperation,
+  ) {}
+
+  async handle(request: HttpRequest): Promise<HttpResponse> {
+    const body = parsePartnerPurchaseBody(request.body);
+    const output = await this.createPartnerPurchase.execute({
+      eventId: request.params['eventId'] ?? '',
+      ...body,
+    });
+    return {
+      status: 202,
+      body: output,
+    };
+  }
 }

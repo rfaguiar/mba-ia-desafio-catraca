@@ -42,6 +42,24 @@ describe('toHttpResponse', () => {
     });
   });
 
+  test.each([400, 415])(
+    'normalizes partner purchase parser status %s to invalid_request',
+    (statusCode) => {
+      const error = Object.assign(new Error('unsafe parser detail'), {
+        statusCode,
+        code: 'FST_ERR_CTP_TEST',
+      });
+
+      expect(toHttpResponse(error, {
+        method: 'POST',
+        path: '/api/partner/events/missing-event-id/purchases',
+      })).toEqual({
+        status: 422,
+        body: { error: 'invalid_request' },
+      });
+    },
+  );
+
   test.each([
     [new EmailAlreadyTakenError(), 409, 'email_taken'],
     [new InvalidCredentialsError(), 401, 'invalid_credentials'],

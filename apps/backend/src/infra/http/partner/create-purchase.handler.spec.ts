@@ -1,6 +1,9 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { PartnerInvalidRequestError } from '../../../domain/partner/errors.js';
-import { parsePartnerPurchaseBody } from './create-purchase.handler.js';
+import {
+  CreatePurchaseHandler,
+  parsePartnerPurchaseBody,
+} from './create-purchase.handler.js';
 
 describe('parsePartnerPurchaseBody', () => {
   test('accepts the exact purchase body and normalizes buyerEmail', () => {
@@ -11,6 +14,26 @@ describe('parsePartnerPurchaseBody', () => {
       buyerEmail: 'ana@example.com',
       cardNumber: '4000000000000001',
     });
+  });
+
+  test('accepts 320 characters and rejects 321 after normalization', () => {
+    const domain = [
+      'b'.repeat(63),
+      'c'.repeat(63),
+      'd'.repeat(63),
+      'e'.repeat(63),
+    ].join('.');
+    const limit = `${'a'.repeat(64)}@${domain}`;
+
+    expect(limit).toHaveLength(320);
+    expect(() => parsePartnerPurchaseBody({
+      buyerEmail: limit,
+      cardNumber: '4000000000000001',
+    })).not.toThrow();
+    expect(() => parsePartnerPurchaseBody({
+      buyerEmail: `${limit}x`,
+      cardNumber: '4000000000000001',
+    })).toThrow(PartnerInvalidRequestError);
   });
 
   test.each([
@@ -32,5 +55,23 @@ describe('parsePartnerPurchaseBody', () => {
     expect(() => parsePartnerPurchaseBody(body)).toThrow(
       PartnerInvalidRequestError,
     );
+  });
+
+  test('does not invoke the purchase operation for an invalid body', async () => {
+    const execute = vi.fn();
+    const handler = new CreatePurchaseHandler({ execute });
+
+    await expect(handler.handle({
+      method: 'POST',
+      path: '/api/partner/events/missing/purchases',
+      params: { eventId: 'missing' },
+      query: {},
+      headers: {},
+      body: {
+        buyerEmail: 'invalid',
+        cardNumber: '4000000000000001',
+      },
+    })).rejects.toThrow(PartnerInvalidRequestError);
+    expect(execute).not.toHaveBeenCalled();
   });
 });
