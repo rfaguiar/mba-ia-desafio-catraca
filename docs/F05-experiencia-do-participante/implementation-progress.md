@@ -2,11 +2,11 @@
 
 ## Estado atual
 
-- Status: fase 3 concluída preliminarmente; steps 9–12 encerrados
-- Branch: `feature/F05-experiencia-do-participante-fase-03`
+- Status: fase 4 concluída preliminarmente; steps 13–17 encerrados
+- Branch: `feature/F05-experiencia-do-participante-fase-04`
 - Início: 2026-12-08T17:07:00Z
-- Escopo: fase 3 — Vitrine pública e compra
-- Baseline: `7af1ca1` (`master`, PR #23 mergeado)
+- Escopo: fase 4 — Meus ingressos e estado após reload
+- Baseline: `94a7405` (`master`, PR #24 mergeado)
 - Dependências: F02, F03 e F04 concluídas na baseline
 
 ## Slices auditáveis
@@ -25,6 +25,11 @@
 | 10 | Jornada de visitante | concluído | `e921186`; correções `96d2206`, `a35e2d4` e `0554b1e`; auditorias `deb4d0b`, `5eb29fa` e `5d42011` | red pelo helper `authenticationPath` ausente; 11/11 testes web e 1/1 E2E da jornada verdes; lint, typecheck, build via runtime, browser, scan de segredos e `git diff --check` verdes; `code-simplifier` sem alteração; 22/500 linhas produtivas | UI-STORE-02/E2E-VISITOR-01: CTA entra em login/cadastro, mantém destino de fragmento, retorna ao evento após autenticação, não envia compra e exclui draft/cancelado antes/depois | revisão inicial Standards 1 / Spec 0; re-revisão e isolamento de estado Standards 0 / Spec 0 | o destino é local e o E2E cadastra/limpa conta própria para não depender da conta seed |
 | 11 | Compra pendente | concluído | `24a83c6`; correções `1493e02`, `9da74ce`, `adf9785`, `eaadcd9`, `d2bc6ae`, `0554b1e`, `244bbda`, `70272f0`, `7f68fd5` e `c2d8d80`; auditorias `e465ffc`, `03a4ed7`, `3610520`, `67db056` e `5a1ad83` | red por rótulo minúsculo e resposta perdida sem consulta; 56/56 testes web e 12/12 E2E de compra verdes; lint, typecheck, build via runtime, browser, scan de segredos e `git diff --check` verdes; `code-simplifier` sem alteração; 72/500 linhas produtivas | UI-PURCHASE-01/02 e UI-NETWORK-01: bloqueio durante envio; `202 pending` mostra **Pendente**, evento, código e preço pago, limpa o campo e omite o cartão completo/`participantId`; cartão inválido mostra **Cartão inválido**, deixa o campo vazio e nenhum ingresso; `401` e `404` têm navegação segura; recuperação usa somente a coleção autorizada; consulta opcional não bloqueia POST; resposta perdida não fabrica estado e instrui exatamente **Consulte ou recarregue Meus ingressos.** | revisões intermediárias com correções de recuperação; revisão final Standards 0 / Spec 0 | sem idempotency key em F04, a consulta pós-falha informa existência sem associar candidato ou depender de relógio/snapshot concorrente |
 | 12 | Evento esgotado | concluído | `4b6527d`; correções `8ae5d90`, `0554b1e`, `244bbda`, `70272f0` e `c2d8d80`; auditorias `e4f7209` e `5d42011` | red porque o estado não tinha live region estável e o teste simulava 409; 56/56 testes web e 12/12 E2E de compra verdes; lint, typecheck, build via runtime, browser, scan de segredos e `git diff --check` verdes; `code-simplifier` sem alteração; 76/500 linhas produtivas | UI-STORE-03/UI-PURCHASE-03/E2E-SOLD-OUT-01: snapshot zerado e `409 sold_out` real convergem para o texto exato **Ingressos esgotados**, live region persistente e sem CTA; ingresso histórico recuperado pela coleção pode coexistir, mas nunca recebe **Tentar outro cartão** em sold out e a tentativa 409 não cria ingresso adicional | revisão inicial Standards 2 / Spec 2; re-revisão Standards 0 / Spec 0 | a corrida altera coerentemente a reserva ativa e `occupied_seats` depois do snapshot; o POST atravessa BFF e backend reais |
+| 13 | Página autenticada | concluído | `ae1bdf5`; correções `2edb9dc`, `6f608e6` e auditoria `70253ed` | red pelo adapter server ausente; 15/15 testes focados, 59/59 testes web, lint, typecheck, build, `git diff --check`, E2E da rota protegida/estado vazio e browser real verdes | UI-TICKETS-02/UI-TICKETS-03: visitante retorna ao login, participante acessa `/my-tickets`, lista vazia não fabrica ingressos e sessão expirada redireciona sem renderizar coleção | revisão final Standards 0 / Spec 0 após correções de rastreabilidade e isolamento do E2E | o dado inicial vem do backend via cookie somente no servidor; `loading.tsx` e `error.tsx` mantêm o estado visual sem inferir ingressos |
+| 14 | Cards e rótulos de ingresso | concluído | `481a28e`; correção `556eaf4`; auditoria `9175e3c` | red pelo presenter ausente; 6/6 presenter, 65/65 testes web, 2/2 E2E, lint, typecheck, build, browser, secret scan e `git diff --check` verdes | UI-TICKETS-01/UI-TICKETS-03: cards mostram evento, início, local, status legível, preço histórico, data de compra e código de todos os ingressos próprios | revisão final Standards 0 / Spec 0 após centralização do presenter e do audit | o adapter mantém status desconhecido estável e todo horário é renderizado em UTC |
+| 15 | Código copiável | concluído | `970e88f`; correções `65035e0`, `8c03ea4` e auditoria `c24a0da` | red pelo botão ausente no E2E; 2/2 componentes, 67/67 testes web, cópia por teclado, clipboard integral, feedback e falha com seleção manual exercitados no browser | UI-COPY-01/E2E-COPY-01: botão acessível copia o código, mantém o texto visível e direciona o teclado ao fallback selecionado quando a API falha | revisão final Standards 0 / Spec 0 após fallback focado, teste de componente e audit | a leitura manual usa input readonly selecionável, sem URL, storage ou transformação do código |
+| 16 | Reload de status | concluído | `36612b1`; correção `a239ec6`; auditoria `bbef2ab` | prova inicial passou com fixture sintética; revisão exigiu fluxo real, então compra com final `0001`, observa worker persistido e recarrega `/my-tickets` com isolamento | API-RELOAD-01/UI-TICKETS-03/E2E-RELOAD-01: snapshot inicial pendente é substituído por confirmado após worker, mantendo `ticketId`/código e ocultando ingresso alheio | revisão final Standards 0 / Spec 0 após uso do fluxo real do worker | o teste não altera status diretamente e depende da decisão real do job de F04 |
+| 17 | Falha sem estado fabricado | concluído | `a884f70`; auditorias `bad92e7`, `2126ad0` e `aa2b5e0`; correção PR #25 `a7a8eed` | red pela saída de navegação ausente; 67/67 testes web, 3/3 E2E de erros e navegação SPA, lint, typecheck, build via runtime, scan e `git diff --check` verdes | UI-NETWORK-01/UI-PURCHASE-03/E2E-NETWORK-01: resposta perdida, sold out conhecido e corrida `409` não criam status ou ingresso local; cartão limpo; retry recarrega a página; navegação ida/volta reconsulta snapshot | revisão final Standards 0 / Spec 0; correções dos 3 comentários Copilot sem achados adicionais | a reconciliação permanece consulta-only; a ação “Abrir Meus ingressos” observa a fonte persistida sem reemitir compra e asserts de isolamento localizam cards por ID |
 
 ## Evidências de validação
 
@@ -99,3 +104,11 @@
   build, auditoria, preparação/entrega/artefatos, dependências e scan de
   segredos; runtime real; 44/44 integrações e 35/35 E2E em execução
   ininterrupta com a configuração determinística final.
+
+## Verificação da fase 4
+
+- Step 13 entrega `/my-tickets` como Server Component dinâmico, protegido pelo
+principal resolvido de F02. O visitante retorna ao login e a coleção só é
+carregada por sessão de participante no servidor.
+- O estado vazio, loading e erro não inferem posse ou status; todos mantêm a
+próxima observação ancorada em uma nova leitura da coleção autorizada.

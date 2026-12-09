@@ -299,6 +299,65 @@ const stepScopes = new Map([
       /^scripts\/validate-f05-progress\.mjs$/u,
     ],
   ],
+  [
+    13,
+    [
+      /^apps\/web\/app\/my-tickets\//u,
+      /^apps\/web\/app\/page\.tsx$/u,
+      /^apps\/web\/app\/globals\.css$/u,
+      /^apps\/web\/lib\/ticket-api(?:\.server)?\.ts$/u,
+      /^apps\/web\/tests\/ticket-api\.server\.spec\.ts$/u,
+      /^tests\/e2e\/participant-tickets\.e2e\.spec\.ts$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+    ],
+  ],
+  [
+    14,
+    [
+      /^apps\/web\/app\/my-tickets\//u,
+      /^apps\/web\/app\/globals\.css$/u,
+      /^apps\/web\/lib\/ticket-presenter/u,
+      /^apps\/web\/lib\/ticket-api\.ts$/u,
+      /^apps\/web\/components\/purchase-ticket-form\.tsx$/u,
+      /^apps\/web\/vitest\.config\.ts$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+      /^tests\/e2e\/participant-tickets\.e2e\.spec\.ts$/u,
+    ],
+  ],
+  [
+    15,
+    [
+      /^apps\/web\/app\/my-tickets\//u,
+      /^apps\/web\/components\/copy-ticket-code/u,
+      /^apps\/web\/app\/globals\.css$/u,
+      /^apps\/web\/package\.json$/u,
+      /^apps\/web\/vitest\.config\.ts$/u,
+      /^package-lock\.json$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+      /^tests\/e2e\/participant-tickets\.e2e\.spec\.ts$/u,
+    ],
+  ],
+  [
+    16,
+    [
+      /^apps\/web\/app\/my-tickets\//u,
+      /^apps\/web\/lib\/ticket-api(?:\.server)?\.ts$/u,
+      /^apps\/web\/tests\/ticket-api(?:\.server)?\.spec\.ts$/u,
+      /^tests\/e2e\/participant-tickets\.e2e\.spec\.ts$/u,
+    ],
+  ],
+  [
+    17,
+    [
+      /^apps\/web\/components\/purchase-ticket-form\.tsx$/u,
+      /^apps\/web\/app\/globals\.css$/u,
+      /^apps\/web\/lib\/ticket-api\.ts$/u,
+      /^apps\/web\/app\/my-tickets\//u,
+      /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
+      /^tests\/e2e\/participant-(?:storefront|tickets|network)\.e2e\.spec\.ts$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+    ],
+  ],
 ]);
 for (const line of diary.split(/\r?\n/u)) {
   const stepMatch = line.match(/^\|\s*(\d+)\s*\|/u);

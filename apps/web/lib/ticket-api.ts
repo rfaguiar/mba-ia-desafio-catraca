@@ -59,7 +59,7 @@ export async function purchaseTicket(
   );
   const body = await readJson(response);
   if (!response.ok) {
-    throw readApiError(response.status, body);
+    throw ticketApiErrorFromBody(response.status, body);
   }
   if (response.status !== 202) {
     throw new TicketApiError(502, 'invalid_backend_response');
@@ -79,7 +79,7 @@ export async function getTicketPurchase(
   );
   const body = await readJson(response);
   if (!response.ok) {
-    throw readApiError(response.status, body);
+    throw ticketApiErrorFromBody(response.status, body);
   }
   return readTicketPurchase(body);
 }
@@ -92,9 +92,9 @@ export async function listParticipantTickets(): Promise<ParticipantTicketList> {
   });
   const body = await readJson(response);
   if (!response.ok) {
-    throw readApiError(response.status, body);
+    throw ticketApiErrorFromBody(response.status, body);
   }
-  return readParticipantTicketList(body);
+  return parseParticipantTicketList(body);
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -151,7 +151,9 @@ function readCreatedTicketPurchase(body: unknown): TicketPurchase {
   return ticket;
 }
 
-function readParticipantTicketList(body: unknown): ParticipantTicketList {
+export function parseParticipantTicketList(
+  body: unknown,
+): ParticipantTicketList {
   if (!body || typeof body !== 'object') {
     throw new TicketApiError(502, 'invalid_backend_response');
   }
@@ -215,7 +217,10 @@ function readParticipantTicket(body: unknown): ParticipantTicket {
   };
 }
 
-function readApiError(status: number, body: unknown): TicketApiError {
+export function ticketApiErrorFromBody(
+  status: number,
+  body: unknown,
+): TicketApiError {
   const code =
     body && typeof body === 'object' ? Reflect.get(body, 'error') : undefined;
   return new TicketApiError(

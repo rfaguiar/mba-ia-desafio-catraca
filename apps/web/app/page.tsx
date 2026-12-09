@@ -27,6 +27,9 @@ export default async function HomePage() {
               {session.role === 'organizer' && (
                 <Link href="/organizer">Gerir eventos</Link>
               )}
+              {session.role === 'participant' && (
+                <Link href="/my-tickets">Meus ingressos</Link>
+              )}
               <LogoutButton />
             </>
           ) : (
