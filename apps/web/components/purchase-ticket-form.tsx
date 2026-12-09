@@ -172,35 +172,9 @@ export function PurchaseTicketForm({
         setMessage('Ainda não foi possível confirmar o estado da compra');
         return;
       }
-      if (candidates.length > 1) {
-        setMessage(
-          'Mais de um ingresso novo foi encontrado. Consulte Meus ingressos para identificar a compra.',
-        );
-        return;
-      }
-      const [recovered] = candidates;
-      if (!recovered) return;
-
-      setTicket({
-        ticketId: recovered.ticketId,
-        code: recovered.code,
-        eventId: recovered.event.id,
-        status: recovered.status,
-        checkedIn: false,
-        priceCents: recovered.priceCents,
-        createdAt: recovered.createdAt,
-      });
-      setPurchaseStateUnknown(false);
-      try {
-        window.localStorage.setItem(
-          storageKey(participantId, eventId),
-          recovered.ticketId,
-        );
-      } catch {
-        setMessage(
-          'Ingresso recuperado, mas a recuperação após recarregar ficou indisponível.',
-        );
-      }
+      setMessage(
+        'Há ingressos novos em Meus ingressos. Confirme os detalhes antes de tentar novamente.',
+      );
     } catch {
       setMessage('Não foi possível consultar Meus ingressos.');
     } finally {
