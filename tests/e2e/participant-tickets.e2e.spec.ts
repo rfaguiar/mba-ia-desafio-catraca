@@ -27,7 +27,7 @@ test.afterEach(async ({ context }) => {
     });
   }
   await cleanupParticipant();
-  await prisma.event.deleteMany({ where: { id: eventId } });
+  await cleanupEvent();
 });
 
 test.afterAll(async () => {
@@ -167,9 +167,14 @@ test('replaces pending with the latest persisted status after reload', async ({
   page,
 }) => {
   await createParticipant();
-  const owner = await prisma.user.findUniqueOrThrow({
-    where: { email: 'organizer-a@catraca.local' },
-  });
+  const [owner, foreignParticipant] = await Promise.all([
+    prisma.user.findUniqueOrThrow({
+      where: { email: 'organizer-a@catraca.local' },
+    }),
+    prisma.user.findUniqueOrThrow({
+      where: { email: 'participant@catraca.local' },
+    }),
+  ]);
   await prisma.event.create({
     data: {
       id: eventId,
@@ -185,14 +190,14 @@ test('replaces pending with the latest persisted status after reload', async ({
   });
   await prisma.ticket.create({
     data: {
-      id: pendingTicketId,
+      id: confirmedTicketId,
       eventId,
-      participantId,
+      participantId: foreignParticipant.id,
       channel: 'web',
-      code: 'F05RELD01',
-      status: 'pending',
+      code: 'F05FORN01',
+      status: 'confirmed',
       priceCents: 10_000,
-      createdAt: new Date('2027-01-11T18:00:00.000Z'),
+      createdAt: new Date('2027-01-09T18:00:00.000Z'),
     },
   });
 
@@ -200,24 +205,49 @@ test('replaces pending with the latest persisted status after reload', async ({
   await page.getByLabel('E-mail').fill(participantEmail);
   await page.getByLabel('Senha').fill('Catraca123!');
   await page.getByRole('button', { name: 'Entrar' }).click();
-  const card = page.locator(`[data-ticket-id="${pendingTicketId}"]`);
+  await expect(page).toHaveURL('/my-tickets');
+  await expect(page.getByText('F05FORN01')).toHaveCount(0);
+
+  await page.goto('/');
+  const eventCard = page.getByRole('article').filter({
+    has: page.getByRole('heading', { name: 'Reload persistido F05' }),
+  });
+  await eventCard.getByLabel('Cartão').fill('4000000000000001');
+  await eventCard.getByRole('button', { name: 'Comprar ingresso' }).click();
+  await expect(eventCard.getByText('Pendente', { exact: true })).toBeVisible();
+  const pending = await prisma.ticket.findFirstOrThrow({
+    where: { eventId, participantId },
+  });
+
+  await page.goto('/my-tickets');
+  const card = page.locator(`[data-ticket-id="${pending.id}"]`);
   await expect(card).toContainText('Pendente');
   await expect(
     card.getByRole('textbox', { name: 'Código do ingresso' }),
-  ).toHaveValue('F05RELD01');
+  ).toHaveValue(pending.code);
+  await expect(page.getByText('F05FORN01')).toHaveCount(0);
 
-  await prisma.ticket.update({
-    where: { id: pendingTicketId },
-    data: { status: 'confirmed' },
-  });
+  await expect
+    .poll(
+      async () =>
+        (
+          await prisma.ticket.findUniqueOrThrow({
+            where: { id: pending.id },
+            select: { status: true },
+          })
+        ).status,
+      { timeout: 5_000 },
+    )
+    .toBe('confirmed');
   await page.reload();
 
   await expect(card).toContainText('Confirmado');
   await expect(card).not.toContainText('Pendente');
-  await expect(card).toHaveAttribute('data-ticket-id', pendingTicketId);
+  await expect(card).toHaveAttribute('data-ticket-id', pending.id);
   await expect(
     card.getByRole('textbox', { name: 'Código do ingresso' }),
-  ).toHaveValue('F05RELD01');
+  ).toHaveValue(pending.code);
+  await expect(page.getByText('F05FORN01')).toHaveCount(0);
 });
 
 async function createParticipant(): Promise<void> {
@@ -244,4 +274,12 @@ async function cleanupParticipant(): Promise<void> {
   await prisma.ticket.deleteMany({ where: { participantId } });
   await prisma.session.deleteMany({ where: { userId: participantId } });
   await prisma.user.deleteMany({ where: { id: participantId } });
+}
+
+async function cleanupEvent(): Promise<void> {
+  await prisma.foundationJob.deleteMany({
+    where: { ticket: { eventId } },
+  });
+  await prisma.ticket.deleteMany({ where: { eventId } });
+  await prisma.event.deleteMany({ where: { id: eventId } });
 }
