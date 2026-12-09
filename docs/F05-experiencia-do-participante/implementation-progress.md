@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- Status: fase 3 em andamento; steps 5–11 encerrados
+- Status: fase 3 concluída preliminarmente; steps 9–12 encerrados
 - Branch: `feature/F05-experiencia-do-participante-fase-03`
 - Início: 2026-12-08T17:07:00Z
 - Escopo: fase 3 — Vitrine pública e compra
@@ -23,7 +23,8 @@
 | 8 | BFF de compra | concluído | `b676792`; correção `dbbf2d7` | red ao aceitar `202 confirmed`; 25/25 testes web focados e integração BFF 1/1 verdes; `npm run gates` verde com 44/44 integrações e 26/26 E2E; lint, typecheck, arquitetura, build, scan e `git diff --check` verdes; `code-simplifier` sem alteração; 13/500 linhas produtivas | API-PURCHASE-01/02/03: somente cartão no payload, identidade pela sessão, exatamente `202 pending`, `409 sold_out`, `404 event_not_available`, status/corpo opacos e sem URL interna | Standards 0; Spec 1 por rastreabilidade; correção Copilot Standards 0 / Spec 0 | o cliente reutiliza F04, rejeita `200`/`201`, estados diferentes de `pending` ou `checkedIn=true`, sem recriar autorização, reserva ou sold out |
 | 9 | Cartões de evento publicados | concluído | `45abed0`; correções de auditoria `cd1cad7`, `8f90eec`, `4605430`, `fe69ff0`, `284bc49`, `b30ebcd`, `ae02722`, `7f38405`, `c657060` e `e003b60` | red pela resposta com `ownerEmail`/`occupiedSeats`; adapter focado 3/3 verde; lint, typecheck, dependências, estrutura, ciclos, exports, build via runtime, browser e `git diff --check` verdes; scan de segredos vazio; `code-simplifier` sem alteração; 34/500 linhas produtivas | API-CATALOG-01/UI-STORE-01: somente projeção pública com nome, início, local, preço e disponibilidade; metadados internos descartados antes do RSC | revisão inicial Standards 1 / Spec 0; cobertura audit-only corrigida e testada em `c657060`; re-revisão final Standards 0 / Spec 0 | a validação estreita também rejeita snapshots públicos com shape inválido como `502 invalid_backend_response` |
 | 10 | Jornada de visitante | concluído | `e921186`; correção `96d2206`; auditorias `deb4d0b` e `5eb29fa` | red pelo helper `authenticationPath` ausente; 11/11 testes web e 1/1 E2E da jornada verdes; lint, typecheck, build via runtime, browser, scan de segredos e `git diff --check` verdes; `code-simplifier` sem alteração; 22/500 linhas produtivas | UI-STORE-02/E2E-VISITOR-01: CTA entra em login, mantém destino de fragmento ao alternar cadastro/entrada, retorna ao evento após login e não envia compra | revisão inicial Standards 1 / Spec 0; re-revisão Standards 0 / Spec 0 | o destino de retorno é reduzido a uma URL local antes de entrar no `next` |
-| 11 | Compra pendente | concluído | `24a83c6`; correções `1493e02`, `9da74ce`, `adf9785`, `eaadcd9` e `d2bc6ae`; auditorias `e465ffc`, `03a4ed7` e `3610520` | red por rótulo minúsculo e resposta perdida sem consulta; 56/56 testes web e 6/6 E2E de compra verdes; lint, typecheck, build via runtime, browser, scan de segredos e `git diff --check` verdes; `code-simplifier` sem alteração; 72/500 linhas produtivas | UI-PURCHASE-01/02 e UI-NETWORK-01: bloqueio durante envio; `202 pending` mostra **Pendente**, evento, código e preço pago, limpa o campo e omite o cartão completo; cartão inválido mostra **Cartão inválido**, deixa o campo vazio e nenhum ingresso; resposta perdida mostra **Não foi possível confirmar o estado da compra**, não fabrica `pending`/`confirmed`/`declined`, limpa o cartão e instrui exatamente **Consulte ou recarregue Meus ingressos.**; consulta posterior não associa candidato arbitrário | revisões intermediárias com correções de recuperação; revisão final Standards 0 / Spec 0 | sem idempotency key em F04, a listagem pós-falha não associa candidato ao clique; ela mantém o resultado inconclusivo e apenas orienta consulta |
+| 11 | Compra pendente | concluído | `24a83c6`; correções `1493e02`, `9da74ce`, `adf9785`, `eaadcd9` e `d2bc6ae`; auditorias `e465ffc`, `03a4ed7`, `3610520` e `67db056` | red por rótulo minúsculo e resposta perdida sem consulta; 56/56 testes web e 6/6 E2E de compra verdes; lint, typecheck, build via runtime, browser, scan de segredos e `git diff --check` verdes; `code-simplifier` sem alteração; 72/500 linhas produtivas | UI-PURCHASE-01/02 e UI-NETWORK-01: bloqueio durante envio; `202 pending` mostra **Pendente**, evento, código e preço pago, limpa o campo e omite o cartão completo; cartão inválido mostra **Cartão inválido**, deixa o campo vazio e nenhum ingresso; resposta perdida mostra **Não foi possível confirmar o estado da compra**, não fabrica `pending`/`confirmed`/`declined`, limpa o cartão e instrui exatamente **Consulte ou recarregue Meus ingressos.**; consulta posterior não associa candidato arbitrário | revisões intermediárias com correções de recuperação; revisão final Standards 0 / Spec 0 | sem idempotency key em F04, a listagem pós-falha não associa candidato ao clique; ela mantém o resultado inconclusivo e apenas orienta consulta |
+| 12 | Evento esgotado | concluído | `4b6527d`; correção `8ae5d90` | red porque o estado não tinha live region estável e o teste simulava 409; 56/56 testes web e 7/7 E2E de compra verdes; lint, typecheck, build via runtime, browser, scan de segredos e `git diff --check` verdes; `code-simplifier` sem alteração; 76/500 linhas produtivas | UI-STORE-03/UI-PURCHASE-03/E2E-SOLD-OUT-01: snapshot zerado e `409 sold_out` real convergem para o texto exato **Ingressos esgotados**, live region persistente, CTA/formulário removidos e nenhum ingresso parcial adicional | revisão inicial Standards 2 / Spec 2; re-revisão Standards 0 / Spec 0 | a corrida altera coerentemente a reserva ativa e `occupied_seats` depois do snapshot; o POST atravessa BFF e backend reais |
 
 ## Evidências de validação
 
@@ -54,6 +55,9 @@
 - O step 11 toma um snapshot dos ingressos próprios antes do envio. Quando a
   resposta é perdida, uma nova consulta informa a existência de ingressos
   recentes sem inventar associação, status, código ou vínculo para a tentativa.
+- O step 12 prova sold out pelo snapshot e por uma reserva concorrente coerente:
+  a resposta real é `409 {"error":"sold_out"}`, o cartão desaparece e a live
+  region mantém somente a mensagem exata.
 - A integração do step 4 consulta `pg_indexes` e falha se o
   `ix_tickets_participant_created` ou sua definição parcial/descendente
   desaparecer; também prova as FKs `tickets.participant_id → users.id` e
@@ -89,5 +93,5 @@
 
 - Step 9 implementado com teste vermelho pela projeção anexada, seguido por
   teste verde, browser real e build do runtime.
-- O step 12 permanece em execução nesta branch; a fase não está pronta
-  para PR até o fechamento completo do step 12.
+- Steps 9–12 encerrados com revisão isolada; a fase está pronta para os gates
+  finais e abertura do PR.
