@@ -14,7 +14,7 @@
 | Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
 |---|---|---|---|---|---|---|---|
 | 1 | Diário de implementação | concluído | `114bd19`; correções `29cca5b` e `f45cfff` | JSON parseado e `git diff --check` verdes | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão final de `f45cfff`: Standards 0 / Spec 0 | fase isolada em branch própria; timestamp auditável normalizado para UTC |
-| 2 | Configuração da chave | concluído | `c22189f`; correção atual | red por chave ainda aceita/ausente e runtime sem propagação; 9/9 focados + 3/3 de configuração, lint, typecheck, arquitetura, build, `git diff --check` e scan de segredos verdes | prerequisite `PARTNER_API_KEY`; API-AUTH-01/02 e E2E-SANITIZATION-01 | Standards 1 / Spec 1 em `c22189f`; correção de propagação nesta auditoria | chave local determinística de 32 caracteres; sem default, Compose/backend-only e sem prefixo web |
+| 2 | Configuração da chave | concluído | `c22189f`; correções `995577d` e atual | red por chave ainda aceita/ausente e runtime sem propagação; 9/9 focados + 3/3 de configuração, lint raiz/backend, typecheck, arquitetura, build, `git diff --check` e scan de segredos verdes | prerequisite `PARTNER_API_KEY`; API-AUTH-01/02 e E2E-SANITIZATION-01 | re-revisão de `995577d`: Standards 1 / Spec 0; ajuste de regex nesta auditoria | chave local determinística de 32 caracteres; sem default, Compose/backend-only e sem prefixo web |
 
 ## Evidências de validação
 

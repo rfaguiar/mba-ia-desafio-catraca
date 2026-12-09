@@ -50,7 +50,7 @@ test('test environment documents local foundation endpoints', async () => {
     assert.match(testEnvironment, new RegExp(`^${key}=`, 'm'));
   }
   assert.match(backendEnvironment, /^PARTNER_API_KEY=.{32,}$/m);
-  assert.match(compose, /^      PARTNER_API_KEY: .{32,}$/m);
+  assert.match(compose, /^ {6}PARTNER_API_KEY: .{32,}$/m);
   assert.equal(process.env['WEB_BASE_URL'], 'http://127.0.0.1:3000');
   assert.equal(process.env['BACKEND_BASE_URL'], 'http://127.0.0.1:4000');
   assert.doesNotMatch(testEnvironment, /^GATEWAY_(?:SHORT|LONG)_DELAY_MS=/m);
