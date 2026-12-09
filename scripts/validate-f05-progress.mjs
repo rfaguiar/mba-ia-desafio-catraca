@@ -321,12 +321,9 @@ const phaseHistory = history
   .split(/\r?\n/u)
   .filter(Boolean);
 const previousCommits = headIsAuditOnly ? phaseHistory.slice(1) : phaseHistory;
-const missingCommits = previousCommits.filter((hash) => {
-  const files = filesByCommit.get(hash) ?? [];
-  const auditOnly =
-    files.length > 0 && files.every((path) => auditPaths.has(path));
-  return !citedCommits.has(hash) && !auditOnly;
-});
+const missingCommits = previousCommits.filter(
+  (hash) => !citedCommits.has(hash),
+);
 if (missingCommits.length > 0) {
   throw new Error(
     `F05 diary omits phase commits: ${missingCommits.join(', ')}`,
