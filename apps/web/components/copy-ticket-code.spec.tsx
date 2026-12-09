@@ -42,8 +42,10 @@ describe('copy ticket code', () => {
     const input = screen.getByRole('textbox', {
       name: 'Código do ingresso',
     }) as HTMLInputElement;
+    const button = screen.getByRole('button', { name: 'Copiar código' });
 
-    await user.click(screen.getByRole('button', { name: 'Copiar código' }));
+    button.focus();
+    await user.keyboard('{Enter}');
 
     expect(
       screen.getByRole('status', { name: 'Resultado da cópia' }).textContent,

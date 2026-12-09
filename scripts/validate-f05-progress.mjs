@@ -333,6 +333,7 @@ const stepScopes = new Map([
       /^apps\/web\/package\.json$/u,
       /^apps\/web\/vitest\.config\.ts$/u,
       /^package-lock\.json$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
       /^tests\/e2e\/participant-tickets\.e2e\.spec\.ts$/u,
     ],
   ],
