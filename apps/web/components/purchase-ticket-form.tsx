@@ -36,7 +36,7 @@ export function PurchaseTicketForm({
   const [restoreFailed, setRestoreFailed] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const submitting = useRef(false);
-  const purchaseStartedAt = useRef(0);
+  const knownTicketIds = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     setRestoring(true);
@@ -106,10 +106,15 @@ export function PurchaseTicketForm({
     }
 
     submitting.current = true;
-    purchaseStartedAt.current = Date.now();
     setPending(true);
     setMessage('');
+    let purchaseAttempted = false;
     try {
+      const owned = await listParticipantTickets();
+      knownTicketIds.current = new Set(
+        owned.tickets.map((item) => item.ticketId),
+      );
+      purchaseAttempted = true;
       const created = await purchaseTicket(eventId, cardNumber);
       setTicket(created);
       setSoldOut(false);
@@ -125,6 +130,10 @@ export function PurchaseTicketForm({
         );
       }
     } catch (error) {
+      if (!purchaseAttempted) {
+        setMessage('Não foi possível verificar seus ingressos antes da compra.');
+        return;
+      }
       if (error instanceof TicketApiError) {
         if (error.code === 'sold_out') {
           setSoldOut(true);
@@ -157,7 +166,7 @@ export function PurchaseTicketForm({
       const recovered = tickets.find(
         (item) =>
           item.event.id === eventId &&
-          Date.parse(item.createdAt) >= purchaseStartedAt.current - 1_000,
+          !knownTicketIds.current.has(item.ticketId),
       );
       if (!recovered) {
         setMessage('Ainda não foi possível confirmar o estado da compra');

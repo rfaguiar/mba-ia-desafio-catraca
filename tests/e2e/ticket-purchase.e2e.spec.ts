@@ -204,6 +204,9 @@ test('does not fabricate a ticket when the purchase response is lost', async ({
     name: 'Falha de confirmação E2E',
   });
   await login(page);
+  await page.addInitScript(() => {
+    Date.now = () => new Date('2030-01-01T00:00:00.000Z').getTime();
+  });
   await page.route(
     `**/api/events/${event.id}/purchases`,
     async (route) => {
