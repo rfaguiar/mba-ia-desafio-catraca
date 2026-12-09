@@ -36,11 +36,14 @@ test('F05 done status validates canonical evaluator evidence', async () => {
     'eval-report-2026-12-09T15-57-59Z.md',
     'eval-report-2026-12-09T16-29-45Z.md',
   ];
-  const screenshotPath =
-    'eval-screenshots-2026-12-09T16-29-45Z/UI-STORE-01.png';
+  const screenshotPaths = [
+    'eval-screenshots-2026-12-09T16-29-45Z/UI-STORE-01.png',
+    'eval-screenshots-2026-12-09T16-29-45Z/E2E-NETWORK-01.png',
+  ];
 
   try {
-    await git(directory, ['init', '-b', 'master']);
+    await git(directory, ['init']);
+    await git(directory, ['branch', '-m', 'master']);
     await git(directory, ['config', 'user.email', 'f05@example.com']);
     await git(directory, ['config', 'user.name', 'F05 Validator']);
     await writeFile(join(directory, 'baseline.txt'), 'baseline\n');
@@ -59,27 +62,33 @@ test('F05 done status validates canonical evaluator evidence', async () => {
     await git(directory, ['add', 'docs']);
     await git(directory, ['commit', '-m', 'audit seed']);
     const reportContents = [
-      '# pending\n',
-      '# fail\n',
-      `# clean\n\n\`${screenshotPath}\`\n`,
+      '# Eval Report\n\n**Status:** `pending`\n',
+      '# Eval Report\n\n**Status:** `fail`\n',
+      `# Eval Report\n\n**Status:** \`clean\`\n\n\`${screenshotPaths[0]}\`\n`,
     ];
     for (const [index, path] of reportPaths.entries()) {
       await writeFile(join(evidenceRoot, path), reportContents[index]);
     }
-    await mkdir(join(evidenceRoot, screenshotPath, '..'), {
-      recursive: true,
-    });
-    await writeFile(join(evidenceRoot, screenshotPath), 'png\n');
+    for (const [index, screenshotPath] of screenshotPaths.entries()) {
+      await mkdir(
+        join(evidenceRoot, screenshotPath.slice(0, screenshotPath.lastIndexOf('/'))),
+        { recursive: true },
+      );
+      await writeFile(
+        join(evidenceRoot, screenshotPath),
+        `png-${index}\n`,
+      );
+    }
 
     const artifacts = [
-      ...reportPaths.map((path) => [
+      ...reportPaths.map((path, index) => [
         `docs/F05-experiencia-do-participante/${path}`,
-        reportContents[reportPaths.indexOf(path)],
+        reportContents[index],
       ]),
-      [
+      ...screenshotPaths.map((screenshotPath, index) => [
         `docs/F05-experiencia-do-participante/${screenshotPath}`,
-        'png\n',
-      ],
+        `png-${index}\n`,
+      ]),
     ];
     const manifest = artifacts
       .map(([path, content]) =>
@@ -193,6 +202,52 @@ test('F05 done status validates canonical evaluator evidence', async () => {
       }),
     );
     await writeFile(
+      progressPath,
+      JSON.stringify({
+        features: {
+          F05: {
+            status: 'done',
+            started_at: '2026-12-08T17:00:00.000Z',
+            updated_at: '2026-12-08T17:01:00.000Z',
+            report_path:
+              'docs/F05-experiencia-do-participante/eval-report-2026-12-09T15-57-59Z.md',
+          },
+        },
+      }),
+    );
+    await assert.rejects(executeValidator(), /not the newest report/u);
+
+    await writeFile(
+      progressPath,
+      JSON.stringify({
+        features: {
+          F05: {
+            status: 'done',
+            started_at: '2026-12-08T17:00:00.000Z',
+            updated_at: '2026-12-08T17:01:00.000Z',
+            report_path:
+              'docs/F05-experiencia-do-participante/eval-report-2026-12-09T17-00-00Z.md',
+          },
+        },
+      }),
+    );
+    await assert.rejects(executeValidator(), /not the newest report/u);
+
+    await writeFile(
+      progressPath,
+      JSON.stringify({
+        features: {
+          F05: {
+            status: 'done',
+            started_at: '2026-12-08T17:00:00.000Z',
+            updated_at: '2026-12-08T17:01:00.000Z',
+            report_path:
+              'docs/F05-experiencia-do-participante/eval-report-2026-12-09T16-29-45Z.md',
+          },
+        },
+      }),
+    );
+    await writeFile(
       join(directory, manifestPath),
       `${manifest}\n${createHash('sha256').update('outside').digest('hex')}  ../outside.txt`,
     );
@@ -202,7 +257,7 @@ test('F05 done status validates canonical evaluator evidence', async () => {
       join(directory, manifestPath),
       manifest
         .split('\n')
-        .filter((line) => !line.endsWith(screenshotPath))
+        .filter((line) => !line.endsWith(screenshotPaths[1]))
         .join('\n'),
     );
     await assert.rejects(executeValidator(), /evidence manifest omits/u);
@@ -210,6 +265,19 @@ test('F05 done status validates canonical evaluator evidence', async () => {
     await writeFile(
       join(directory, manifestPath),
       manifest.replace(/^[0-9a-f]{64}/u, '0'.repeat(64)),
+    );
+    await assert.rejects(executeValidator(), /checksum mismatch/u);
+
+    const screenshotLine = manifest
+      .split('\n')
+      .find((line) => line.endsWith(screenshotPaths[0]));
+    assert.ok(screenshotLine);
+    await writeFile(
+      join(directory, manifestPath),
+      manifest.replace(
+        screenshotLine,
+        screenshotLine.replace(/^[0-9a-f]{64}/u, '0'.repeat(64)),
+      ),
     );
     await assert.rejects(executeValidator(), /checksum mismatch/u);
   } finally {

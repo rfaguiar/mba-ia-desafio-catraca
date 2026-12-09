@@ -66,6 +66,32 @@ if (progress.status === 'done') {
   const evidenceRoot = resolve(
     'docs/F05-experiencia-do-participante',
   );
+  const discoveredEvidence = (await readdir(evidenceRoot, {
+    recursive: true,
+  }))
+    .map((artifactPath) => artifactPath.replaceAll('\\', '/'))
+    .filter(
+      (artifactPath) =>
+        /^eval-report-[^/]+\.md$/u.test(artifactPath) ||
+        /^eval-screenshots-[^/]+\/.+\.(?:png|jpg|jpeg|webp)$/u.test(
+          artifactPath,
+        ),
+    )
+    .map(
+      (artifactPath) =>
+        `docs/F05-experiencia-do-participante/${artifactPath}`,
+    )
+    .sort();
+  const discoveredReports = discoveredEvidence.filter(
+    (artifactPath) => /\/eval-report-[^/]+\.md$/u.test(artifactPath),
+  );
+  if (discoveredReports.length < 3) {
+    throw new Error('F05 evidence lacks the evaluation history');
+  }
+  const canonicalReport = discoveredReports.at(-1);
+  if (progress.report_path.replaceAll('\\', '/') !== canonicalReport) {
+    throw new Error('F05 progress report_path is not the newest report');
+  }
   const confinedArtifact = (artifactPath) => {
     const absolutePath = resolve(artifactPath);
     const relativePath = relative(evidenceRoot, absolutePath);
@@ -123,21 +149,6 @@ if (progress.status === 'done') {
   if (reportPaths.length < 3) {
     throw new Error('F05 evidence manifest lacks the evaluation history');
   }
-  const discoveredEvidence = (await readdir(evidenceRoot, {
-    recursive: true,
-  }))
-    .map((artifactPath) => artifactPath.replaceAll('\\', '/'))
-    .filter(
-      (artifactPath) =>
-        /^eval-report-[^/]+\.md$/u.test(artifactPath) ||
-        /^eval-screenshots-[^/]+\/.+\.(?:png|jpg|jpeg|webp)$/u.test(
-          artifactPath,
-        ),
-    )
-    .map(
-      (artifactPath) =>
-        `docs/F05-experiencia-do-participante/${artifactPath}`,
-    );
   for (const artifactPath of discoveredEvidence) {
     if (!manifestPaths.has(artifactPath)) {
       throw new Error(`F05 evidence manifest omits: ${artifactPath}`);
@@ -490,6 +501,7 @@ const stepScopes = new Map([
       /^tests\/integration\/f05-contract-prerequisites\.spec\.ts$/u,
       /^tests\/integration\/helpers\/run-seed\.ts$/u,
       /^tests\/integration\/ticket-pii\.spec\.ts$/u,
+      /^tests\/unit\/f05-progress\.test\.mjs$/u,
       /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
       /^tests\/unit\/quality-config\.test\.mjs$/u,
       /^scripts\/validate-f05-progress\.mjs$/u,
