@@ -84,4 +84,46 @@ describe('parsePartnerPurchaseBody', () => {
     })).rejects.toThrow(PartnerInvalidRequestError);
     expect(execute).not.toHaveBeenCalled();
   });
+
+  test('returns exactly the pending tuple after reservation completes', async () => {
+    let reservationCompleted = false;
+    const execute = vi.fn(async () => {
+      await Promise.resolve();
+      reservationCompleted = true;
+      return {
+        ticketId: '51d1d5d9-cfa8-4dbb-a9f7-a1263c3fef70',
+        code: 'K8P4N2Q7RT',
+        status: 'pending' as const,
+        eventId: 'internal',
+        checkedIn: false,
+        buyerEmail: 'ana@example.com',
+        cardNumber: '4000000000000001',
+      };
+    });
+    const handler = new CreatePurchaseHandler({ execute });
+
+    const response = await handler.handle({
+      method: 'POST',
+      path: '/api/partner/events/9d75a8aa-9a2d-4a93-89f4-7522e4ef08dd/purchases',
+      params: {
+        eventId: '9d75a8aa-9a2d-4a93-89f4-7522e4ef08dd',
+      },
+      query: {},
+      headers: {},
+      body: {
+        buyerEmail: 'ana@example.com',
+        cardNumber: '4000000000000001',
+      },
+    });
+
+    expect(reservationCompleted).toBe(true);
+    expect(response).toEqual({
+      status: 202,
+      body: {
+        ticketId: '51d1d5d9-cfa8-4dbb-a9f7-a1263c3fef70',
+        code: 'K8P4N2Q7RT',
+        status: 'pending',
+      },
+    });
+  });
 });

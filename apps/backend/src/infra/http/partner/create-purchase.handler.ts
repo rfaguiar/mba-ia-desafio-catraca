@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { InternalAppError } from '../../../domain/_shared/errors.js';
 import { PartnerInvalidRequestError } from '../../../domain/partner/errors.js';
 import type {
   CreatePartnerPurchaseInput,
@@ -16,6 +17,12 @@ const partnerPurchaseBodySchema = z
     cardNumber: z.string().regex(/^[0-9]{16}$/u),
   })
   .strict();
+
+const partnerPurchaseResponseSchema = z.object({
+  ticketId: z.uuid(),
+  code: z.string().min(1),
+  status: z.literal('pending'),
+});
 
 export type PartnerPurchaseBody = z.infer<typeof partnerPurchaseBodySchema>;
 
@@ -42,9 +49,11 @@ export class CreatePurchaseHandler implements Handler {
       eventId: request.params['eventId'] ?? '',
       ...body,
     });
+    const response = partnerPurchaseResponseSchema.safeParse(output);
+    if (!response.success) throw new InternalAppError();
     return {
       status: 202,
-      body: output,
+      body: response.data,
     };
   }
 }
