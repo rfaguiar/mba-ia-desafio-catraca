@@ -34,6 +34,9 @@ export async function runUp() {
     ]),
   );
 
+  console.log('Parando o backend antes do seed...');
+  await run('docker', ['compose', 'stop', 'backend']);
+
   console.log('Aplicando migrações e seed...');
   const databaseEnvironment = {
     ...process.env,
