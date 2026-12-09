@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- Status: fase 2 em andamento; step 7 concluído
+- Status: fase 2 concluída preliminarmente; steps 5–8 encerrados
 - Branch: `feature/F05-experiencia-do-participante-fase-02`
 - Início: 2026-12-08T17:07:00Z
 - Escopo: fase 2 — HTTP seguro e BFF
@@ -20,6 +20,7 @@
 | 5 | Listagem Fastify | concluído | `299a527`; correção `088f4dd` | red pelo handler ausente; 16/16 testes HTTP verdes; `npm run gates` verde com 39/39 integrações e 26/26 E2E; lint, typecheck, arquitetura, build e `git diff --check` verdes; `code-simplifier` sem alteração; 47/500 linhas produtivas | API-MY-TICKETS-01/03: `401` sem sessão, `403` para papel indevido, `200` sanitizado e coleção vazia sem identidade do cliente | revisão inicial Standards 1 / Spec 1; re-revisão Standards 0 / Spec 0 | autenticação permanece exclusivamente no middleware; o handler pressupõe o principal injetado pela rota protegida |
 | 6 | Isolamento de conta | concluído | `c92ed53`; correções `50148a0` e `0aedfe0` | integração real red pela reaplicação consumida do corpo; 3/3 focados verdes e 44/44 integrações; `npm run gates` verde com 26/26 E2E; lint, typecheck, arquitetura, build, scan e `git diff --check` verdes; `code-simplifier` sem alteração; 0/500 linhas produtivas | API-MY-TICKETS-01/02/03 e R13: A recebe todos os próprios em ordem, B não recebe A, parceiro não aparece e visitante/organizador não observam ingressos | revisão da correção de histórico Standards 1 / Spec 0; re-revisão Standards 0 / Spec 0 | o teste filtra os IDs do fixture para provar ordem relativa sem assumir que a conta não possui histórico legítimo anterior |
 | 7 | BFF de Meus ingressos | concluído | `830f432` | red pelo cliente ausente; 8/8 unitários do cliente, 19/19 testes web focados e 2/2 BFF reais verdes; `npm run gates` verde com 44/44 integrações e 26/26 E2E; lint, typecheck, arquitetura, build, scan e `git diff --check` verdes; `code-simplifier` sem alteração; 95/500 linhas produtivas | API-MY-TICKETS-01/03 na origem web: cookie opaco, `401`, `200`, corpo/lista vazia, forma sanitizada e ausência de URL/token interno | revisão inicial Standards 1 / Spec 0; rastreabilidade encerrada no diário | o Route Handler genérico já provia o repasse seguro; este slice adicionou o cliente tipado e provas unitárias/integração sem duplicar proxy |
+| 8 | BFF de compra | concluído | `b676792` | red ao aceitar `202 confirmed`; 23/23 testes web focados e integração BFF 1/1 verdes; `npm run gates` verde com 44/44 integrações e 26/26 E2E; lint, typecheck, arquitetura, build, scan e `git diff --check` verdes; `code-simplifier` sem alteração; 9/500 linhas produtivas | API-PURCHASE-01/02/03: somente cartão no payload, identidade pela sessão, `202 pending`, `409 sold_out`, `404 event_not_available`, status/corpo opacos e sem URL interna | Standards 0; Spec 1 por rastreabilidade, corrigida no diário | o cliente reutiliza a operação de F04 e rejeita respostas de criação que não sejam `pending`/não checado, sem recriar autorização, reserva ou regra de sold out |
 
 ## Evidências de validação
 
@@ -40,6 +41,8 @@
   os ingressos históricos próprios sem aceitar a identidade fornecida pelo cliente.
 - O step 7 usa somente `/api/me/tickets` na origem web e copia para tipos
   públicos estritos, descartando qualquer campo privado anexado pelo upstream.
+- O step 8 consome a resposta canônica de F04 e prova no BFF os status
+  `202`, `409` e `404` sem expor Fastify, cartão, token ou identidade interna.
 - A integração do step 4 consulta `pg_indexes` e falha se o
   `ix_tickets_participant_created` ou sua definição parcial/descendente
   desaparecer; também prova as FKs `tickets.participant_id → users.id` e
