@@ -2,11 +2,11 @@
 
 ## Estado atual
 
-- Status: fase 1 implementada; PR pendente
-- Branch: `feature/F06-api-de-parceiros-fase-01`
+- Status: fase 2 em implementação
+- Branch: `feature/F06-api-de-parceiros-fase-02`
 - Início: 2026-12-09T18:27:27.209Z
-- Escopo: fase 1 — steps 1–4
-- Baseline: `35066b5` (`master`, PR #26 mergeado)
+- Escopo: fase 2 — steps 5–8
+- Baseline: `8f19c1a` (`master`, PR #27 mergeado)
 - Dependências: F01, F03 e F04 concluídas na baseline
 
 ## Slices auditáveis
@@ -17,6 +17,7 @@
 | 2 | Configuração da chave | concluído | `c22189f`; correções `995577d`, `9810563` e `a2bb85c` | red por chave ainda aceita/ausente, runtime sem propagação e literal legado no validador; 9/9 focados + 3/3 de configuração, lint raiz/backend, typecheck, arquitetura, build, `git diff --check`, scan de segredos e gates oficiais verdes | prerequisite `PARTNER_API_KEY`; API-AUTH-01/02 e E2E-SANITIZATION-01 | re-revisão de `a2bb85c`: Standards 1 documental / Spec 0; hash corrigido nesta auditoria | chave local determinística de 32 caracteres; sem default, Compose/backend-only e sem prefixo web |
 | 3 | Erros públicos do parceiro | concluído | `822bfe3`; correção `f18993c`; auditorias `cdd6ffe`, `625ddee` e `f884fee` | red por boundary ausente; 22/22 focados, lint, typecheck, arquitetura, build, `git diff --check` e scan de segredos verdes | API-AUTH-01/02, API-PURCHASE-02 a API-PURCHASE-07 e API-TICKET-02 | revisão final de `f884fee`: Standards 0 / Spec 0 | erros F06 ficam no domínio parceiro e o mapeador central sanitiza mensagens/detalhes |
 | 4 | Gate de autenticação | concluído | `0aedfca`; correções `778c6d9` e `24a1102` | red por middleware/hook/redação ausentes, opt-in buracável e hook síncrono no caminho válido; 9/9 focados e 373/373 backend unitários verdes; lint, typecheck, arquitetura, build, `git diff --check`, scan de segredos e gates oficiais verdes | API-AUTH-01/02, E2E-PRECEDENCE-01 e E2E-SANITIZATION-01 | revisão final de `24a1102`: Standards 0 / Spec 0; corrige `discussion_r4862510011` do PR #27 | comparação por digest timing-safe, sem trim, duplicidade recusada e hook assíncrono herdado por todo `/api/partner` antes do parser |
+| 5 | Catálogo público adaptado | concluído | pendente deste slice | red por boundary ausente; 3/3 focados; `npm run gates`, integração 48/48 e E2E crítico 38/38 verdes; `git diff --check` e scan de segredos verdes | SVC-CATALOG-01, API-CATALOG-01, E2E-API-01 e integração catálogo F03/F06 | pendente após o commit | F03 publica `availableSeats` no read model; F06 não recalcula vagas e remove campos internos |
 
 ## Evidências de validação
 

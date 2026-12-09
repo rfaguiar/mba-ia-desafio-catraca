@@ -47,6 +47,7 @@ export class EventPrismaQueries implements EventQueries {
     return rows.map((row) => ({
       ...row,
       startsAt: new Date(row.startsAt),
+      availableSeats: Math.max(0, row.capacity - row.occupiedSeats),
     }));
   }
 }

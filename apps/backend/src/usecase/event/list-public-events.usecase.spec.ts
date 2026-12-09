@@ -13,6 +13,7 @@ const publishedEvent: PublicEventReadModel = {
   location: 'Rua das Artes, 100',
   capacity: 10,
   occupiedSeats: 3,
+  availableSeats: 7,
   priceCents: 10000,
 };
 
