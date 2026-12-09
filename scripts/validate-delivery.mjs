@@ -19,7 +19,7 @@ for (const required of [
   'organizer-a@catraca.local',
   'organizer-b@catraca.local',
   'participant@catraca.local',
-  'catraca-local-partner-key',
+  'catraca-local-partner-api-key-v1',
   'https://github.com/rfaguiar/mba-ia-desafio-catraca/pulls',
 ]) {
   if (!readme.includes(required)) {
