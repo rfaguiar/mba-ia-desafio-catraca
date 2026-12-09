@@ -48,7 +48,6 @@ describe('PartnerApiKeyMiddleware', () => {
         {
           method: 'POST',
           path: '/api/partner/events/:eventId/purchases',
-          requiresPartnerApiKey: true,
           handler: { handle: handler },
         },
       ],
@@ -76,7 +75,6 @@ describe('PartnerApiKeyMiddleware', () => {
           {
             method: 'GET',
             path: '/api/partner/events',
-            requiresPartnerApiKey: true,
             handler: { handle: vi.fn() },
           },
         ],

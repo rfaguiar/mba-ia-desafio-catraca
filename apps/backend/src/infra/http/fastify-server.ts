@@ -11,6 +11,8 @@ import type { PartnerApiKeyMiddleware } from './middleware/partner-api-key.js';
 import type { SameOriginMiddleware } from './middleware/same-origin.js';
 import type { HttpMethod, HttpRequest, HttpRoute } from './types.js';
 
+const partnerApiPrefix = '/api/partner';
+
 type BuildFastifyServerInput = {
   routes: HttpRoute[];
   sessionAuthentication?: Pick<
@@ -90,7 +92,7 @@ function ensureAuthenticationConfigured(
     );
   }
   if (
-    input.routes.some((route) => route.requiresPartnerApiKey) &&
+    input.routes.some(isPartnerRoute) &&
     !input.partnerApiKeyAuthentication
   ) {
     throw new InternalAppError(
@@ -110,20 +112,48 @@ function registerRoutes(
     | Pick<PartnerApiKeyMiddleware, 'authenticate'>
     | undefined,
 ): void {
+  registerRouteSet(
+    app,
+    routes.filter((route) => !isPartnerRoute(route)),
+    sessionAuthentication,
+    sameOrigin,
+  );
+
+  const partnerRoutes = routes.filter(isPartnerRoute);
+  if (partnerRoutes.length === 0) return;
+
+  app.register(
+    (partnerApp) => {
+      partnerApp.addHook('onRequest', (request) => {
+        if (!partnerApiKeyAuthentication) throw new InternalAppError();
+        partnerApiKeyAuthentication.authenticate(request);
+      });
+      registerRouteSet(
+        partnerApp,
+        partnerRoutes.map((route) => ({
+          ...route,
+          path: route.path.slice(partnerApiPrefix.length) || '/',
+        })),
+        sessionAuthentication,
+        sameOrigin,
+      );
+    },
+    { prefix: partnerApiPrefix },
+  );
+}
+
+function registerRouteSet(
+  app: FastifyInstance,
+  routes: HttpRoute[],
+  sessionAuthentication:
+    | Pick<SessionAuthenticationMiddleware, 'authenticate'>
+    | undefined,
+  sameOrigin: Pick<SameOriginMiddleware, 'assertAllowed'> | undefined,
+): void {
   for (const route of routes) {
     app.route({
       method: route.method,
       url: route.path,
-      ...(route.requiresPartnerApiKey
-        ? {
-            onRequest(request: FastifyRequest) {
-              if (!partnerApiKeyAuthentication) throw new InternalAppError();
-              partnerApiKeyAuthentication.authenticate(
-                toHttpRequest(route.method, request),
-              );
-            },
-          }
-        : {}),
       handler: async (request, reply) =>
         handleRoute(
           route,
@@ -134,6 +164,13 @@ function registerRoutes(
         ),
     });
   }
+}
+
+function isPartnerRoute(route: HttpRoute): boolean {
+  return (
+    route.path === partnerApiPrefix ||
+    route.path.startsWith(`${partnerApiPrefix}/`)
+  );
 }
 
 function registerErrorHandler(app: FastifyInstance): void {

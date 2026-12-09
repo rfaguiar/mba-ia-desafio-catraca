@@ -28,5 +28,4 @@ export type HttpRoute = {
   handler: Handler;
   requiresAuthentication?: boolean;
   requiresSameOrigin?: boolean;
-  requiresPartnerApiKey?: boolean;
 };

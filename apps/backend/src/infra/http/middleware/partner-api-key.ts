@@ -9,7 +9,7 @@ export class PartnerApiKeyMiddleware {
     this.expectedDigest = digest(apiKey);
   }
 
-  authenticate(request: HttpRequest): void {
+  authenticate(request: Pick<HttpRequest, 'headers'>): void {
     const provided = request.headers['x-api-key'];
     if (typeof provided !== 'string') throw new PartnerUnauthorizedError();
     if (!timingSafeEqual(this.expectedDigest, digest(provided))) {
