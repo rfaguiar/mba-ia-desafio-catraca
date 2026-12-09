@@ -21,7 +21,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "test:unit": "vitest run tests/unit --passWithNoTests && npm run test --workspaces --if-present",
-    "test:integration": "vitest run tests/integration --passWithNoTests",
+    "test:integration": "vitest run tests/integration --passWithNoTests --no-file-parallelism --maxWorkers=1",
     "test:e2e": "playwright test",
     "architecture": "npm run architecture --workspace @catraca/backend"
   },

@@ -184,6 +184,7 @@ const stepScopes = new Map([
     [
       /^docs\/prd_progress\.json$/u,
       /^docs\/F05-experiencia-do-participante\/implementation-progress\.md$/u,
+      /^package\.json$/u,
       /^scripts\/gates\.mjs$/u,
       /^scripts\/validate-f05-progress\.mjs$/u,
       /^tests\/unit\/f05-progress\.test\.mjs$/u,
