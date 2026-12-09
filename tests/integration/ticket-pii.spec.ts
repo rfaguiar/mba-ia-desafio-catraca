@@ -83,7 +83,7 @@ test('keeps the complete card out of persistence, responses and backend logs', a
   const { stdout, stderr } = await exec(
     'docker',
     ['compose', 'logs', '--no-color', 'backend'],
-    { cwd: process.cwd() },
+    { cwd: process.cwd(), maxBuffer: 16 * 1024 * 1024 },
   );
   for (const observable of [
     body,
