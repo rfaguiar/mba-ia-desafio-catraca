@@ -133,6 +133,33 @@ test('cleans an invalid card without partial confirmation', async ({ page }) => 
   expect(await page.content()).not.toContain('400000000000001');
 });
 
+test('keeps purchase independent from optional reconciliation', async ({
+  page,
+}) => {
+  const event = await createPublishedEvent({
+    capacity: 1,
+    name: 'Compra sem reconciliação E2E',
+  });
+  await login(page);
+  await page.route('**/api/me/tickets', async (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: 'internal_error' }),
+    }),
+  );
+  await page.goto('/');
+
+  const card = eventCard(page, event.name);
+  await card.getByLabel('Cartão').fill('4000000000000001');
+  await card.getByRole('button', { name: 'Comprar ingresso' }).click();
+
+  await expect(card.getByText('Pendente', { exact: true })).toBeVisible();
+  await expect(prisma.ticket.count({
+    where: { eventId: event.id },
+  })).resolves.toBe(1);
+});
+
 test('allows another purchase after a declined ticket is reloaded', async ({
   page,
 }) => {
@@ -186,6 +213,31 @@ test('shows the exact sold-out message without a purchase action', async ({
     name: 'Ingresso esgotado E2E',
   });
   await login(page);
+  const participant = await prisma.user.findUniqueOrThrow({
+    where: { email: 'participant@catraca.local' },
+  });
+  const restoredTicketId = randomUUID();
+  await prisma.ticket.create({
+    data: {
+      id: restoredTicketId,
+      eventId: event.id,
+      participantId: participant.id,
+      channel: 'web',
+      buyerEmail: null,
+      priceCents: 10_000,
+      code: 'SOLDREST1',
+      status: 'confirmed',
+    },
+  });
+  await page.evaluate(
+    ([principalId, soldEventId, ticketId]) => {
+      localStorage.setItem(
+        `catraca:purchase:${principalId}:${soldEventId}`,
+        ticketId,
+      );
+    },
+    [participant.id, event.id, restoredTicketId],
+  );
   await page.goto('/');
   const card = eventCard(page, event.name);
 
@@ -194,9 +246,10 @@ test('shows the exact sold-out message without a purchase action', async ({
     .filter({ hasText: 'Ingressos esgotados' });
   await expect(soldOut).toHaveText('Ingressos esgotados');
   await expect(card.getByRole('button', { name: 'Comprar ingresso' })).toHaveCount(0);
+  await expect(card.getByText('Confirmado', { exact: true })).toHaveCount(0);
   await expect(prisma.ticket.count({
     where: { eventId: event.id },
-  })).resolves.toBe(0);
+  })).resolves.toBe(1);
 });
 
 test('converges a purchase race to the sold-out state', async ({ page }) => {

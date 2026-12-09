@@ -48,6 +48,8 @@ test('returns the visitor to the chosen event after authentication', async ({
   });
 
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Rascunho A' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Cancelado A' })).toHaveCount(0);
   const eventCard = page.getByRole('article').filter({
     has: page.getByRole('heading', { name: 'Publicado A' }),
   });
@@ -80,5 +82,7 @@ test('returns the visitor to the chosen event after authentication', async ({
   await expect(
     page.getByRole('heading', { name: 'Publicado A' }),
   ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rascunho A' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Cancelado A' })).toHaveCount(0);
   expect(purchaseRequests).toEqual([]);
 });

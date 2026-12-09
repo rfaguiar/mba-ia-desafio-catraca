@@ -36,7 +36,9 @@ export function PurchaseTicketForm({
   const [restoreFailed, setRestoreFailed] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const submitting = useRef(false);
-  const knownTicketIds = useRef<Set<string>>(new Set());
+  const knownTicketIds = useRef<Promise<Set<string> | null>>(
+    Promise.resolve(new Set()),
+  );
 
   useEffect(() => {
     setRestoring(true);
@@ -70,8 +72,8 @@ export function PurchaseTicketForm({
           }
           return;
         }
+        if (initiallySoldOut) return;
         setTicket(restored);
-        setSoldOut(false);
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -94,7 +96,7 @@ export function PurchaseTicketForm({
     return () => {
       active = false;
     };
-  }, [eventId, participantId, restoreAttempt]);
+  }, [eventId, participantId, initiallySoldOut, restoreAttempt]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -108,13 +110,13 @@ export function PurchaseTicketForm({
     submitting.current = true;
     setPending(true);
     setMessage('');
-    let purchaseAttempted = false;
+    knownTicketIds.current = listParticipantTickets()
+      .then(
+        (owned) =>
+          new Set(owned.tickets.map((item) => item.ticketId)),
+      )
+      .catch(() => null);
     try {
-      const owned = await listParticipantTickets();
-      knownTicketIds.current = new Set(
-        owned.tickets.map((item) => item.ticketId),
-      );
-      purchaseAttempted = true;
       const created = await purchaseTicket(eventId, cardNumber);
       setTicket(created);
       setSoldOut(false);
@@ -130,10 +132,6 @@ export function PurchaseTicketForm({
         );
       }
     } catch (error) {
-      if (!purchaseAttempted) {
-        setMessage('Não foi possível verificar seus ingressos antes da compra.');
-        return;
-      }
       if (error instanceof TicketApiError) {
         if (error.code === 'sold_out') {
           setSoldOut(true);
@@ -162,11 +160,16 @@ export function PurchaseTicketForm({
     setReconciling(true);
     setMessage('');
     try {
+      const knownIds = await knownTicketIds.current;
       const { tickets } = await listParticipantTickets();
+      if (!knownIds) {
+        setMessage('Não foi possível consultar Meus ingressos.');
+        return;
+      }
       const candidates = tickets.filter(
         (item) =>
           item.event.id === eventId &&
-          !knownTicketIds.current.has(item.ticketId),
+          !knownIds.has(item.ticketId),
       );
       if (candidates.length === 0) {
         setMessage('Ainda não foi possível confirmar o estado da compra');
