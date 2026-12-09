@@ -1,4 +1,6 @@
+import { InternalAppError } from '../../domain/_shared/errors.js';
 import type { ReserveTicketPartnerInput } from '../../domain/ticket/reserve-ticket.input.js';
+import type { ReserveTicketOutput } from '../ticket/reserve-ticket.dto.js';
 
 export type CreatePartnerPurchaseInput = Readonly<{
   eventId: string;
@@ -20,5 +22,16 @@ export function toPartnerReservationInput(
     channel: 'partner',
     buyerEmail: input.buyerEmail,
     cardNumber: input.cardNumber,
+  };
+}
+
+export function toPartnerPurchaseOutput(
+  reservation: ReserveTicketOutput,
+): CreatePartnerPurchaseOutput {
+  if (reservation.status !== 'pending') throw new InternalAppError();
+  return {
+    ticketId: reservation.ticketId,
+    code: reservation.code,
+    status: reservation.status,
   };
 }

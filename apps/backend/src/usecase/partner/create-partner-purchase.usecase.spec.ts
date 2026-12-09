@@ -18,7 +18,7 @@ describe('CreatePartnerPurchaseUseCase', () => {
       'execute'
     >;
 
-    await new CreatePartnerPurchaseUseCase(reserveTicket).execute({
+    const output = await new CreatePartnerPurchaseUseCase(reserveTicket).execute({
       eventId: '9d75a8aa-9a2d-4a93-89f4-7522e4ef08dd',
       buyerEmail: 'ana@example.com',
       cardNumber: '4000000000000001',
@@ -31,5 +31,10 @@ describe('CreatePartnerPurchaseUseCase', () => {
       cardNumber: '4000000000000001',
     });
     expect(execute.mock.calls[0]?.[0]).not.toHaveProperty('actorId');
+    expect(output).toEqual({
+      ticketId: '51d1d5d9-cfa8-4dbb-a9f7-a1263c3fef70',
+      code: 'K8P4N2Q7RT',
+      status: 'pending',
+    });
   });
 });

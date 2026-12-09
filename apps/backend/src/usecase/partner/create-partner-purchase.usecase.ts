@@ -1,7 +1,8 @@
-import type { ReserveTicketOutput } from '../ticket/reserve-ticket.dto.js';
 import type { ReserveTicketUseCase } from '../ticket/reserve-ticket.usecase.js';
 import {
   type CreatePartnerPurchaseInput,
+  type CreatePartnerPurchaseOutput,
+  toPartnerPurchaseOutput,
   toPartnerReservationInput,
 } from './create-partner-purchase.dto.js';
 
@@ -12,7 +13,9 @@ export class CreatePartnerPurchaseUseCase {
 
   async execute(
     input: CreatePartnerPurchaseInput,
-  ): Promise<ReserveTicketOutput> {
-    return this.reserveTicket.execute(toPartnerReservationInput(input));
+  ): Promise<CreatePartnerPurchaseOutput> {
+    const reservation = await this.reserveTicket
+      .execute(toPartnerReservationInput(input));
+    return toPartnerPurchaseOutput(reservation);
   }
 }
