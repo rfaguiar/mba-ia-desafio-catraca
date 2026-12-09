@@ -2,11 +2,11 @@
 
 ## Estado atual
 
-- Status: fase 2 implementada; PR pendente
-- Branch: `feature/F06-api-de-parceiros-fase-02`
+- Status: fase 3 em implementação
+- Branch: `feature/F06-api-de-parceiros-fase-03`
 - Início: 2026-12-09T18:27:27.209Z
-- Escopo: fase 2 — steps 5–8
-- Baseline: `8f19c1a` (`master`, PR #27 mergeado)
+- Escopo: fase 3 — steps 9–11
+- Baseline: `105e5a7` (`master`, PR #28 mergeado)
 - Dependências: F01, F03 e F04 concluídas na baseline
 
 ## Slices auditáveis
@@ -21,6 +21,7 @@
 | 6 | Rota de eventos | concluído | `104c6ac`; correção `125f7c4`; auditoria `652e6b4` | red por handler/rota ausentes; 2/2 focados; `npm run gates` verde, incluindo regressão integração 48/48 e E2E 38/38; smoke F06 Fastify/PostgreSQL: 10 itens com shape exato e 401 sem chave; `git diff --check` e scan de segredos verdes | IDs tocados parcialmente nesta fase: API-CATALOG-01, E2E-API-01 e E2E-FOUNDATION-01 | revisão inicial: Standards 2 / Spec 0; re-revisão global da auditoria `652e6b4` e posteriores: Standards 0 / Spec 0 | schema de resposta fica no handler por convenção estrutural do repositório; rota usa encapsulamento `/api/partner` existente e teste consome `.env.test` |
 | 7 | Resumo de ingresso adaptado | concluído | `34ae71c` | red por boundary ausente; 5/5 focados; `npm run gates` verde, incluindo regressão integração 48/48 e E2E 38/38; `git diff --check` e scan de segredos verdes | IDs tocados parcialmente: SVC-TICKET-01/02, API-TICKET-01/02 e E2E-API-02; runtime específico no step 8 | revisão `34ae71c`: Standards 0 / Spec 0 | adapter F04 aceita qualquer canal, projeta cinco campos e converte ausência ao erro público `ticket_not_found`; inclui implementação in-memory |
 | 8 | Rota de consulta | concluído | `83b554f`; corretivo PR #28 `81bfd5c` | red por handler/rota ausentes; 5 casos novos no slice, suíte HTTP completa 8/8 após corretivo; `npm run gates` verde, incluindo regressão integração 48/48 e E2E 38/38; smoke F06 Fastify/PostgreSQL: 200 com shape exato, inválido 404 e sem chave 401; `git diff --check` e scan de segredos verdes | IDs tocados parcialmente nesta fase: SVC-TICKET-01/02, API-TICKET-01/02, E2E-API-02 e E2E-PRECEDENCE-01 | revisão `83b554f`: Standards 0 / Spec 0; revisão `81bfd5c`: Standards 0 / Spec 0 | ID inválido é normalizado para `ticket_not_found`; rota lê qualquer canal pelo mesmo estado F04; saída interna inválida vira `500 internal_error` sem detalhes |
+| 9 | Schema estrito de compra | concluído | este commit | red por módulo de schema ausente; 11/11 focados verdes; `npm run gates` e `git diff --check` executados antes do commit | IDs tocados parcialmente: SVC-PURCHASE-02, API-PURCHASE-02/03/04/05 e E2E-PRECEDENCE-01 | pendente revisão isolada do commit | schema fica no futuro handler, seguindo a convenção estrutural já adotada nas rotas F06; body exige e-mail/cartão, rejeita adicionais, normaliza contato e falha sem eco dos dados |
 
 ## Evidências de validação
 
