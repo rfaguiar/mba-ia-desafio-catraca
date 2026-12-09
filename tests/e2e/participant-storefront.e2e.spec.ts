@@ -11,6 +11,7 @@ if (!databaseUrl) {
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
+const createdParticipantEmails = new Set<string>();
 
 test.afterEach(async ({ context }) => {
   const tokenHashes = (await context.cookies())
@@ -20,6 +21,12 @@ test.afterEach(async ({ context }) => {
     await prisma.session.deleteMany({
       where: { tokenHash: { in: tokenHashes } },
     });
+  }
+  if (createdParticipantEmails.size > 0) {
+    await prisma.user.deleteMany({
+      where: { email: { in: [...createdParticipantEmails] } },
+    });
+    createdParticipantEmails.clear();
   }
 });
 
@@ -61,11 +68,13 @@ test('returns the visitor to the chosen event after authentication', async ({
   expect(new URL(page.url()).searchParams.get('next')).toBe(
     `/#event-${eventId}`,
   );
-  await page.getByRole('link', { name: 'Entrar' }).click();
 
-  await page.getByLabel('E-mail').fill('participant@catraca.local');
+  const email = `visitor-${Date.now()}@catraca.local`;
+  createdParticipantEmails.add(email);
+  await page.getByLabel('Nome').fill('Visitante F05');
+  await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha').fill('Catraca123!');
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Criar conta' }).click();
 
   await expect(page).toHaveURL(`/#event-${eventId}`);
   await expect(
