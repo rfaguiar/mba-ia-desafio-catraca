@@ -19,4 +19,13 @@
 - revisões isoladas Standards/Spec encerradas em 0/0 nos boundaries corrigidos.
 
 O número e a URL do PR, bem como o encerramento dos comentários de revisão,
-serão acrescentados após a abertura e a análise final.
+foram produzidos na execução desta fase:
+
+- PR: https://github.com/rfaguiar/mba-ia-desafio-catraca/pull/26
+- revisão do GitHub Copilot: solicitada uma única vez;
+- primeira execução do check `gates`: falhou por hash de Markdown calculado
+  com CRLF no Windows e validado como LF no Linux;
+- correção: `be04fb9` normalizou line endings e `3d6f87b` preservou bytes
+  inválidos via mapeamento Latin-1 1:1, sem modificar os relatórios;
+- o encerramento dos comentários e o resultado do novo CI serão registrados
+  depois do push atualizado.
