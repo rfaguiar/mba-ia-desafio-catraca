@@ -51,6 +51,7 @@ describe('ticket API browser client', () => {
   test.each([
     [409, 'sold_out'],
     [422, 'invalid_request'],
+    [404, 'event_not_available'],
   ])('preserves the stable purchase error %s', async (status, code) => {
     vi.stubGlobal(
       'fetch',
@@ -70,6 +71,30 @@ describe('ticket API browser client', () => {
       code,
     });
 
+  });
+
+  test('rejects a successful purchase response that is not pending', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json({
+          ticketId: 'ticket-1',
+          code: 'K8P4N2Q7RT',
+          eventId: 'event-1',
+          status: 'confirmed',
+          checkedIn: false,
+          priceCents: 10_000,
+          createdAt: '2027-01-10T18:00:00.000Z',
+        }, { status: 202 }),
+      ),
+    );
+
+    await expect(
+      purchaseTicket('event-1', '4000000000000001'),
+    ).rejects.toMatchObject({
+      status: 502,
+      code: 'invalid_backend_response',
+    });
   });
 
   test('reads a purchase through the authenticated production boundary', async () => {

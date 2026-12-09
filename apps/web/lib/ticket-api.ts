@@ -61,7 +61,7 @@ export async function purchaseTicket(
   if (!response.ok) {
     throw readApiError(response.status, body);
   }
-  return readTicketPurchase(body);
+  return readCreatedTicketPurchase(body);
 }
 
 export async function getTicketPurchase(
@@ -138,6 +138,14 @@ function readTicketPurchase(body: unknown): TicketPurchase {
     priceCents,
     createdAt,
   };
+}
+
+function readCreatedTicketPurchase(body: unknown): TicketPurchase {
+  const ticket = readTicketPurchase(body);
+  if (ticket.status !== 'pending' || ticket.checkedIn) {
+    throw new TicketApiError(502, 'invalid_backend_response');
+  }
+  return ticket;
 }
 
 function readParticipantTicketList(body: unknown): ParticipantTicketList {
