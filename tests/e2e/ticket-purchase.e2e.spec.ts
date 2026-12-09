@@ -67,7 +67,7 @@ test('purchases a pending ticket and recovers its confirmed state on reload', as
     card.getByRole('button', { name: 'Comprando...' }),
   ).toBeDisabled();
   releasePurchase();
-  await expect(card.getByText('pendente', { exact: true })).toBeVisible();
+  await expect(card.getByText('Pendente', { exact: true })).toBeVisible();
   await expect(card.getByLabel('Cartão')).toHaveCount(0);
   const persisted = await prisma.ticket.findFirstOrThrow({
     where: { eventId: event.id },
@@ -108,7 +108,7 @@ test('purchases a pending ticket and recovers its confirmed state on reload', as
   await reloaded
     .getByRole('button', { name: 'Tentar recuperar novamente' })
     .click();
-  await expect(reloaded.getByText('confirmado', { exact: true })).toBeVisible();
+  await expect(reloaded.getByText('Confirmado', { exact: true })).toBeVisible();
   await expect(reloaded).toContainText(persisted.code);
 });
 
@@ -126,7 +126,7 @@ test('cleans an invalid card without partial confirmation', async ({ page }) => 
 
   await expect(card.getByText('Cartão inválido', { exact: true })).toBeVisible();
   await expect(card.getByLabel('Cartão')).toHaveValue('');
-  await expect(card.getByText('pendente', { exact: true })).toHaveCount(0);
+  await expect(card.getByText('Pendente', { exact: true })).toHaveCount(0);
   await expect(prisma.ticket.count({
     where: { eventId: event.id },
   })).resolves.toBe(0);
@@ -145,7 +145,7 @@ test('allows another purchase after a declined ticket is reloaded', async ({
   const card = eventCard(page, event.name);
   await card.getByLabel('Cartão').fill('4000000000000002');
   await card.getByRole('button', { name: 'Comprar ingresso' }).click();
-  await expect(card.getByText('pendente', { exact: true })).toBeVisible();
+  await expect(card.getByText('Pendente', { exact: true })).toBeVisible();
 
   await expect
     .poll(
@@ -163,14 +163,14 @@ test('allows another purchase after a declined ticket is reloaded', async ({
   await page.reload();
 
   const reloaded = eventCard(page, event.name);
-  await expect(reloaded.getByText('recusado', { exact: true })).toBeVisible();
+  await expect(reloaded.getByText('Recusado', { exact: true })).toBeVisible();
   await reloaded
     .getByRole('button', { name: 'Tentar outro cartão' })
     .click();
   await reloaded.getByLabel('Cartão').fill('4000000000000001');
   await reloaded.getByRole('button', { name: 'Comprar ingresso' }).click();
 
-  await expect(reloaded.getByText('pendente', { exact: true })).toBeVisible();
+  await expect(reloaded.getByText('Pendente', { exact: true })).toBeVisible();
   await expect(prisma.ticket.count({
     where: { eventId: event.id },
   })).resolves.toBe(2);
@@ -191,6 +191,37 @@ test('shows the exact sold-out message without a purchase action', async ({
 
   await expect(card.getByText('Ingressos esgotados', { exact: true })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Comprar ingresso' })).toHaveCount(0);
+  await expect(prisma.ticket.count({
+    where: { eventId: event.id },
+  })).resolves.toBe(0);
+});
+
+test('does not fabricate a ticket when the purchase response is lost', async ({
+  page,
+}) => {
+  const event = await createPublishedEvent({
+    capacity: 1,
+    name: 'Falha de confirmação E2E',
+  });
+  await login(page);
+  await page.route(
+    `**/api/events/${event.id}/purchases`,
+    async (route) => route.abort('failed'),
+  );
+  await page.goto('/');
+
+  const card = eventCard(page, event.name);
+  await card.getByLabel('Cartão').fill('4000000000000001');
+  await card.getByRole('button', { name: 'Comprar ingresso' }).click();
+
+  await expect(
+    card.getByText('Não foi possível confirmar o estado da compra', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(card).toContainText('Consulte ou recarregue Meus ingressos.');
+  await expect(card.getByText('Pendente', { exact: true })).toHaveCount(0);
+  await expect(card.getByLabel('Cartão')).toHaveCount(0);
   await expect(prisma.ticket.count({
     where: { eventId: event.id },
   })).resolves.toBe(0);

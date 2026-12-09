@@ -29,6 +29,7 @@ export function PurchaseTicketForm({
   const [soldOut, setSoldOut] = useState(initiallySoldOut);
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
+  const [purchaseStateUnknown, setPurchaseStateUnknown] = useState(false);
   const [restoring, setRestoring] = useState(true);
   const [restoreFailed, setRestoreFailed] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
@@ -108,6 +109,7 @@ export function PurchaseTicketForm({
       const created = await purchaseTicket(eventId, cardNumber);
       setTicket(created);
       setSoldOut(false);
+      setPurchaseStateUnknown(false);
       try {
         window.localStorage.setItem(
           storageKey(participantId, eventId),
@@ -129,10 +131,12 @@ export function PurchaseTicketForm({
         ) {
           setMessage('Cartão inválido');
         } else {
-          setMessage('Não foi possível concluir a compra.');
+          setPurchaseStateUnknown(true);
+          setMessage('Não foi possível confirmar o estado da compra');
         }
       } else {
-        setMessage('Não foi possível concluir a compra.');
+        setPurchaseStateUnknown(true);
+        setMessage('Não foi possível confirmar o estado da compra');
       }
     } finally {
       submitting.current = false;
@@ -206,6 +210,22 @@ export function PurchaseTicketForm({
     );
   }
 
+  if (purchaseStateUnknown) {
+    return (
+      <section className="purchase-recovery-error" role="alert">
+        <p>{message}</p>
+        <p>Consulte ou recarregue Meus ingressos.</p>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => window.location.reload()}
+        >
+          Recarregar
+        </button>
+      </section>
+    );
+  }
+
   if (soldOut) {
     return <p className="purchase-sold-out">Ingressos esgotados</p>;
   }
@@ -247,11 +267,11 @@ function storageKey(participantId: string, eventId: string): string {
 
 function statusLabel(status: TicketPurchase['status']): string {
   const labels: Record<TicketPurchase['status'], string> = {
-    pending: 'pendente',
-    confirmed: 'confirmado',
-    declined: 'recusado',
-    cancelled: 'cancelado',
-    refunded: 'estornado',
+    pending: 'Pendente',
+    confirmed: 'Confirmado',
+    declined: 'Recusado',
+    cancelled: 'Cancelado',
+    refunded: 'Estornado',
   };
   return labels[status];
 }
