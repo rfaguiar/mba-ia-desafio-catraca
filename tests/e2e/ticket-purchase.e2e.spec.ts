@@ -246,7 +246,10 @@ test('shows the exact sold-out message without a purchase action', async ({
     .filter({ hasText: 'Ingressos esgotados' });
   await expect(soldOut).toHaveText('Ingressos esgotados');
   await expect(card.getByRole('button', { name: 'Comprar ingresso' })).toHaveCount(0);
-  await expect(card.getByText('Confirmado', { exact: true })).toHaveCount(0);
+  await expect(card.getByText('Confirmado', { exact: true })).toBeVisible();
+  await expect(
+    card.getByRole('button', { name: 'Tentar outro cartão' }),
+  ).toHaveCount(0);
   await expect(prisma.ticket.count({
     where: { eventId: event.id },
   })).resolves.toBe(1);
@@ -356,7 +359,7 @@ test('does not fabricate a ticket when the purchase response is lost', async ({
     .getByRole('button', { name: 'Consultar Meus ingressos' })
     .click();
   await expect(card).toContainText(
-    'Há ingressos novos em Meus ingressos. Confirme os detalhes antes de tentar novamente.',
+    'Há ingressos registrados em Meus ingressos. Confirme os detalhes antes de tentar novamente.',
   );
   await expect(card.getByText('Pendente', { exact: true })).toHaveCount(0);
   await expect(prisma.ticket.count({
@@ -408,7 +411,7 @@ test('keeps concurrent purchase recovery unresolved', async ({ page }) => {
     .getByRole('button', { name: 'Consultar Meus ingressos' })
     .click();
   await expect(card).toContainText(
-    'Há ingressos novos em Meus ingressos. Confirme os detalhes antes de tentar novamente.',
+    'Há ingressos registrados em Meus ingressos. Confirme os detalhes antes de tentar novamente.',
   );
   await expect(card.getByText('Pendente', { exact: true })).toHaveCount(0);
   await expect(card.getByText('Confirmado', { exact: true })).toHaveCount(0);

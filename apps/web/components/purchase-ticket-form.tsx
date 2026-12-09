@@ -36,9 +36,6 @@ export function PurchaseTicketForm({
   const [restoreFailed, setRestoreFailed] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const submitting = useRef(false);
-  const knownTicketIds = useRef<Promise<Set<string> | null>>(
-    Promise.resolve(new Set()),
-  );
 
   useEffect(() => {
     setRestoring(true);
@@ -72,7 +69,6 @@ export function PurchaseTicketForm({
           }
           return;
         }
-        if (initiallySoldOut) return;
         setTicket(restored);
       })
       .catch((error: unknown) => {
@@ -110,12 +106,6 @@ export function PurchaseTicketForm({
     submitting.current = true;
     setPending(true);
     setMessage('');
-    knownTicketIds.current = listParticipantTickets()
-      .then(
-        (owned) =>
-          new Set(owned.tickets.map((item) => item.ticketId)),
-      )
-      .catch(() => null);
     try {
       const created = await purchaseTicket(eventId, cardNumber);
       setTicket(created);
@@ -160,23 +150,16 @@ export function PurchaseTicketForm({
     setReconciling(true);
     setMessage('');
     try {
-      const knownIds = await knownTicketIds.current;
       const { tickets } = await listParticipantTickets();
-      if (!knownIds) {
-        setMessage('Não foi possível consultar Meus ingressos.');
-        return;
-      }
-      const candidates = tickets.filter(
-        (item) =>
-          item.event.id === eventId &&
-          !knownIds.has(item.ticketId),
+      const ownsEventTicket = tickets.some(
+        (item) => item.event.id === eventId,
       );
-      if (candidates.length === 0) {
+      if (!ownsEventTicket) {
         setMessage('Ainda não foi possível confirmar o estado da compra');
         return;
       }
       setMessage(
-        'Há ingressos novos em Meus ingressos. Confirme os detalhes antes de tentar novamente.',
+        'Há ingressos registrados em Meus ingressos. Confirme os detalhes antes de tentar novamente.',
       );
     } catch {
       setMessage('Não foi possível consultar Meus ingressos.');
@@ -206,47 +189,54 @@ export function PurchaseTicketForm({
 
   if (ticket) {
     return (
-      <section className="purchase-confirmation" role="status">
-        <p>
-          Status: <strong>{statusLabel(ticket.status)}</strong>
-        </p>
-        <dl>
-          <div>
-            <dt>Código</dt>
-            <dd>{ticket.code}</dd>
-          </div>
-          <div>
-            <dt>Valor pago</dt>
-            <dd>{priceFormatter.format(ticket.priceCents / 100)}</dd>
-          </div>
-        </dl>
-        {message && <p className="field-error">{message}</p>}
-        {ticket.status === 'declined' && (
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => {
-              let recoveryCleared = true;
-              try {
-                window.localStorage.removeItem(
-                  storageKey(participantId, eventId),
+      <>
+        <section className="purchase-confirmation" role="status">
+          <p>
+            Status: <strong>{statusLabel(ticket.status)}</strong>
+          </p>
+          <dl>
+            <div>
+              <dt>Código</dt>
+              <dd>{ticket.code}</dd>
+            </div>
+            <div>
+              <dt>Valor pago</dt>
+              <dd>{priceFormatter.format(ticket.priceCents / 100)}</dd>
+            </div>
+          </dl>
+          {message && <p className="field-error">{message}</p>}
+          {ticket.status === 'declined' && !soldOut && (
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => {
+                let recoveryCleared = true;
+                try {
+                  window.localStorage.removeItem(
+                    storageKey(participantId, eventId),
+                  );
+                } catch {
+                  recoveryCleared = false;
+                }
+                setTicket(null);
+                setMessage(
+                  recoveryCleared
+                    ? ''
+                    : 'Ingresso recusado; a tentativa anterior não pôde ser removida do navegador.',
                 );
-              } catch {
-                recoveryCleared = false;
-              }
-              setTicket(null);
-              setMessage(
-                recoveryCleared
-                  ? ''
-                  : 'Ingresso recusado; a tentativa anterior não pôde ser removida do navegador.',
-              );
-              setSoldOut(false);
-            }}
-          >
-            Tentar outro cartão
-          </button>
+                setSoldOut(false);
+              }}
+            >
+              Tentar outro cartão
+            </button>
+          )}
+        </section>
+        {soldOut && (
+          <p className="purchase-sold-out" role="status">
+            Ingressos esgotados
+          </p>
         )}
-      </section>
+      </>
     );
   }
 
