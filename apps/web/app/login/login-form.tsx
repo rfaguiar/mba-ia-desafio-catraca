@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
+import { authenticationPath } from '../../lib/navigation';
 import { useAuthSubmission } from '../../lib/use-auth-submission';
 
 type LoginFormProps = {
@@ -65,7 +66,10 @@ export function LoginForm({ destination }: LoginFormProps) {
         </button>
       </form>
       <p className="auth-switch">
-        Ainda não tem conta? <Link href="/register">Criar conta</Link>
+        Ainda não tem conta?{' '}
+        <Link href={authenticationPath('/register', destination)}>
+          Criar conta
+        </Link>
       </p>
     </section>
   );

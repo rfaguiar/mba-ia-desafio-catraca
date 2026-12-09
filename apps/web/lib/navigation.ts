@@ -1,5 +1,13 @@
 const LOCAL_ORIGIN = 'http://local.catraca';
 
+export function authenticationPath(
+  route: '/login' | '/register',
+  destination: string,
+): string {
+  const safeDestination = safeLocalDestination(destination);
+  return `${route}?next=${encodeURIComponent(safeDestination)}`;
+}
+
 export function safeLocalDestination(
   value: string | string[] | undefined,
   fallback = '/',
