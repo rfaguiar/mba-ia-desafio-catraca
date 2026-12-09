@@ -40,6 +40,8 @@ test('F05 done status validates canonical evaluator evidence', async () => {
     'eval-screenshots-2026-12-09T16-29-45Z/UI-STORE-01.png',
     'eval-screenshots-2026-12-09T16-29-45Z/E2E-NETWORK-01.png',
   ];
+  const finalReportPath =
+    'docs/F05-experiencia-do-participante/eval-report-2026-12-09T16-29-45Z.md';
 
   try {
     await git(directory, ['init']);
@@ -180,6 +182,13 @@ test('F05 done status validates canonical evaluator evidence', async () => {
       });
     await assert.doesNotReject(executeValidator());
 
+    await writeFile(
+      join(directory, finalReportPath),
+      reportContents[2].replaceAll('\n', '\r\n'),
+    );
+    await assert.doesNotReject(executeValidator());
+    await writeFile(join(directory, finalReportPath), reportContents[2]);
+
     const progressWithoutReport = JSON.parse(
       JSON.stringify({
         features: {
@@ -310,8 +319,6 @@ test('F05 done status validates canonical evaluator evidence', async () => {
     );
     await assert.rejects(executeValidator(), /checksum duplicated/u);
 
-    const finalReportPath =
-      'docs/F05-experiencia-do-participante/eval-report-2026-12-09T16-29-45Z.md';
     const finalReportLine = manifest
       .split('\n')
       .find((line) => line.endsWith(reportPaths[2]));

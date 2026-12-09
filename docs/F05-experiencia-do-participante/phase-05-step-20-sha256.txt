@@ -1,6 +1,6 @@
-9f91bda476e356983f7de4b03d46a9a1f85431dbf61872a19e06c4647a28cfea  docs/F05-experiencia-do-participante/eval-report-2026-12-09T15-15-33Z.md
-cea4e3f592b12e0155c2ba38961abfaf6396d4f3e2ef51ef5fccb703e52d7e43  docs/F05-experiencia-do-participante/eval-report-2026-12-09T15-57-59Z.md
-63fd5aff253c66ee1abde56bf74ac0d4a75c16d12792ac20e19cd7bb1c8491ab  docs/F05-experiencia-do-participante/eval-report-2026-12-09T16-29-45Z.md
+e1940c3c8b0dfacbf899f92918c8aaa81945fb1fb555911310494dd1aba3d65b  docs/F05-experiencia-do-participante/eval-report-2026-12-09T15-15-33Z.md
+2c801c7468cfdce39472f582e8ef2646c4ecd914a681808926bd2ac343fefb27  docs/F05-experiencia-do-participante/eval-report-2026-12-09T15-57-59Z.md
+fc5841e547fe97cc8ebd6dab7b134e13f1e93b7abc42ac1f594338cf12c2a65c  docs/F05-experiencia-do-participante/eval-report-2026-12-09T16-29-45Z.md
 eacb908e43ec9ccdde23f1b890e011c20534b1e3985ab86a4a6b1765af8fcfc4  docs/F05-experiencia-do-participante/eval-screenshots-2026-12-09T15-15-33Z/E2E-SOLD-OUT-01.png
 952d90ca00ec5704aa113b183b058099eca1207cfbf1a6cb0d8770789a018fa2  docs/F05-experiencia-do-participante/eval-screenshots-2026-12-09T15-15-33Z/E2E-VISITOR-01.png
 c677cc2458b9d0c0093d6e0ae97c274a61e693d5b815360ec6b2f7aa3b05107b  docs/F05-experiencia-do-participante/eval-screenshots-2026-12-09T15-15-33Z/UI-PURCHASE-02.png

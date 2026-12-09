@@ -179,8 +179,12 @@ if (progress.status === 'done') {
     }
     manifestPaths.add(artifactPath);
     const absolutePath = confinedArtifact(artifactPath);
+    const artifact = await readFile(absolutePath);
+    const normalizedArtifact = artifactPath.endsWith('.md')
+      ? Buffer.from(artifact.toString('utf8').replaceAll('\r\n', '\n'))
+      : artifact;
     const actualHash = createHash('sha256')
-      .update(await readFile(absolutePath))
+      .update(normalizedArtifact)
       .digest('hex');
     if (actualHash !== expectedHash) {
       throw new Error(`F05 evidence checksum mismatch: ${artifactPath}`);
