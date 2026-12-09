@@ -7,6 +7,7 @@ export async function runSeed(options?: {
   activateF04PaymentJobs?: boolean;
   databaseUrl?: string;
   resetF04Fixtures?: boolean;
+  resetF05Fixtures?: boolean;
 }): Promise<void> {
   const script = options?.activateF04PaymentJobs
     ? 'prisma:seed:f04-payment-jobs'
@@ -21,14 +22,23 @@ export async function runSeed(options?: {
       `npm.cmd run ${script} --workspace @catraca/backend`,
     ], {
       cwd: process.cwd(),
-      env: databaseEnvironment(options?.databaseUrl),
+      env: databaseEnvironment(
+        options?.databaseUrl,
+        options?.resetF05Fixtures,
+      ),
     });
     return;
   }
   await exec(
     'npm',
     ['run', script, '--workspace', '@catraca/backend'],
-    { cwd: process.cwd(), env: databaseEnvironment(options?.databaseUrl) },
+    {
+      cwd: process.cwd(),
+      env: databaseEnvironment(
+        options?.databaseUrl,
+        options?.resetF05Fixtures,
+      ),
+    },
   );
 }
 
@@ -54,8 +64,11 @@ export async function runMigrations(databaseUrl: string): Promise<void> {
 
 function databaseEnvironment(
   databaseUrl?: string,
+  resetF05Fixtures = false,
 ): NodeJS.ProcessEnv {
-  return databaseUrl
-    ? { ...process.env, DATABASE_URL: databaseUrl }
-    : process.env;
+  return {
+    ...process.env,
+    ...(databaseUrl ? { DATABASE_URL: databaseUrl } : {}),
+    ...(resetF05Fixtures ? { RESET_F05_FIXTURES: 'true' } : {}),
+  };
 }

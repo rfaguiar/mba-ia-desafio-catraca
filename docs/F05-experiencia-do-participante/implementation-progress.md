@@ -2,11 +2,11 @@
 
 ## Estado atual
 
-- Status: fase 4 concluída preliminarmente; steps 13–17 encerrados
-- Branch: `feature/F05-experiencia-do-participante-fase-04`
+- Status: fase 5 concluída; steps 18–21 encerrados
+- Branch: `feature/F05-experiencia-do-participante-fase-05`
 - Início: 2026-12-08T17:07:00Z
-- Escopo: fase 4 — Meus ingressos e estado após reload
-- Baseline: `94a7405` (`master`, PR #24 mergeado)
+- Escopo: fase 5 — Verificação integrada e PR
+- Baseline: `d430235` (`master`, PR #25 mergeado)
 - Dependências: F02, F03 e F04 concluídas na baseline
 
 ## Slices auditáveis
@@ -30,6 +30,10 @@
 | 15 | Código copiável | concluído | `970e88f`; correções `65035e0`, `8c03ea4` e auditoria `c24a0da` | red pelo botão ausente no E2E; 2/2 componentes, 67/67 testes web, cópia por teclado, clipboard integral, feedback e falha com seleção manual exercitados no browser | UI-COPY-01/E2E-COPY-01: botão acessível copia o código, mantém o texto visível e direciona o teclado ao fallback selecionado quando a API falha | revisão final Standards 0 / Spec 0 após fallback focado, teste de componente e audit | a leitura manual usa input readonly selecionável, sem URL, storage ou transformação do código |
 | 16 | Reload de status | concluído | `36612b1`; correção `a239ec6`; auditoria `bbef2ab` | prova inicial passou com fixture sintética; revisão exigiu fluxo real, então compra com final `0001`, observa worker persistido e recarrega `/my-tickets` com isolamento | API-RELOAD-01/UI-TICKETS-03/E2E-RELOAD-01: snapshot inicial pendente é substituído por confirmado após worker, mantendo `ticketId`/código e ocultando ingresso alheio | revisão final Standards 0 / Spec 0 após uso do fluxo real do worker | o teste não altera status diretamente e depende da decisão real do job de F04 |
 | 17 | Falha sem estado fabricado | concluído | `a884f70`; auditorias `bad92e7`, `2126ad0` e `aa2b5e0`; correção PR #25 `a7a8eed` | red pela saída de navegação ausente; 67/67 testes web, 3/3 E2E de erros e navegação SPA, lint, typecheck, build via runtime, scan e `git diff --check` verdes | UI-NETWORK-01/UI-PURCHASE-03/E2E-NETWORK-01: resposta perdida, sold out conhecido e corrida `409` não criam status ou ingresso local; cartão limpo; retry recarrega a página; navegação ida/volta reconsulta snapshot | revisão final Standards 0 / Spec 0; correções dos 3 comentários Copilot sem achados adicionais | a reconciliação permanece consulta-only; a ação “Abrir Meus ingressos” observa a fonte persistida sem reemitir compra e asserts de isolamento localizam cards por ID |
+| 18 | Jornadas cross-stack de vitrine | concluído | `dbae892`; auditoria `929e4fe` e correções `e11a24d`, `4d69bc9`, `c4ce19b`, `72d6cd2`, `ad9ca7c`, `d1941ca` | 4/4 Playwright focados verdes com browser, BFF, Fastify, PostgreSQL e worker reais; `validate-f05-progress.mjs`, `git diff --check` e teste do diário verdes | E2E-VISITOR-01, E2E-PARTICIPANT-01, E2E-PARTICIPANT-02 e E2E-SOLD-OUT-01: catálogo publicável, login seguro, `202 pending` com cartão `0001` e sold out | revisão final de `d1941ca`: Standards 0 / Spec 0; auditoria fechada em `929e4fe`; correções anteriores em `e11a24d`, `4d69bc9`, `c4ce19b`, `72d6cd2` e `ad9ca7c`; reload e rede observados incidentalmente serão aceitos no step 19 | sem alteração de produção; a execução focada restringe-se aos quatro seams públicos do step 18; o validador ganhou scopes auditáveis para 18–21 |
+| 19 | Jornadas cross-stack de ingressos | concluído | `0219389`; auditoria `f7a55d3`; correções `d90bd78`, `7de6d60`, `974c301`, `cf2d620`, `02f6408`, `c3d3229`, `2dbe250`, `e4416ca` | 6/6 Playwright focados verdes com browser, BFF, Fastify, PostgreSQL e worker reais; Node 24.20.0, Playwright 1.57.0, `validate-f05-progress.mjs`, `git diff --check` e teste do diário verdes | UI-TICKETS-01/02/03, UI-COPY-01, UI-NETWORK-01 e E2E-RELOAD-01, E2E-ISOLATION-01, E2E-COPY-01, E2E-NETWORK-01: vazio protegido, detalhes próprios, clipboard/fallback, confirmação persistida iniciando no snapshot `pending` e concluindo até 5 s, reload no mínimo após 5 s, isolamento e falha sem estado fabricado | revisão final de `f7a55d3`: Standards 0 / Spec 0; as correções anteriores fecharam timing/ledger e o timestamp foi corrigido no audit. A sugestão de aceitar status após 5 s foi recusada por violar contrato | sem status alterado diretamente; a resposta perdida já havia persistido a compra, mas a UI não inferiu seu resultado; confirmação posterior ao limite continua falhando |
+| 20 | Simplificação, gates e avaliação | concluído | `e0991aa`; correções `8101d37`, `ff49cfd`, `ae21acd`, `7405faa`, `6b36ce6`, `7de030e`, `868bfb4`, `1209bd8`, `1efeff3`, `92a236a`, `136477c`, `ac88a41`, `abbebdc`, `5ffd337`, `3907bb0`, `6b9b435`, `f70cdc2`, `be04fb9`, `3d6f87b`, `b5e6a1d`, `606cbdc`, `e1c6a13`, `65f4600`; auditorias `e383419`, `5f05f92`, `0b75954`, `119bd0a`, `00421af`, `329e830` | code-simplifier sem alteração; `npm run gates` final verde com Prisma, lint, typecheck, arquitetura, build, dependências, secrets, runtime, 48/48 integrações e 38/38 E2E; evaluator canônico `clean` | Persistent state, Configuration e todos os itens/ACs do Coverage Manifest; fixtures A/B, job `0001`, recompra com ingresso restaurado, sold out e scan integral de logs PII | revisão final de `f70cdc2`: Standards 0 / Spec 0; `e383419` fechou os artefatos, `5f05f92`–`6b9b435` endureceram integridade, `3d6f87b` preserva bytes e `65f4600` protege stop/start do worker com revisão 0/0 | relatório `eval-report-2026-12-09T16-29-45Z.md`: clean, 28 PASS, 0 FAIL/BLOCKED e 8/8 ACs verificadas |
+| 21 | PR de integração | concluído | `a361fc2`, `878e100`, `f0e2ffd`, `a43027f`, `be04fb9`, `3d6f87b`, `b5e6a1d`, `606cbdc`, `e1c6a13`, `65f4600`, `dc7d9c6`, `793700b`, `1265ffe`, `647ea38` | PR #26 publicado; revisão Copilot solicitada uma única vez; CI `gates` final verde; checksum portável e stop/start do worker corrigidos | plan step 21; PR para `master`; comentários lidos, corrigidos e threads resolvidos na mesma branch | preparação e correções CI/lifecycle Standards 0 / Spec 0; `647ea38` encerra a evidência final dos dois comentários resolvidos | review threads encerrados sem nova solicitação; PR permanece aberto aguardando integração humana |
 
 ## Evidências de validação
 
@@ -112,3 +116,22 @@ principal resolvido de F02. O visitante retorna ao login e a coleção só é
 carregada por sessão de participante no servidor.
 - O estado vazio, loading e erro não inferem posse ou status; todos mantêm a
 próxima observação ancorada em uma nova leitura da coleção autorizada.
+
+## Verificação da fase 5
+
+- Step 18: a suíte focada `participant-storefront` + `ticket-purchase`
+  terminou 4/4 verde em 12,6 s. O navegador observou catálogo público,
+  retorno seguro após login, compra com cartão final `0001`, confirmação
+  `pending` e resposta `409 sold_out`. Reload, worker, rede e isolamento também
+  aparecem nos arquivos de regressão, mas são incidentais e terão aceite
+  canônico no step 19.
+- Step 19: a suíte focada `participant-tickets` + cenários de
+  `ticket-purchase` terminou 6/6 verde em 19,0 s. O navegador observou login
+  e estado vazio, detalhes próprios, cópia integral/fallback, worker real
+  persistindo `confirmed` dentro de 5 s desde `pending`, reload após o prazo sem troca de código/ID,
+  isolamento entre contas e falha de rede sem estado local fabricado.
+- Step 20: após simplificação e correções dos prerequisitos, os gates oficiais
+  encerraram verdes com 48/48 integrações e 38/38 E2E. A avaliação canônica
+  final marcou 28/28 itens e 8/8 ACs como verificados. As revisões finais
+  Standards/Spec 0/0 dos steps 18, 19 e 20 estão vinculadas respectivamente a
+  `d1941ca`, `f7a55d3` e `f70cdc2`.

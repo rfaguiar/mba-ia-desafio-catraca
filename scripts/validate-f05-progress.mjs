@@ -1,6 +1,7 @@
 import { execFile, spawnSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { readFile, readdir } from 'node:fs/promises';
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 const execute = promisify(execFile);
@@ -56,6 +57,189 @@ if (
   )
 ) {
   throw new Error('audit placeholder remains in F05 diary');
+}
+
+if (progress.status === 'done') {
+  if (!progress.report_path) {
+    throw new Error('F05 done progress requires an evaluator report');
+  }
+  const evidenceRoot = resolve(
+    'docs/F05-experiencia-do-participante',
+  );
+  const discoveredEvidence = (await readdir(evidenceRoot, {
+    recursive: true,
+  }))
+    .map((artifactPath) => artifactPath.replaceAll('\\', '/'))
+    .filter(
+      (artifactPath) =>
+        /^eval-report-[^/]+\.md$/u.test(artifactPath) ||
+        /^eval-screenshots-[^/]+\/.+\.(?:png|jpg|jpeg|webp)$/u.test(
+          artifactPath,
+        ),
+    )
+    .map(
+      (artifactPath) =>
+        `docs/F05-experiencia-do-participante/${artifactPath}`,
+    )
+    .sort();
+  const discoveredReports = discoveredEvidence.filter(
+    (artifactPath) => /\/eval-report-[^/]+\.md$/u.test(artifactPath),
+  );
+  if (discoveredReports.length < 3) {
+    throw new Error('F05 evidence lacks the evaluation history');
+  }
+  const reportTimestamp = (artifactPath) => {
+    const match = artifactPath.match(
+      /\/eval-report-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z)\.md$/u,
+    );
+    if (!match) {
+      throw new Error(`F05 evaluator report name is malformed: ${artifactPath}`);
+    }
+    const isoTimestamp = match[1].replace(
+      /T(\d{2})-(\d{2})-(\d{2})Z$/u,
+      'T$1:$2:$3Z',
+    );
+    const timestamp = Date.parse(isoTimestamp);
+    if (
+      !Number.isFinite(timestamp) ||
+      new Date(timestamp).toISOString().replace('.000', '') !== isoTimestamp
+    ) {
+      throw new Error(`F05 evaluator report time is invalid: ${artifactPath}`);
+    }
+    return timestamp;
+  };
+  const canonicalReport = discoveredReports.toSorted(
+    (left, right) => reportTimestamp(left) - reportTimestamp(right),
+  ).at(-1);
+  if (progress.report_path.replaceAll('\\', '/') !== canonicalReport) {
+    throw new Error('F05 progress report_path is not the newest report');
+  }
+  const confinedArtifact = (artifactPath) => {
+    const absolutePath = resolve(artifactPath);
+    const relativePath = relative(evidenceRoot, absolutePath);
+    if (
+      relativePath === '' ||
+      relativePath.startsWith('..') ||
+      isAbsolute(relativePath)
+    ) {
+      throw new Error(`F05 evidence path escapes feature scope: ${artifactPath}`);
+    }
+    return absolutePath;
+  };
+  const reportPath = confinedArtifact(progress.report_path);
+  const report = await readFile(reportPath, 'utf8');
+  if (!/\*\*Status:\*\*\s+`clean`/u.test(report)) {
+    throw new Error('F05 canonical evaluator report is not clean');
+  }
+  if (
+    !/\*\*Items:\*\*\s+`28`\s+PASS\s+·\s+`0`\s+FAIL\s+·\s+`0`\s+BLOCKED/u.test(
+      report,
+    )
+  ) {
+    throw new Error('F05 canonical evaluator report item totals are incomplete');
+  }
+  if (
+    !/\*\*ACs:\*\*\s+`8`\s+✓ verified\s+·\s+`0`\s+✗ failed\s+·\s+`0`\s+⊘ undetermined/u.test(
+      report,
+    )
+  ) {
+    throw new Error('F05 canonical evaluator report AC totals are incomplete');
+  }
+  const screenshotReferences = [
+    ...new Set(
+      [...report.matchAll(
+        /\b(eval-screenshots-[A-Za-z0-9._/-]+\.(?:png|jpg|jpeg|webp))\b/giu,
+      )].map((match) =>
+        relative(
+          process.cwd(),
+          resolve(dirname(reportPath), match[1]),
+        ).replaceAll('\\', '/'),
+      ),
+    ),
+  ];
+  if (screenshotReferences.length === 0) {
+    throw new Error('F05 canonical report has no screenshot references');
+  }
+
+  const checksumManifestPath =
+    'docs/F05-experiencia-do-participante/phase-05-step-20-sha256.txt';
+  const checksumManifest = await readFile(
+    resolve(checksumManifestPath),
+    'utf8',
+  );
+  const manifestPaths = new Set();
+  for (const line of checksumManifest.trim().split(/\r?\n/u)) {
+    const match = line.match(/^([0-9a-f]{64})\s{2}(.+)$/u);
+    if (!match) {
+      throw new Error(`F05 evidence checksum manifest is malformed: ${line}`);
+    }
+    const [, expectedHash, artifactPath] = match;
+    if (manifestPaths.has(artifactPath)) {
+      throw new Error(`F05 evidence checksum duplicated: ${artifactPath}`);
+    }
+    manifestPaths.add(artifactPath);
+    const absolutePath = confinedArtifact(artifactPath);
+    const artifact = await readFile(absolutePath);
+    const normalizedArtifact = artifactPath.endsWith('.md')
+      ? Buffer.from(
+          artifact.toString('latin1').replaceAll('\r\n', '\n'),
+          'latin1',
+        )
+      : artifact;
+    const actualHash = createHash('sha256')
+      .update(normalizedArtifact)
+      .digest('hex');
+    if (actualHash !== expectedHash) {
+      throw new Error(`F05 evidence checksum mismatch: ${artifactPath}`);
+    }
+  }
+  const reportPaths = [...manifestPaths].filter(
+    (artifactPath) => /\/eval-report-[^/]+\.md$/u.test(artifactPath),
+  );
+  if (reportPaths.length < 3) {
+    throw new Error('F05 evidence manifest lacks the evaluation history');
+  }
+  for (const artifactPath of discoveredEvidence) {
+    if (!manifestPaths.has(artifactPath)) {
+      throw new Error(`F05 evidence manifest omits: ${artifactPath}`);
+    }
+  }
+  if (
+    [...manifestPaths].some(
+      (artifactPath) => !discoveredEvidence.includes(artifactPath),
+    )
+  ) {
+    throw new Error('F05 evidence manifest contains an undiscovered artifact');
+  }
+  const canonicalRun = canonicalReport
+    .match(/eval-report-(.+)\.md$/u)?.[1];
+  const canonicalScreenshots = discoveredEvidence.filter(
+    (artifactPath) =>
+      artifactPath.includes(`/eval-screenshots-${canonicalRun}/`),
+  );
+  if (
+    canonicalScreenshots.length !== screenshotReferences.length ||
+    canonicalScreenshots.some(
+      (artifactPath) => !screenshotReferences.includes(artifactPath),
+    )
+  ) {
+    throw new Error(
+      'F05 canonical report does not reference its complete screenshot set',
+    );
+  }
+  for (const expectedPath of [
+    progress.report_path,
+    ...screenshotReferences,
+  ]) {
+    if (!manifestPaths.has(expectedPath)) {
+      throw new Error(`F05 evidence manifest omits: ${expectedPath}`);
+    }
+  }
+  await Promise.all(
+    screenshotReferences.map((screenshotPath) =>
+      readFile(resolve(screenshotPath)),
+    ),
+  );
 }
 
 const commitHashes = diary
@@ -356,6 +540,55 @@ const stepScopes = new Map([
       /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
       /^tests\/e2e\/participant-(?:storefront|tickets|network)\.e2e\.spec\.ts$/u,
       /^scripts\/validate-f05-progress\.mjs$/u,
+    ],
+  ],
+  [
+    18,
+    [
+      /^tests\/e2e\/participant-storefront\.e2e\.spec\.ts$/u,
+      /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
+      /^docs\/F05-experiencia-do-participante\/phase-05-step-18-evidence\.md$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+    ],
+  ],
+  [
+    19,
+    [
+      /^tests\/e2e\/participant-tickets\.e2e\.spec\.ts$/u,
+      /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
+      /^docs\/F05-experiencia-do-participante\/phase-05-step-19-evidence\.md$/u,
+    ],
+  ],
+  [
+    20,
+    [
+      /^\.gitattributes$/u,
+      /^\.env\.test$/u,
+      /^apps\/backend\/prisma\/f05-fixtures\.ts$/u,
+      /^apps\/backend\/prisma\/seed\.ts$/u,
+      /^apps\/web\/components\/purchase-ticket-form\.tsx$/u,
+      /^docs\/F05-experiencia-do-participante\/eval-report-/u,
+      /^docs\/F05-experiencia-do-participante\/eval-screenshots-/u,
+      /^docs\/F05-experiencia-do-participante\/phase-05-step-20-evidence\.md$/u,
+      /^docs\/F05-experiencia-do-participante\/phase-05-step-20-sha256\.txt$/u,
+      /^tests\/integration\/f05-contract-prerequisites\.spec\.ts$/u,
+      /^tests\/integration\/helpers\/run-seed\.ts$/u,
+      /^tests\/integration\/ticket-pii\.spec\.ts$/u,
+      /^tests\/unit\/f05-progress\.test\.mjs$/u,
+      /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
+      /^tests\/unit\/quality-config\.test\.mjs$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+      /^scripts\/up\.mjs$/u,
+    ],
+  ],
+  [
+    21,
+    [
+      /^docs\/F05-experiencia-do-participante\/phase-05-step-21-evidence\.md$/u,
+      /^docs\/F05-experiencia-do-participante\/phase-05-step-20-sha256\.txt$/u,
+      /^scripts\/up\.mjs$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
+      /^tests\/unit\/f05-progress\.test\.mjs$/u,
     ],
   ],
 ]);

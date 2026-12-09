@@ -75,13 +75,13 @@
         "F03",
         "F04"
       ],
-      "status": "implementing",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
+      "report_path": "docs/F05-experiencia-do-participante/eval-report-2026-12-09T16-29-45Z.md",
       "started_at": "2026-12-08T17:07:00Z",
-      "updated_at": "2026-12-09T14:05:00Z",
-      "completed_at": null
+      "updated_at": "2026-12-09T18:08:45Z",
+      "completed_at": "2026-12-09T16:48:04.518Z"
     },
     "F06": {
       "name": "API de parceiros",

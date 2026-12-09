@@ -40,4 +40,5 @@ test('test environment documents local foundation endpoints', async () => {
   }
   assert.equal(process.env['WEB_BASE_URL'], 'http://127.0.0.1:3000');
   assert.equal(process.env['BACKEND_BASE_URL'], 'http://127.0.0.1:4000');
+  assert.doesNotMatch(testEnvironment, /^GATEWAY_(?:SHORT|LONG)_DELAY_MS=/m);
 });

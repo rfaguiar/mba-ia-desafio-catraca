@@ -37,16 +37,21 @@ export function PurchaseTicketForm({
   const [purchaseStateUnknown, setPurchaseStateUnknown] = useState(false);
   const [reconciling, setReconciling] = useState(false);
   const [restoring, setRestoring] = useState(true);
+  const [restoredTicket, setRestoredTicket] = useState(false);
   const submitting = useRef(false);
 
   useEffect(() => {
     setRestoring(true);
+    setRestoredTicket(false);
     let active = true;
     void participantTicketSnapshot()
       .then(({ tickets }) => {
         if (!active) return;
         const restored = tickets.find((item) => item.event.id === eventId);
-        if (restored) setTicket(toTicketPurchase(restored));
+        if (restored) {
+          setTicket(toTicketPurchase(restored));
+          setRestoredTicket(true);
+        }
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -64,7 +69,11 @@ export function PurchaseTicketForm({
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current || ticket) return;
+    if (submitting.current || (ticket && !restoredTicket)) return;
+    if (restoredTicket) {
+      setTicket(null);
+      setRestoredTicket(false);
+    }
     if (!/^\d{16}$/u.test(cardNumber)) {
       setCardNumber('');
       setMessage('Cartão inválido');
@@ -77,6 +86,7 @@ export function PurchaseTicketForm({
     try {
       const created = await purchaseTicket(eventId, cardNumber);
       setTicket(created);
+      setRestoredTicket(false);
       setSoldOut(false);
       setPurchaseStateUnknown(false);
     } catch (error) {
@@ -138,9 +148,8 @@ export function PurchaseTicketForm({
     return <p role="status">Carregando ingresso...</p>;
   }
 
-  if (ticket) {
-    return (
-      <>
+  const ticketConfirmation = ticket ? (
+    <>
         <section className="purchase-confirmation" role="status">
           <p>
             Status: <strong>{presentTicketStatus(ticket.status)}</strong>
@@ -176,7 +185,10 @@ export function PurchaseTicketForm({
           </p>
         )}
       </>
-    );
+  ) : null;
+
+  if (ticket && (!restoredTicket || soldOut)) {
+    return ticketConfirmation;
   }
 
   if (purchaseStateUnknown) {
@@ -203,6 +215,7 @@ export function PurchaseTicketForm({
 
   return (
     <>
+      {ticketConfirmation}
       <p
         className="purchase-sold-out"
         role="status"

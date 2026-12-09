@@ -34,21 +34,48 @@ export async function runUp() {
     ]),
   );
 
-  console.log('Aplicando migrações e seed...');
+  const backendWasRunning = (
+    await capture(
+      'docker',
+      ['compose', 'ps', '--status', 'running', '--services'],
+    )
+  )
+    .split(/\r?\n/u)
+    .includes('backend');
+
+  console.log('Parando o backend antes do seed...');
   const databaseEnvironment = {
     ...process.env,
     DATABASE_URL: databaseUrl,
     SEED_PASSWORD: process.env['SEED_PASSWORD'] ?? 'Catraca123!',
+    RESET_F05_FIXTURES: 'true',
   };
-  await run(npm, ['run', 'prisma:generate', '--workspace', '@catraca/backend'], {
-    env: databaseEnvironment,
-  });
-  await run(npm, ['run', 'prisma:migrate:deploy', '--workspace', '@catraca/backend'], {
-    env: databaseEnvironment,
-  });
-  await run(npm, ['run', 'prisma:seed', '--workspace', '@catraca/backend'], {
-    env: databaseEnvironment,
-  });
+  try {
+    await run('docker', ['compose', 'stop', 'backend']);
+    console.log('Aplicando migrações e seed...');
+    await run(npm, ['run', 'prisma:generate', '--workspace', '@catraca/backend'], {
+      env: databaseEnvironment,
+    });
+    await run(npm, ['run', 'prisma:migrate:deploy', '--workspace', '@catraca/backend'], {
+      env: databaseEnvironment,
+    });
+    await run(npm, ['run', 'prisma:seed', '--workspace', '@catraca/backend'], {
+      env: databaseEnvironment,
+    });
+  } catch (error) {
+    if (backendWasRunning) {
+      console.log('Restaurando o backend após falha de preparação...');
+      try {
+        await run('docker', ['compose', 'start', 'backend']);
+      } catch (restorationError) {
+        throw new AggregateError(
+          [error, restorationError],
+          'Falha ao preparar o banco e restaurar o backend.',
+        );
+      }
+    }
+    throw error;
+  }
 
   console.log('Iniciando backend...');
   await run('docker', ['compose', 'up', '-d', 'backend']);

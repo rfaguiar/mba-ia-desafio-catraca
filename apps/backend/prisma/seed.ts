@@ -8,6 +8,12 @@ import {
   f04TicketFixtures,
   paymentJobIdFor,
 } from './f04-fixtures.js';
+import {
+  f05AccountFixtures,
+  f05PendingPaymentJobId,
+  f05PublishedAvailableEventId,
+  f05TicketFixtures,
+} from './f05-fixtures.js';
 
 const DEFAULT_SEED_PASSWORD = 'Catraca123!';
 
@@ -27,6 +33,7 @@ const accounts = [
     name: 'Participante',
     role: 'participant',
   },
+  ...f05AccountFixtures,
 ] as const;
 
 const preparationJobId = '00000000-0000-4000-8000-000000000001';
@@ -35,6 +42,9 @@ const activateF04PaymentJobs = process.argv.includes(
 );
 const resetF04Fixtures =
   activateF04PaymentJobs || process.argv.includes('--reset-f04-fixtures');
+const resetF05Fixtures =
+  process.env['RESET_F05_FIXTURES'] === 'true' ||
+  process.argv.includes('--reset-f05-fixtures');
 type EventFixture = {
   id: string;
   name: string;
@@ -222,6 +232,60 @@ async function seed(): Promise<void> {
         },
       });
     }
+
+    for (const fixture of f05TicketFixtures) {
+      const participant = await transaction.user.findUniqueOrThrow({
+        where: { email: fixture.participantEmail },
+      });
+      const values = {
+        eventId: f05PublishedAvailableEventId,
+        participantId: participant.id,
+        channel: 'web',
+        buyerEmail: null,
+        priceCents: 10_000,
+        code: fixture.code,
+        status: fixture.status,
+        checkedIn: false,
+        checkedInAt: null,
+        createdAt: seedStartedAt,
+      };
+      await transaction.ticket.upsert({
+        where: { id: fixture.id },
+        create: { id: fixture.id, ...values },
+        update: resetF05Fixtures ? values : {},
+      });
+    }
+
+    const pendingFixture = f05TicketFixtures[0];
+    await transaction.foundationJob.upsert({
+      where: { id: f05PendingPaymentJobId },
+      create: {
+        id: f05PendingPaymentJobId,
+        kind: 'process_payment',
+        payload: { cardSuffix: pendingFixture.cardSuffix },
+        ticketId: pendingFixture.id,
+        status: 'pending',
+        attempts: 0,
+        availableAt: seedStartedAt,
+        createdAt: seedStartedAt,
+      },
+      update: resetF05Fixtures
+        ? {
+            kind: 'process_payment',
+            payload: { cardSuffix: pendingFixture.cardSuffix },
+            ticketId: pendingFixture.id,
+            status: 'pending',
+            attempts: 0,
+            availableAt: seedStartedAt,
+            lockedAt: null,
+            leaseExpiresAt: null,
+            gatewayCompletedAt: null,
+            completedAt: null,
+            lastError: null,
+            createdAt: seedStartedAt,
+          }
+        : {},
+    });
   });
 }
 
