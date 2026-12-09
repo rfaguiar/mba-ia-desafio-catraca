@@ -13,6 +13,9 @@ const prisma = new PrismaClient({
 });
 const participantId = '00000000-0000-4000-8000-000000002301';
 const participantEmail = 'f05-my-tickets@catraca.local';
+const eventId = '00000000-0000-4000-8000-000000002302';
+const pendingTicketId = '00000000-0000-4000-8000-000000002303';
+const confirmedTicketId = '00000000-0000-4000-8000-000000002304';
 
 test.afterEach(async ({ context }) => {
   const tokenHashes = (await context.cookies())
@@ -24,6 +27,7 @@ test.afterEach(async ({ context }) => {
     });
   }
   await cleanupParticipant();
+  await prisma.event.deleteMany({ where: { id: eventId } });
 });
 
 test.afterAll(async () => {
@@ -33,19 +37,7 @@ test.afterAll(async () => {
 test('protects My tickets and renders the participant empty state', async ({
   page,
 }) => {
-  await cleanupParticipant();
-  const seedParticipant = await prisma.user.findUniqueOrThrow({
-    where: { email: 'participant@catraca.local' },
-  });
-  await prisma.user.create({
-    data: {
-      id: participantId,
-      email: participantEmail,
-      name: 'Participante sem ingressos F05',
-      passwordHash: seedParticipant.passwordHash,
-      role: 'participant',
-    },
-  });
+  await createParticipant();
 
   await page.goto('/my-tickets');
 
@@ -63,6 +55,87 @@ test('protects My tickets and renders the participant empty state', async ({
   ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Explorar eventos' })).toBeVisible();
 });
+
+test('renders all owned ticket details with canonical status labels', async ({
+  page,
+}) => {
+  await createParticipant();
+  const owner = await prisma.user.findUniqueOrThrow({
+    where: { email: 'organizer-a@catraca.local' },
+  });
+  await prisma.event.create({
+    data: {
+      id: eventId,
+      ownerId: owner.id,
+      name: 'Noite dos ingressos F05',
+      startsAt: new Date('2027-01-20T21:00:00.000Z'),
+      location: 'Rua das Artes, 100',
+      capacity: 5,
+      occupiedSeats: 2,
+      priceCents: 15_000,
+      status: 'published',
+    },
+  });
+  await prisma.ticket.createMany({
+    data: [
+      {
+        id: pendingTicketId,
+        eventId,
+        participantId,
+        channel: 'web',
+        code: 'F05PEND01',
+        status: 'pending',
+        priceCents: 10_000,
+        createdAt: new Date('2027-01-11T18:00:00.000Z'),
+      },
+      {
+        id: confirmedTicketId,
+        eventId,
+        participantId,
+        channel: 'web',
+        code: 'F05CONF01',
+        status: 'confirmed',
+        priceCents: 12_000,
+        createdAt: new Date('2027-01-10T18:00:00.000Z'),
+      },
+    ],
+  });
+
+  await page.goto('/login?next=%2Fmy-tickets');
+  await page.getByLabel('E-mail').fill(participantEmail);
+  await page.getByLabel('Senha').fill('Catraca123!');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+
+  await expect(page).toHaveURL('/my-tickets');
+  const cards = page.getByRole('list', { name: 'Ingressos do participante' })
+    .getByRole('listitem');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText('Pendente');
+  await expect(cards.first()).toContainText('R$ 100,00');
+  await expect(cards.first()).toContainText('F05PEND01');
+  await expect(cards.nth(1)).toContainText('Confirmado');
+  await expect(cards.nth(1)).toContainText('R$ 120,00');
+  await expect(cards.nth(1)).toContainText('F05CONF01');
+  await expect(cards.nth(1)).toContainText('Noite dos ingressos F05');
+  await expect(cards.nth(1)).toContainText('Rua das Artes, 100');
+});
+
+async function createParticipant(): Promise<void> {
+  await cleanupParticipant();
+  await prisma.event.deleteMany({ where: { id: eventId } });
+  const seedParticipant = await prisma.user.findUniqueOrThrow({
+    where: { email: 'participant@catraca.local' },
+  });
+  await prisma.user.create({
+    data: {
+      id: participantId,
+      email: participantEmail,
+      name: 'Participante F05',
+      passwordHash: seedParticipant.passwordHash,
+      role: 'participant',
+    },
+  });
+}
 
 async function cleanupParticipant(): Promise<void> {
   await prisma.foundationJob.deleteMany({

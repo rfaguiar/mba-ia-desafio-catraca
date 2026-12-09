@@ -507,6 +507,42 @@ p {
   margin: 0.8rem 0;
 }
 
+.ticket-card dl {
+  display: grid;
+  margin: 1rem 0 0;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ticket-card dl div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.ticket-card dt {
+  color: #9e968c;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ticket-card dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.ticket-code {
+  grid-column: 1 / -1;
+}
+
+.ticket-code dd {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: 0.08em;
+  user-select: all;
+}
+
 .empty-tickets,
 .ticket-loading {
   width: min(48rem, 100%);
@@ -516,6 +552,10 @@ p {
 @media (max-width: 48rem) {
   .tickets-heading {
     flex-direction: column;
+  }
+
+  .ticket-card dl {
+    grid-template-columns: 1fr;
   }
 }
 
