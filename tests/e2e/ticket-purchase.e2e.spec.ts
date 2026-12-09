@@ -160,6 +160,66 @@ test('keeps purchase independent from optional reconciliation', async ({
   })).resolves.toBe(1);
 });
 
+test('redirects an expired session to safe authentication', async ({ page }) => {
+  const event = await createPublishedEvent({
+    capacity: 1,
+    name: 'Sessão expirada E2E',
+  });
+  await login(page);
+  await page.goto('/');
+  const sessionCookie = (await page.context().cookies()).find(
+    (cookie) => cookie.name === 'catraca_session',
+  );
+  if (!sessionCookie) throw new Error('Authenticated session is missing');
+  await prisma.session.deleteMany({
+    where: {
+      tokenHash: hashSessionToken(sessionCookie.value),
+    },
+  });
+
+  const card = eventCard(page, event.name);
+  await card.getByLabel('Cartão').fill('4000000000000001');
+  await card.getByRole('button', { name: 'Comprar ingresso' }).click();
+
+  await expect(page).toHaveURL(
+    `/login?next=${encodeURIComponent(`/#event-${event.id}`)}`,
+  );
+  await expect(prisma.ticket.count({
+    where: { eventId: event.id },
+  })).resolves.toBe(0);
+});
+
+test('removes an event that becomes unavailable during purchase', async ({
+  page,
+}) => {
+  const event = await createPublishedEvent({
+    capacity: 1,
+    name: 'Evento indisponível E2E',
+  });
+  await login(page);
+  await page.goto('/');
+  const card = eventCard(page, event.name);
+  await card.getByLabel('Cartão').fill('4000000000000001');
+  await prisma.event.update({
+    where: { id: event.id },
+    data: { status: 'draft' },
+  });
+  const purchaseResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      response.url().endsWith(`/api/events/${event.id}/purchases`),
+  );
+
+  await card.getByRole('button', { name: 'Comprar ingresso' }).click();
+  expect((await purchaseResponse).status()).toBe(404);
+  await expect(
+    page.getByRole('heading', { name: event.name }),
+  ).toHaveCount(0);
+  await expect(prisma.ticket.count({
+    where: { eventId: event.id },
+  })).resolves.toBe(0);
+});
+
 test('allows another purchase after a declined ticket is reloaded', async ({
   page,
 }) => {
@@ -230,13 +290,13 @@ test('shows the exact sold-out message without a purchase action', async ({
     },
   });
   await page.evaluate(
-    ([principalId, soldEventId, ticketId]) => {
+    ([soldEventId, ticketId]) => {
       localStorage.setItem(
-        `catraca:purchase:${principalId}:${soldEventId}`,
+        `catraca:purchase:${soldEventId}`,
         ticketId,
       );
     },
-    [participant.id, event.id, restoredTicketId],
+    [event.id, restoredTicketId],
   );
   await page.goto('/');
   const card = eventCard(page, event.name);

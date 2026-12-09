@@ -8,6 +8,7 @@ import {
   TicketApiError,
   type TicketPurchase,
 } from '../lib/ticket-api';
+import { authenticationPath } from '../lib/navigation';
 
 const priceFormatter = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -16,13 +17,11 @@ const priceFormatter = new Intl.NumberFormat('pt-BR', {
 
 type PurchaseTicketFormProps = {
   eventId: string;
-  participantId: string;
   initiallySoldOut: boolean;
 };
 
 export function PurchaseTicketForm({
   eventId,
-  participantId,
   initiallySoldOut,
 }: PurchaseTicketFormProps) {
   const [cardNumber, setCardNumber] = useState('');
@@ -43,7 +42,7 @@ export function PurchaseTicketForm({
     let ticketId: string | null;
     try {
       ticketId = window.localStorage.getItem(
-        storageKey(participantId, eventId),
+        storageKey(eventId),
       );
     } catch {
       setMessage('A recuperação do ingresso não está disponível.');
@@ -62,7 +61,7 @@ export function PurchaseTicketForm({
         if (restored.eventId !== eventId) {
           try {
             window.localStorage.removeItem(
-              storageKey(participantId, eventId),
+              storageKey(eventId),
             );
           } catch {
             setMessage('Não foi possível limpar o ingresso antigo.');
@@ -76,7 +75,7 @@ export function PurchaseTicketForm({
         if (error instanceof TicketApiError && error.status === 404) {
           try {
             window.localStorage.removeItem(
-              storageKey(participantId, eventId),
+              storageKey(eventId),
             );
           } catch {
             setMessage('Não foi possível limpar o ingresso antigo.');
@@ -92,7 +91,7 @@ export function PurchaseTicketForm({
     return () => {
       active = false;
     };
-  }, [eventId, participantId, initiallySoldOut, restoreAttempt]);
+  }, [eventId, initiallySoldOut, restoreAttempt]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -113,7 +112,7 @@ export function PurchaseTicketForm({
       setPurchaseStateUnknown(false);
       try {
         window.localStorage.setItem(
-          storageKey(participantId, eventId),
+          storageKey(eventId),
           created.ticketId,
         );
       } catch {
@@ -126,6 +125,15 @@ export function PurchaseTicketForm({
         if (error.code === 'sold_out') {
           setSoldOut(true);
           setMessage('');
+        } else if (error.status === 401 && error.code === 'unauthenticated') {
+          window.location.assign(
+            authenticationPath('/login', `/#event-${eventId}`),
+          );
+        } else if (
+          error.status === 404 &&
+          error.code === 'event_not_available'
+        ) {
+          window.location.reload();
         } else if (
           error.code === 'invalid_card' ||
           error.code === 'invalid_request'
@@ -213,7 +221,7 @@ export function PurchaseTicketForm({
                 let recoveryCleared = true;
                 try {
                   window.localStorage.removeItem(
-                    storageKey(participantId, eventId),
+                    storageKey(eventId),
                   );
                 } catch {
                   recoveryCleared = false;
@@ -300,8 +308,8 @@ export function PurchaseTicketForm({
   );
 }
 
-function storageKey(participantId: string, eventId: string): string {
-  return `catraca:purchase:${participantId}:${eventId}`;
+function storageKey(eventId: string): string {
+  return `catraca:purchase:${eventId}`;
 }
 
 function statusLabel(status: TicketPurchase['status']): string {
