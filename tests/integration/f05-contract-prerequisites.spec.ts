@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
+import { config } from '../../apps/backend/src/config/env.js';
 import { runSeed } from './helpers/run-seed.js';
 
 const databaseUrl = process.env['DATABASE_URL'];
@@ -23,6 +24,7 @@ const ticketBPrivateId = '00000000-0000-4000-8000-000000000303';
 const issuedCookies = new Set<string>();
 
 beforeAll(async () => {
+  await waitForCanonicalConfirmation();
   await runSeed({ resetF05Fixtures: true });
 });
 
@@ -118,35 +120,68 @@ test('authenticates both canonical participants with active sessions', async () 
 });
 
 test('restores the same canonical fixture state on repeated resets', async () => {
+  const first = await f05FixtureSnapshot();
+  await waitForCanonicalConfirmation();
   await runSeed({ resetF05Fixtures: true });
-  await runSeed({ resetF05Fixtures: true });
+  const second = await f05FixtureSnapshot();
 
-  const ticket = await prisma.ticket.findUniqueOrThrow({
-    where: { id: ticketAPendingId },
-  });
-  const job = await prisma.foundationJob.findFirstOrThrow({
-    where: { ticketId: ticketAPendingId },
-  });
-  expect(ticket).toMatchObject({
-    channel: 'web',
-    code: 'F05-A-PENDING-0001',
-    status: 'pending',
-  });
-  expect(job).toMatchObject({
-    kind: 'process_payment',
-    payload: { cardSuffix: '0001' },
-  });
-  expect(['pending', 'processing']).toContain(job.status);
+  expect(second).toEqual(first);
+  expect(config.gatewayShortDelayMs).toBeUndefined();
+  expect(config.gatewayLongDelayMs).toBeUndefined();
 });
 
 test('processes the canonical 0001 job from the seeded state', async () => {
+  const job = await waitForCanonicalConfirmation();
+  if (!job.gatewayCompletedAt) {
+    throw new Error('Canonical F05 payment job has no completion time');
+  }
+  const delayMs =
+    job.gatewayCompletedAt.getTime() - job.createdAt.getTime();
+  expect(delayMs).toBeGreaterThanOrEqual(2_000);
+  expect(delayMs).toBeLessThanOrEqual(5_000);
+});
+
+async function waitForCanonicalConfirmation() {
   await vi.waitFor(
     async () => {
-      const ticket = await prisma.ticket.findUniqueOrThrow({
-        where: { id: ticketAPendingId },
-      });
+      const [ticket, job] = await Promise.all([
+        prisma.ticket.findUniqueOrThrow({
+          where: { id: ticketAPendingId },
+        }),
+        prisma.foundationJob.findFirstOrThrow({
+          where: { ticketId: ticketAPendingId },
+        }),
+      ]);
       expect(ticket.status).toBe('confirmed');
+      expect(job.status).toBe('completed');
+      expect(job.gatewayCompletedAt).not.toBeNull();
     },
-    { timeout: 5_000, interval: 100 },
+    { timeout: 6_000, interval: 100 },
   );
-});
+  return prisma.foundationJob.findFirstOrThrow({
+    where: { ticketId: ticketAPendingId },
+  });
+}
+
+async function f05FixtureSnapshot() {
+  const [ticket, job] = await Promise.all([
+    prisma.ticket.findUniqueOrThrow({ where: { id: ticketAPendingId } }),
+    prisma.foundationJob.findFirstOrThrow({
+      where: { ticketId: ticketAPendingId },
+    }),
+  ]);
+  return {
+    ticket: {
+      eventId: ticket.eventId,
+      participantId: ticket.participantId,
+      channel: ticket.channel,
+      code: ticket.code,
+      status: ticket.status,
+      priceCents: ticket.priceCents,
+    },
+    job: {
+      kind: job.kind,
+      payload: job.payload,
+    },
+  };
+}
