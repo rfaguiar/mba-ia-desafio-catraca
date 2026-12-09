@@ -364,6 +364,7 @@ const stepScopes = new Map([
       /^tests\/e2e\/participant-storefront\.e2e\.spec\.ts$/u,
       /^tests\/e2e\/ticket-purchase\.e2e\.spec\.ts$/u,
       /^docs\/F05-experiencia-do-participante\/phase-05-step-18-evidence\.md$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
     ],
   ],
   [
