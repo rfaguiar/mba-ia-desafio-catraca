@@ -308,6 +308,7 @@ const stepScopes = new Map([
       /^apps\/web\/lib\/ticket-api(?:\.server)?\.ts$/u,
       /^apps\/web\/tests\/ticket-api\.server\.spec\.ts$/u,
       /^tests\/e2e\/participant-tickets\.e2e\.spec\.ts$/u,
+      /^scripts\/validate-f05-progress\.mjs$/u,
     ],
   ],
   [
