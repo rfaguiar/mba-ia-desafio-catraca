@@ -35,6 +35,7 @@ services:
       F02_AUTHZ_PROBE_ENABLED: "true"
       F04_RESERVATION_PROBE_ENABLED: "true"
       SEED_PASSWORD: Catraca123!
+      PARTNER_API_KEY: catraca-local-partner-api-key-v1
     ports:
       - "127.0.0.1:4000:4000"
     volumes:
