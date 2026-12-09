@@ -316,15 +316,42 @@ test('keeps owned recovery when accounts share the browser', async ({
   })).resolves.toBe(1);
 
   await recoveredCard.getByLabel('Cartão').fill('4000000000000001');
+  const purchaseResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      response.url().endsWith(`/api/events/${event.id}/purchases`),
+  );
   await recoveredCard
     .getByRole('button', { name: 'Comprar ingresso' })
     .click();
+  const response = await purchaseResponse;
+  expect(response.status()).toBe(202);
+  const body = await response.json();
+  expect(body).toMatchObject({ status: 'pending' });
   await expect(
     recoveredCard.getByText('Pendente', { exact: true }),
   ).toBeVisible();
   await expect(prisma.ticket.count({
     where: { eventId: event.id },
   })).resolves.toBe(2);
+  const participant = await prisma.user.findUniqueOrThrow({
+    where: { email: 'participant@catraca.local' },
+  });
+  const created = await prisma.ticket.findFirstOrThrow({
+    where: {
+      eventId: event.id,
+      participantId: participant.id,
+      id: { not: ownedTicket.id },
+    },
+  });
+  expect(body).toMatchObject({
+    ticketId: created.id,
+    code: created.code,
+  });
+  expect(created.code).not.toBe(ownedTicket.code);
+  await expect(recoveredCard).toContainText(created.code);
+  await expect(recoveredCard.getByLabel('Cartão')).toHaveCount(0);
+  expect(await page.content()).not.toContain('4000000000000001');
 });
 
 test('shows the exact sold-out message without a purchase action', async ({
