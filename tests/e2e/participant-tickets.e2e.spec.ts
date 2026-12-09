@@ -242,18 +242,13 @@ test('replaces pending with the latest persisted status after reload', async ({
   await expect(restored.getByLabel('Cartão')).toHaveCount(0);
   await page.getByRole('link', { name: 'Meus ingressos' }).click();
 
-  await expect
-    .poll(
-      async () =>
-        (
-          await prisma.ticket.findUniqueOrThrow({
-            where: { id: pending.id },
-            select: { status: true },
-          })
-        ).status,
-      { timeout: 5_000 },
-    )
-    .toBe('confirmed');
+  await page.waitForTimeout(5_000);
+  await expect(
+    prisma.ticket.findUniqueOrThrow({
+      where: { id: pending.id },
+      select: { status: true },
+    }),
+  ).resolves.toMatchObject({ status: 'confirmed' });
   await page.reload();
 
   await expect(card).toContainText('Confirmado');
