@@ -7,8 +7,11 @@ import { AppError } from '../../domain/_shared/errors.js';
 import { InternalAppError } from '../../domain/_shared/errors.js';
 import { toHttpResponse } from './error-handler.js';
 import type { SessionAuthenticationMiddleware } from './middleware/auth.js';
+import type { PartnerApiKeyMiddleware } from './middleware/partner-api-key.js';
 import type { SameOriginMiddleware } from './middleware/same-origin.js';
 import type { HttpMethod, HttpRequest, HttpRoute } from './types.js';
+
+const partnerApiPrefix = '/api/partner';
 
 type BuildFastifyServerInput = {
   routes: HttpRoute[];
@@ -17,6 +20,7 @@ type BuildFastifyServerInput = {
     'authenticate'
   >;
   sameOrigin?: Pick<SameOriginMiddleware, 'assertAllowed'>;
+  partnerApiKeyAuthentication?: Pick<PartnerApiKeyMiddleware, 'authenticate'>;
   logger: {
     level: 'debug' | 'info' | 'warn' | 'error';
   };
@@ -32,6 +36,7 @@ export const fastifyLogRedaction = {
     'job.payload.cardSuffix',
     'req.headers.authorization',
     'req.headers.cookie',
+    'req.headers.x-api-key',
     'req.body.password',
     'req.body.token',
     'req.body.cardNumber',
@@ -62,6 +67,7 @@ export function buildFastifyServer(input: BuildFastifyServerInput): FastifyInsta
     input.routes,
     input.sessionAuthentication,
     input.sameOrigin,
+    input.partnerApiKeyAuthentication,
   );
   return app;
 }
@@ -85,9 +91,58 @@ function ensureAuthenticationConfigured(
       'Same-origin validation is not configured for mutations',
     );
   }
+  if (
+    input.routes.some(isPartnerRoute) &&
+    !input.partnerApiKeyAuthentication
+  ) {
+    throw new InternalAppError(
+      'Partner API key authentication is not configured',
+    );
+  }
 }
 
 function registerRoutes(
+  app: FastifyInstance,
+  routes: HttpRoute[],
+  sessionAuthentication:
+    | Pick<SessionAuthenticationMiddleware, 'authenticate'>
+    | undefined,
+  sameOrigin: Pick<SameOriginMiddleware, 'assertAllowed'> | undefined,
+  partnerApiKeyAuthentication:
+    | Pick<PartnerApiKeyMiddleware, 'authenticate'>
+    | undefined,
+): void {
+  registerRouteSet(
+    app,
+    routes.filter((route) => !isPartnerRoute(route)),
+    sessionAuthentication,
+    sameOrigin,
+  );
+
+  const partnerRoutes = routes.filter(isPartnerRoute);
+  if (partnerRoutes.length === 0) return;
+
+  app.register(
+    (partnerApp) => {
+      partnerApp.addHook('onRequest', async (request) => {
+        if (!partnerApiKeyAuthentication) throw new InternalAppError();
+        partnerApiKeyAuthentication.authenticate(request);
+      });
+      registerRouteSet(
+        partnerApp,
+        partnerRoutes.map((route) => ({
+          ...route,
+          path: route.path.slice(partnerApiPrefix.length) || '/',
+        })),
+        sessionAuthentication,
+        sameOrigin,
+      );
+    },
+    { prefix: partnerApiPrefix },
+  );
+}
+
+function registerRouteSet(
   app: FastifyInstance,
   routes: HttpRoute[],
   sessionAuthentication:
@@ -109,6 +164,13 @@ function registerRoutes(
         ),
     });
   }
+}
+
+function isPartnerRoute(route: HttpRoute): boolean {
+  return (
+    route.path === partnerApiPrefix ||
+    route.path.startsWith(`${partnerApiPrefix}/`)
+  );
 }
 
 function registerErrorHandler(app: FastifyInstance): void {

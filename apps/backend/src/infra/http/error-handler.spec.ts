@@ -8,6 +8,12 @@ import {
   EmailAlreadyTakenError,
   InvalidCredentialsError,
 } from '../../domain/identity/errors.js';
+import {
+  PartnerEventNotAvailableError,
+  PartnerSoldOutError,
+  PartnerTicketNotFoundError,
+  PartnerUnauthorizedError,
+} from '../../domain/partner/errors.js';
 import { InvalidOriginError } from './middleware/same-origin.js';
 import { toHttpResponse } from './error-handler.js';
 
@@ -60,6 +66,7 @@ describe('toHttpResponse', () => {
       email: z.email(),
       password: z.string().min(8),
     });
+
     const parsed = schema.safeParse({
       email: 'not-an-email',
       password: 'short',
@@ -78,6 +85,20 @@ describe('toHttpResponse', () => {
       },
     });
   });
+
+  test.each([
+    [new PartnerUnauthorizedError(), 401, 'unauthorized'],
+    [new PartnerEventNotAvailableError(), 404, 'event_not_available'],
+    [new PartnerSoldOutError(), 409, 'sold_out'],
+    [new PartnerTicketNotFoundError(), 404, 'ticket_not_found'],
+  ])(
+    'maps partner errors to the exact public body',
+    (error, status, code) => {
+      const response = toHttpResponse(error);
+      expect(response).toEqual({ status, body: { error: code } });
+      expect(JSON.stringify(response)).not.toContain(error.message);
+    },
+  );
 
   test('does not echo unrecognized payload keys in validation errors', () => {
     const schema = z.object({ name: z.string() }).strict();

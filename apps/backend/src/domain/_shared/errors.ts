@@ -17,7 +17,7 @@ export abstract class NotFoundError extends DomainError {}
 export abstract class ConflictError extends DomainError {}
 
 export class UnauthenticatedError extends AppError {
-  readonly code = 'unauthenticated';
+  readonly code: string = 'unauthenticated';
   readonly status = 401;
 
   constructor(message = 'Authentication required') {

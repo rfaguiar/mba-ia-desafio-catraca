@@ -33,6 +33,7 @@ import {
 import { buildHttpRoutes } from './infra/http/index.js';
 import { buildFastifyServer } from './infra/http/fastify-server.js';
 import { SessionAuthenticationMiddleware } from './infra/http/middleware/auth.js';
+import { PartnerApiKeyMiddleware } from './infra/http/middleware/partner-api-key.js';
 import { SameOriginMiddleware } from './infra/http/middleware/same-origin.js';
 import { JobPrismaRepository } from './infra/repository/foundation/job.prisma.repository.js';
 import { Argon2PasswordGateway } from './infra/gateway/argon2-password.gateway.js';
@@ -149,6 +150,9 @@ export async function bootstrap(
       ? { sessionAuthentication: runtime.sessionAuthentication }
       : {}),
     ...(runtime.sameOrigin ? { sameOrigin: runtime.sameOrigin } : {}),
+    partnerApiKeyAuthentication: new PartnerApiKeyMiddleware(
+      config.partnerApiKey,
+    ),
   });
 
   app.addHook('onReady', async () => runtime.worker.start());

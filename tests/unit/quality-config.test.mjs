@@ -34,10 +34,23 @@ test('shared strict configurations exist for both workspaces', async () => {
 
 test('test environment documents local foundation endpoints', async () => {
   const testEnvironment = await readFile(new URL('.env.test', root), 'utf8');
+  const backendEnvironment = await readFile(
+    new URL('apps/backend/.env.example', root),
+    'utf8',
+  );
+  const compose = await readFile(new URL('docker-compose.yml', root), 'utf8');
 
-  for (const key of ['WEB_BASE_URL', 'BACKEND_BASE_URL', 'DATABASE_URL', 'GATEWAY_MODE']) {
+  for (const key of [
+    'WEB_BASE_URL',
+    'BACKEND_BASE_URL',
+    'DATABASE_URL',
+    'GATEWAY_MODE',
+    'PARTNER_API_KEY',
+  ]) {
     assert.match(testEnvironment, new RegExp(`^${key}=`, 'm'));
   }
+  assert.match(backendEnvironment, /^PARTNER_API_KEY=.{32,}$/m);
+  assert.match(compose, /^ {6}PARTNER_API_KEY: .{32,}$/m);
   assert.equal(process.env['WEB_BASE_URL'], 'http://127.0.0.1:3000');
   assert.equal(process.env['BACKEND_BASE_URL'], 'http://127.0.0.1:4000');
   assert.doesNotMatch(testEnvironment, /^GATEWAY_(?:SHORT|LONG)_DELAY_MS=/m);

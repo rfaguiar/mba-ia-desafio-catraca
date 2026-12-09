@@ -13,6 +13,7 @@ export const backendConfigSchema = z
     logLevel: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
     webBaseUrl: webBaseUrlSchema,
     databaseUrl: z.string().min(1, 'DATABASE_URL is required'),
+    partnerApiKey: z.string().min(32, 'PARTNER_API_KEY must be at least 32 characters'),
     sessionTtlSeconds: z.coerce
       .number()
       .int()
@@ -78,6 +79,7 @@ const parsed = backendConfigSchema.safeParse({
   logLevel: process.env['LOG_LEVEL'],
   webBaseUrl: process.env['WEB_BASE_URL'],
   databaseUrl: process.env['DATABASE_URL'],
+  partnerApiKey: process.env['PARTNER_API_KEY'],
   sessionTtlSeconds: process.env['SESSION_TTL_SECONDS'],
   sessionCookieName: process.env['SESSION_COOKIE_NAME'],
   passwordHashMemoryCost: process.env['PASSWORD_HASH_MEMORY_COST'],

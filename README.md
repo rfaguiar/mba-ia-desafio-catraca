@@ -55,8 +55,9 @@ fora do ambiente local.
 | Organizador B | `organizer-b@catraca.local` | `Catraca123!` |
 | Participante | `participant@catraca.local` | `Catraca123!` |
 
-Chave local reservada à futura API de parceiros de F06:
-`catraca-local-partner-key`. O produto F01 ainda não expõe rotas de parceiro.
+Chave local da API de parceiros: `catraca-local-partner-api-key-v1`.
+`PARTNER_API_KEY` é lida somente no backend, exige no mínimo 32 caracteres e
+nunca deve ser prefixada nem exposta como variável do frontend.
 
 ## Decisões da fundação
 

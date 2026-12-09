@@ -1,0 +1,34 @@
+# F06 — Progresso de implementação
+
+## Estado atual
+
+- Status: fase 1 implementada; PR pendente
+- Branch: `feature/F06-api-de-parceiros-fase-01`
+- Início: 2026-12-09T18:27:27.209Z
+- Escopo: fase 1 — steps 1–4
+- Baseline: `35066b5` (`master`, PR #26 mergeado)
+- Dependências: F01, F03 e F04 concluídas na baseline
+
+## Slices auditáveis
+
+| Step | Boundary | Status | Commit | Gates | Contrato/critério | Revisão | Desvios |
+|---|---|---|---|---|---|---|---|
+| 1 | Diário de implementação | concluído | `114bd19`; correções `29cca5b` e `f45cfff` | JSON parseado e `git diff --check` verdes | `plan.md` step 1; P-SLICE; sem AC observável próprio | revisão final de `f45cfff`: Standards 0 / Spec 0 | fase isolada em branch própria; timestamp auditável normalizado para UTC |
+| 2 | Configuração da chave | concluído | `c22189f`; correções `995577d`, `9810563` e `a2bb85c` | red por chave ainda aceita/ausente, runtime sem propagação e literal legado no validador; 9/9 focados + 3/3 de configuração, lint raiz/backend, typecheck, arquitetura, build, `git diff --check`, scan de segredos e gates oficiais verdes | prerequisite `PARTNER_API_KEY`; API-AUTH-01/02 e E2E-SANITIZATION-01 | re-revisão de `a2bb85c`: Standards 1 documental / Spec 0; hash corrigido nesta auditoria | chave local determinística de 32 caracteres; sem default, Compose/backend-only e sem prefixo web |
+| 3 | Erros públicos do parceiro | concluído | `822bfe3`; correção `f18993c`; auditorias `cdd6ffe`, `625ddee` e `f884fee` | red por boundary ausente; 22/22 focados, lint, typecheck, arquitetura, build, `git diff --check` e scan de segredos verdes | API-AUTH-01/02, API-PURCHASE-02 a API-PURCHASE-07 e API-TICKET-02 | revisão final de `f884fee`: Standards 0 / Spec 0 | erros F06 ficam no domínio parceiro e o mapeador central sanitiza mensagens/detalhes |
+| 4 | Gate de autenticação | concluído | `0aedfca`; correções `778c6d9` e `24a1102` | red por middleware/hook/redação ausentes, opt-in buracável e hook síncrono no caminho válido; 9/9 focados e 373/373 backend unitários verdes; lint, typecheck, arquitetura, build, `git diff --check`, scan de segredos e gates oficiais verdes | API-AUTH-01/02, E2E-PRECEDENCE-01 e E2E-SANITIZATION-01 | revisão final de `24a1102`: Standards 0 / Spec 0; corrige `discussion_r4862510011` do PR #27 | comparação por digest timing-safe, sem trim, duplicidade recusada e hook assíncrono herdado por todo `/api/partner` antes do parser |
+
+## Evidências de validação
+
+As evidências de cada slice, inclusive revisões, gates e desvios, serão
+registradas na linha correspondente antes do commit do step.
+
+## Verificação final da fase 1
+
+- `npm run gates`: verde.
+- Smoke/runtime: imagens construídas, migrações aplicadas, seed executada e
+  health de backend/web confirmado; teardown preservou o volume e liberou portas.
+- Integração: 48/48 testes verdes.
+- E2E crítico: 38/38 testes verdes.
+- Produto após a correção do PR: 21/21 testes unitários de raiz, 373/373 backend e 67/67 web verdes.
+- `git diff --check` e scan de segredos: verdes.
