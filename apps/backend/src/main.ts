@@ -23,6 +23,7 @@ import { UpdateEventHandler } from './infra/http/event/update-event.handler.js';
 import { PublishEventHandler } from './infra/http/event/publish-event.handler.js';
 import { ListPublicEventsHandler } from './infra/http/event/list-public-events.handler.js';
 import { ListEventsHandler } from './infra/http/partner/list-events.handler.js';
+import { GetTicketHandler } from './infra/http/partner/get-ticket.handler.js';
 import { ReserveWebTicketHandler } from './infra/http/ticket/reserve-web-ticket.handler.js';
 import { ReserveTicketProbeHandler } from './infra/http/ticket/reserve-ticket-probe.handler.js';
 import { GetTicketSummaryHandler } from './infra/http/ticket/get-ticket-summary.handler.js';
@@ -61,10 +62,12 @@ import { UpdateEventUseCase } from './usecase/event/update-event.usecase.js';
 import { PublishEventUseCase } from './usecase/event/publish-event.usecase.js';
 import { ListPublicEventsUseCase } from './usecase/event/list-public-events.usecase.js';
 import { ListPartnerEventsUseCase } from './usecase/partner/list-partner-events.usecase.js';
+import { GetPartnerTicketUseCase } from './usecase/partner/get-partner-ticket.usecase.js';
 import { AuthorizeEventMutationUseCase } from './usecase/event/authorize-event-mutation.usecase.js';
 import { EventPrismaRepository } from './infra/repository/event/event.prisma.repository.js';
 import { EventPrismaQueries } from './infra/queries/event/event.prisma-queries.js';
 import { PartnerEventPrismaQueries } from './infra/queries/partner/partner-event.prisma-queries.js';
+import { PartnerTicketPrismaQueries } from './infra/queries/partner/partner-ticket.prisma-queries.js';
 import { TicketPrismaQueries } from './infra/queries/ticket/ticket.prisma-queries.js';
 import { TicketPrismaRepository } from './infra/repository/ticket/ticket.prisma.repository.js';
 import { TicketReservationPrismaRepository } from './infra/repository/ticket/ticket-reservation.prisma.repository.js';
@@ -185,6 +188,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   };
   partnerHandlers?: {
     listEventsHandler: ListEventsHandler;
+    getTicketHandler: GetTicketHandler;
   };
   sessionAuthentication?: SessionAuthenticationMiddleware;
   sameOrigin?: SameOriginMiddleware;
@@ -268,6 +272,9 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   );
   const ticketQueries = new TicketPrismaQueries(prisma);
   const getTicketSummary = new GetTicketSummaryUseCase(ticketQueries);
+  const getPartnerTicket = new GetPartnerTicketUseCase(
+    new PartnerTicketPrismaQueries(ticketQueries),
+  );
   const getParticipantTicketSummary =
     new GetParticipantTicketSummaryUseCase(
       ticketQueries,
@@ -386,6 +393,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     },
     partnerHandlers: {
       listEventsHandler: new ListEventsHandler(listPartnerEvents),
+      getTicketHandler: new GetTicketHandler(getPartnerTicket),
     },
     close: async () => {
       await worker.stop();

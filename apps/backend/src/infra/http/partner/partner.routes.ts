@@ -2,6 +2,7 @@ import type { Handler, HttpRoute } from '../types.js';
 
 export type PartnerHttpDeps = {
   listEventsHandler?: Handler;
+  getTicketHandler?: Handler;
 };
 
 export function partnerRoutes(
@@ -13,6 +14,13 @@ export function partnerRoutes(
       method: 'GET',
       path: '/api/partner/events',
       handler: dependencies.listEventsHandler,
+    });
+  }
+  if (dependencies.getTicketHandler) {
+    routes.push({
+      method: 'GET',
+      path: '/api/partner/tickets/:ticketId',
+      handler: dependencies.getTicketHandler,
     });
   }
   return routes;
