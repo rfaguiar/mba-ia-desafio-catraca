@@ -206,7 +206,12 @@ test('replaces pending with the latest persisted status after reload', async ({
   await page.getByLabel('Senha').fill('Catraca123!');
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL('/my-tickets');
-  await expect(page.getByText('F05FORN01')).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Nenhum ingresso' }),
+  ).toBeVisible();
+  await expect(
+    page.locator(`[data-ticket-id="${confirmedTicketId}"]`),
+  ).toHaveCount(0);
 
   await page.goto('/');
   const eventCard = page.getByRole('article').filter({
@@ -219,13 +224,23 @@ test('replaces pending with the latest persisted status after reload', async ({
     where: { eventId, participantId },
   });
 
-  await page.goto('/my-tickets');
+  await page.getByRole('link', { name: 'Meus ingressos' }).click();
   const card = page.locator(`[data-ticket-id="${pending.id}"]`);
   await expect(card).toContainText('Pendente');
   await expect(
     card.getByRole('textbox', { name: 'Código do ingresso' }),
   ).toHaveValue(pending.code);
-  await expect(page.getByText('F05FORN01')).toHaveCount(0);
+  await expect(
+    page.locator(`[data-ticket-id="${confirmedTicketId}"]`),
+  ).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Explorar eventos' }).click();
+  const restored = page.getByRole('article').filter({
+    has: page.getByRole('heading', { name: 'Reload persistido F05' }),
+  });
+  await expect(restored).toContainText(pending.code);
+  await expect(restored.getByLabel('Cartão')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Meus ingressos' }).click();
 
   await expect
     .poll(
@@ -247,7 +262,9 @@ test('replaces pending with the latest persisted status after reload', async ({
   await expect(
     card.getByRole('textbox', { name: 'Código do ingresso' }),
   ).toHaveValue(pending.code);
-  await expect(page.getByText('F05FORN01')).toHaveCount(0);
+  await expect(
+    page.locator(`[data-ticket-id="${confirmedTicketId}"]`),
+  ).toHaveCount(0);
 });
 
 async function createParticipant(): Promise<void> {

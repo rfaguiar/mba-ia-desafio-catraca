@@ -1,10 +1,6 @@
 'use client';
 
-type MyTicketsErrorProps = {
-  reset: () => void;
-};
-
-export default function MyTicketsError({ reset }: MyTicketsErrorProps) {
+export default function MyTicketsError() {
   return (
     <main className="tickets-page">
       <section className="readiness-card" role="alert">
@@ -14,7 +10,11 @@ export default function MyTicketsError({ reset }: MyTicketsErrorProps) {
           O estado atual não foi confirmado. Recarregue para consultar novamente
           a origem de verdade.
         </p>
-        <button className="secondary-button" type="button" onClick={reset}>
+        <button
+          className="secondary-button"
+          type="button"
+          onClick={() => window.location.reload()}
+        >
           Tentar novamente
         </button>
       </section>

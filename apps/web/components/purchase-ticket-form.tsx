@@ -58,6 +58,7 @@ export function PurchaseTicketForm({
       });
     return () => {
       active = false;
+      participantTicketsSnapshot = null;
     };
   }, [eventId]);
 
