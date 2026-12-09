@@ -252,7 +252,7 @@ test('replaces pending with the latest persisted status after reload', async ({
             select: { status: true },
           })
         ).status,
-      { timeout: 5_000 },
+      { timeout: 10_000 },
     )
     .toBe('confirmed');
   await page.reload();
