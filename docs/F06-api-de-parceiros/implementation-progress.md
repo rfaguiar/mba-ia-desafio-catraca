@@ -2,11 +2,11 @@
 
 ## Estado atual
 
-- Status: fase 1 implementada; PR pendente
-- Branch: `feature/F06-api-de-parceiros-fase-01`
+- Status: fase 2 implementada; PR pendente
+- Branch: `feature/F06-api-de-parceiros-fase-02`
 - Início: 2026-12-09T18:27:27.209Z
-- Escopo: fase 1 — steps 1–4
-- Baseline: `35066b5` (`master`, PR #26 mergeado)
+- Escopo: fase 2 — steps 5–8
+- Baseline: `8f19c1a` (`master`, PR #27 mergeado)
 - Dependências: F01, F03 e F04 concluídas na baseline
 
 ## Slices auditáveis
@@ -17,6 +17,10 @@
 | 2 | Configuração da chave | concluído | `c22189f`; correções `995577d`, `9810563` e `a2bb85c` | red por chave ainda aceita/ausente, runtime sem propagação e literal legado no validador; 9/9 focados + 3/3 de configuração, lint raiz/backend, typecheck, arquitetura, build, `git diff --check`, scan de segredos e gates oficiais verdes | prerequisite `PARTNER_API_KEY`; API-AUTH-01/02 e E2E-SANITIZATION-01 | re-revisão de `a2bb85c`: Standards 1 documental / Spec 0; hash corrigido nesta auditoria | chave local determinística de 32 caracteres; sem default, Compose/backend-only e sem prefixo web |
 | 3 | Erros públicos do parceiro | concluído | `822bfe3`; correção `f18993c`; auditorias `cdd6ffe`, `625ddee` e `f884fee` | red por boundary ausente; 22/22 focados, lint, typecheck, arquitetura, build, `git diff --check` e scan de segredos verdes | API-AUTH-01/02, API-PURCHASE-02 a API-PURCHASE-07 e API-TICKET-02 | revisão final de `f884fee`: Standards 0 / Spec 0 | erros F06 ficam no domínio parceiro e o mapeador central sanitiza mensagens/detalhes |
 | 4 | Gate de autenticação | concluído | `0aedfca`; correções `778c6d9` e `24a1102` | red por middleware/hook/redação ausentes, opt-in buracável e hook síncrono no caminho válido; 9/9 focados e 373/373 backend unitários verdes; lint, typecheck, arquitetura, build, `git diff --check`, scan de segredos e gates oficiais verdes | API-AUTH-01/02, E2E-PRECEDENCE-01 e E2E-SANITIZATION-01 | revisão final de `24a1102`: Standards 0 / Spec 0; corrige `discussion_r4862510011` do PR #27 | comparação por digest timing-safe, sem trim, duplicidade recusada e hook assíncrono herdado por todo `/api/partner` antes do parser |
+| 5 | Catálogo público adaptado | concluído | `66f82ee`; correção `17997a6` | red por boundary ausente; 4/4 focados; `npm run gates` verde, incluindo regressão integração 48/48 e E2E 38/38; `git diff --check` e scan de segredos verdes | IDs tocados parcialmente: SVC-CATALOG-01, API-CATALOG-01 e E2E-API-01; evidência específica no step 6 | revisão inicial: Standards 2 / Spec 0; re-revisão `17997a6`: Standards 0 / Spec 0 | F03 publica `availableSeats` no read model; F06 não recalcula vagas, remove campos internos e inclui adapter in-memory; boundary Prisma verifica ocupação persistida |
+| 6 | Rota de eventos | concluído | `104c6ac`; correção `125f7c4`; auditoria `652e6b4` | red por handler/rota ausentes; 2/2 focados; `npm run gates` verde, incluindo regressão integração 48/48 e E2E 38/38; smoke F06 Fastify/PostgreSQL: 10 itens com shape exato e 401 sem chave; `git diff --check` e scan de segredos verdes | IDs tocados parcialmente nesta fase: API-CATALOG-01, E2E-API-01 e E2E-FOUNDATION-01 | revisão inicial: Standards 2 / Spec 0; re-revisão global da auditoria `652e6b4` e posteriores: Standards 0 / Spec 0 | schema de resposta fica no handler por convenção estrutural do repositório; rota usa encapsulamento `/api/partner` existente e teste consome `.env.test` |
+| 7 | Resumo de ingresso adaptado | concluído | `34ae71c` | red por boundary ausente; 5/5 focados; `npm run gates` verde, incluindo regressão integração 48/48 e E2E 38/38; `git diff --check` e scan de segredos verdes | IDs tocados parcialmente: SVC-TICKET-01/02, API-TICKET-01/02 e E2E-API-02; runtime específico no step 8 | revisão `34ae71c`: Standards 0 / Spec 0 | adapter F04 aceita qualquer canal, projeta cinco campos e converte ausência ao erro público `ticket_not_found`; inclui implementação in-memory |
+| 8 | Rota de consulta | concluído | `83b554f`; corretivo PR #28 `81bfd5c` | red por handler/rota ausentes; 5 casos novos no slice, suíte HTTP completa 8/8 após corretivo; `npm run gates` verde, incluindo regressão integração 48/48 e E2E 38/38; smoke F06 Fastify/PostgreSQL: 200 com shape exato, inválido 404 e sem chave 401; `git diff --check` e scan de segredos verdes | IDs tocados parcialmente nesta fase: SVC-TICKET-01/02, API-TICKET-01/02, E2E-API-02 e E2E-PRECEDENCE-01 | revisão `83b554f`: Standards 0 / Spec 0; revisão `81bfd5c`: Standards 0 / Spec 0 | ID inválido é normalizado para `ticket_not_found`; rota lê qualquer canal pelo mesmo estado F04; saída interna inválida vira `500 internal_error` sem detalhes |
 
 ## Evidências de validação
 
@@ -31,4 +35,12 @@ registradas na linha correspondente antes do commit do step.
 - Integração: 48/48 testes verdes.
 - E2E crítico: 38/38 testes verdes.
 - Produto após a correção do PR: 21/21 testes unitários de raiz, 373/373 backend e 67/67 web verdes.
+- `git diff --check` e scan de segredos: verdes.
+
+## Verificação final da fase 2
+
+- `npm run gates`: verde após os steps 5–8; 48 testes de integração e 38 E2E existentes permanecem verdes como regressão, sem ser apresentados como cobertura específica F06.
+- F06 focado: 16/16 testes passaram nos seams de catálogo, adapters, serviços e rotas; a suíte HTTP completa contém 8 casos, incluindo falha sanitizada de saída em catálogo e ingresso.
+- Smoke F06 real por Fastify/PostgreSQL: catálogo com shape exato e `401` sem chave; ingresso com shape exato, ID inválido `404 ticket_not_found` e chave ausente `401`.
+- Os cenários E2E dedicados, seeds/factories completos e concorrência continuam no escopo das fases 4 e 5 do plano; os critérios desta fase estão implementados de forma parcial e não devem ser tratados como veredito canônico.
 - `git diff --check` e scan de segredos: verdes.

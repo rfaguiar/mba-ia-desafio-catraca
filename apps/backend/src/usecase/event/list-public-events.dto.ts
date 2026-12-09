@@ -20,6 +20,6 @@ export function toPublicEventSummary(
     startsAt: event.startsAt.toISOString(),
     location: event.location,
     priceCents: event.priceCents,
-    availableSeats: event.capacity - event.occupiedSeats,
+    availableSeats: event.availableSeats,
   };
 }

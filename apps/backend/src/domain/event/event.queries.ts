@@ -21,6 +21,7 @@ export type PublicEventReadModel = {
   location: string;
   capacity: number;
   occupiedSeats: number;
+  availableSeats: number;
   priceCents: number;
 };
 
