@@ -303,7 +303,28 @@ test('keeps owned recovery when accounts share the browser', async ({
   await login(page);
   const recoveredCard = eventCard(page, event.name);
   await expect(recoveredCard).toContainText(ownedTicket.code);
-  await expect(recoveredCard.getByLabel('Cartão')).toHaveCount(0);
+  await recoveredCard.getByLabel('Cartão').fill('400000000000001');
+  await recoveredCard
+    .getByRole('button', { name: 'Comprar ingresso' })
+    .click();
+  await expect(recoveredCard.getByText('Cartão inválido', { exact: true }))
+    .toBeVisible();
+  await expect(recoveredCard.getByLabel('Cartão')).toHaveValue('');
+  await expect(recoveredCard).not.toContainText(ownedTicket.code);
+  await expect(prisma.ticket.count({
+    where: { eventId: event.id },
+  })).resolves.toBe(1);
+
+  await recoveredCard.getByLabel('Cartão').fill('4000000000000001');
+  await recoveredCard
+    .getByRole('button', { name: 'Comprar ingresso' })
+    .click();
+  await expect(
+    recoveredCard.getByText('Pendente', { exact: true }),
+  ).toBeVisible();
+  await expect(prisma.ticket.count({
+    where: { eventId: event.id },
+  })).resolves.toBe(2);
 });
 
 test('shows the exact sold-out message without a purchase action', async ({
