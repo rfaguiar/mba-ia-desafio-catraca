@@ -222,9 +222,11 @@ test('F05 validator rejects omitted or misattributed validator commits', async (
       ),
     ]);
 
+    const { GITHUB_HEAD_REF: _headRef, ...environment } = process.env;
     await assert.rejects(
       execute(process.execPath, [validator, progressPath, diaryPath], {
         cwd: directory,
+        env: environment,
       }),
       /omits phase commits/u,
     );
@@ -241,6 +243,7 @@ test('F05 validator rejects omitted or misattributed validator commits', async (
     await assert.rejects(
       execute(process.execPath, [validator, progressPath, diaryPath], {
         cwd: directory,
+        env: environment,
       }),
       /outside its scope/u,
     );
