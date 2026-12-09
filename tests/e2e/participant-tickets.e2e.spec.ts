@@ -220,9 +220,22 @@ test('replaces pending with the latest persisted status after reload', async ({
   await eventCard.getByLabel('Cartão').fill('4000000000000001');
   await eventCard.getByRole('button', { name: 'Comprar ingresso' }).click();
   await expect(eventCard.getByText('Pendente', { exact: true })).toBeVisible();
+  const reloadNotBefore = Date.now() + 5_000;
   const pending = await prisma.ticket.findFirstOrThrow({
     where: { eventId, participantId },
   });
+  const workerConfirmation = expect
+    .poll(
+      async () =>
+        (
+          await prisma.ticket.findUniqueOrThrow({
+            where: { id: pending.id },
+            select: { status: true },
+          })
+        ).status,
+      { timeout: 5_000 },
+    )
+    .toBe('confirmed');
 
   await page.getByRole('link', { name: 'Meus ingressos' }).click();
   const card = page.locator(`[data-ticket-id="${pending.id}"]`);
@@ -242,19 +255,7 @@ test('replaces pending with the latest persisted status after reload', async ({
   await expect(restored.getByLabel('Cartão')).toHaveCount(0);
   await page.getByRole('link', { name: 'Meus ingressos' }).click();
 
-  const reloadNotBefore = Date.now() + 5_000;
-  await expect
-    .poll(
-      async () =>
-        (
-          await prisma.ticket.findUniqueOrThrow({
-            where: { id: pending.id },
-            select: { status: true },
-          })
-        ).status,
-      { timeout: 5_000 },
-    )
-    .toBe('confirmed');
+  await workerConfirmation;
   await page.waitForTimeout(Math.max(0, reloadNotBefore - Date.now()));
   await page.reload();
 
