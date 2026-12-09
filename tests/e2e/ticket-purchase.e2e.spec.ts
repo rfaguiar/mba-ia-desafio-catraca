@@ -189,8 +189,42 @@ test('shows the exact sold-out message without a purchase action', async ({
   await page.goto('/');
   const card = eventCard(page, event.name);
 
-  await expect(card.getByText('Ingressos esgotados', { exact: true })).toBeVisible();
+  await expect(
+    card.getByRole('status').filter({ hasText: 'Ingressos esgotados' }),
+  ).toBeVisible();
   await expect(card.getByRole('button', { name: 'Comprar ingresso' })).toHaveCount(0);
+  await expect(prisma.ticket.count({
+    where: { eventId: event.id },
+  })).resolves.toBe(0);
+});
+
+test('converges a purchase race to the sold-out state', async ({ page }) => {
+  const event = await createPublishedEvent({
+    capacity: 1,
+    name: 'Corrida de esgotamento E2E',
+  });
+  await login(page);
+  await page.route(
+    `**/api/events/${event.id}/purchases`,
+    async (route) =>
+      route.fulfill({
+        status: 409,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'sold_out' }),
+      }),
+  );
+  await page.goto('/');
+
+  const card = eventCard(page, event.name);
+  await card.getByLabel('Cartão').fill('4000000000000001');
+  await card.getByRole('button', { name: 'Comprar ingresso' }).click();
+
+  await expect(
+    card.getByRole('status').filter({ hasText: 'Ingressos esgotados' }),
+  ).toBeVisible();
+  await expect(card.getByLabel('Cartão')).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Comprar ingresso' })).toHaveCount(0);
+  await expect(card.getByText('Pendente', { exact: true })).toHaveCount(0);
   await expect(prisma.ticket.count({
     where: { eventId: event.id },
   })).resolves.toBe(0);

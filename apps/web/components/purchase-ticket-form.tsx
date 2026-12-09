@@ -265,7 +265,11 @@ export function PurchaseTicketForm({
   }
 
   if (soldOut) {
-    return <p className="purchase-sold-out">Ingressos esgotados</p>;
+    return (
+      <p className="purchase-sold-out" role="status">
+        Ingressos esgotados
+      </p>
+    );
   }
 
   return (

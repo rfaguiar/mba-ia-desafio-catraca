@@ -60,7 +60,9 @@ export function EventCard({ event, participantId }: EventCardProps) {
           Comprar ingresso
         </Link>
       ) : (
-        <p className="purchase-sold-out">Ingressos esgotados</p>
+        <p className="purchase-sold-out" role="status">
+          Ingressos esgotados
+        </p>
       )}
     </article>
   );
