@@ -55,26 +55,56 @@ describe('CreatePartnerPurchaseUseCase', () => {
       priceCents: 10000,
       tickets,
     });
+    let releaseTicketSave = (): void => {};
+    let releaseJobSave = (): void => {};
+    const ticketSaveGate = new Promise<void>((resolve) => {
+      releaseTicketSave = resolve;
+    });
+    const jobSaveGate = new Promise<void>((resolve) => {
+      releaseJobSave = resolve;
+    });
+    const persistTicket = tickets.save.bind(tickets);
+    const persistJob = reservations.savePaymentJob.bind(reservations);
+    vi.spyOn(tickets, 'save').mockImplementation(async (ticket) => {
+      await persistTicket(ticket);
+      await ticketSaveGate;
+    });
+    vi.spyOn(reservations, 'savePaymentJob').mockImplementation(async (job) => {
+      await persistJob(job);
+      await jobSaveGate;
+    });
     const reserveTicket = new ReserveTicketUseCase(
       tickets,
       reservations,
       unitOfWork,
     );
 
-    const output = await new CreatePartnerPurchaseUseCase(reserveTicket)
+    let completed = false;
+    const purchase = new CreatePartnerPurchaseUseCase(reserveTicket)
       .execute({
         eventId: '9d75a8aa-9a2d-4a93-89f4-7522e4ef08dd',
         buyerEmail: 'ana@example.com',
         cardNumber: '4000000000000001',
+      })
+      .then((output) => {
+        completed = true;
+        return output;
       });
 
-    expect(tickets.savedTickets).toHaveLength(1);
+    await vi.waitFor(() => expect(tickets.savedTickets).toHaveLength(1));
+    expect(completed).toBe(false);
+    expect(reservations.savedJobs).toHaveLength(0);
+    releaseTicketSave();
+    await vi.waitFor(() => expect(reservations.savedJobs).toHaveLength(1));
+    expect(completed).toBe(false);
+    releaseJobSave();
+    const output = await purchase;
+
     expect(tickets.savedTickets[0]).toMatchObject({
       channel: 'partner',
       participantId: null,
       buyerEmail: 'ana@example.com',
     });
-    expect(reservations.savedJobs).toHaveLength(1);
     expect(reservations.savedJobs[0]).toMatchObject({
       ticketId: output.ticketId,
       cardSuffix: '0001',
