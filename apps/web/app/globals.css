@@ -464,6 +464,61 @@ p {
   opacity: 0.68;
 }
 
+.tickets-page {
+  align-content: start;
+  place-items: stretch;
+  padding: clamp(2rem, 6vw, 5rem);
+}
+
+.tickets-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: min(76rem, 100%);
+  margin: 0 auto 2.5rem;
+  gap: 2rem;
+}
+
+.tickets-heading h1 {
+  max-width: none;
+}
+
+.ticket-list {
+  display: grid;
+  width: min(76rem, 100%);
+  margin: 0 auto;
+  padding: 0;
+  gap: 1.25rem;
+  list-style: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+}
+
+.ticket-list li,
+.empty-tickets,
+.ticket-loading {
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 1.25rem;
+  background: rgb(25 23 21 / 90%);
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 28%);
+}
+
+.ticket-list h2 {
+  margin: 0.8rem 0;
+}
+
+.empty-tickets,
+.ticket-loading {
+  width: min(48rem, 100%);
+  margin: 0 auto;
+}
+
+@media (max-width: 48rem) {
+  .tickets-heading {
+    flex-direction: column;
+  }
+}
+
 .event-management-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
