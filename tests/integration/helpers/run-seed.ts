@@ -8,12 +8,15 @@ export async function runSeed(options?: {
   databaseUrl?: string;
   resetF04Fixtures?: boolean;
   resetF05Fixtures?: boolean;
+  resetF06Fixtures?: boolean;
 }): Promise<void> {
   const script = options?.activateF04PaymentJobs
     ? 'prisma:seed:f04-payment-jobs'
     : options?.resetF04Fixtures
       ? 'prisma:reset:f04-fixtures'
-      : 'prisma:seed';
+      : options?.resetF06Fixtures
+        ? 'prisma:reset:f06-fixtures'
+        : 'prisma:seed';
   if (process.platform === 'win32') {
     await exec(process.env['ComSpec'] ?? 'cmd.exe', [
       '/d',

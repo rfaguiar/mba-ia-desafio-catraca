@@ -14,6 +14,11 @@ import {
   f05PublishedAvailableEventId,
   f05TicketFixtures,
 } from './f05-fixtures.js';
+import {
+  f06EventFixtures,
+  f06PendingPaymentJobId,
+  f06TicketFixtures,
+} from './f06-fixtures.js';
 
 const DEFAULT_SEED_PASSWORD = 'Catraca123!';
 
@@ -45,6 +50,9 @@ const resetF04Fixtures =
 const resetF05Fixtures =
   process.env['RESET_F05_FIXTURES'] === 'true' ||
   process.argv.includes('--reset-f05-fixtures');
+const resetF06Fixtures =
+  process.env['RESET_F06_FIXTURES'] === 'true' ||
+  process.argv.includes('--reset-f06-fixtures');
 type EventFixture = {
   id: string;
   name: string;
@@ -286,6 +294,66 @@ async function seed(): Promise<void> {
           }
         : {},
     });
+
+    if (resetF06Fixtures) {
+      const f06EventIds = f06EventFixtures.map(({ id }) => id);
+      await transaction.foundationJob.deleteMany({
+        where: { ticket: { eventId: { in: f06EventIds } } },
+      });
+      await transaction.ticket.deleteMany({
+        where: { eventId: { in: f06EventIds } },
+      });
+      await transaction.event.deleteMany({
+        where: { id: { in: f06EventIds } },
+      });
+
+      for (const fixture of f06EventFixtures) {
+        await upsertEventFixture(
+          transaction,
+          { ...fixture, name: fixture.handle },
+          seedStartedAt,
+          true,
+        );
+      }
+      for (const fixture of f06TicketFixtures) {
+        const participant = fixture.participantEmail
+          ? await transaction.user.findUniqueOrThrow({
+              where: { email: fixture.participantEmail },
+            })
+          : null;
+        await transaction.ticket.create({
+          data: {
+            id: fixture.id,
+            eventId: fixture.eventId,
+            channel: fixture.channel,
+            participantId: participant?.id,
+            buyerEmail: fixture.buyerEmail,
+            priceCents: fixture.priceCents,
+            code: fixture.code,
+            status: fixture.status,
+            checkedIn: false,
+            checkedInAt: null,
+            createdAt: seedStartedAt,
+          },
+        });
+      }
+      const pendingTicket = f06TicketFixtures.find(
+        ({ handle }) => handle === 'partner-ticket',
+      );
+      if (!pendingTicket) throw new Error('F06 partner ticket is missing');
+      await transaction.foundationJob.create({
+        data: {
+          id: f06PendingPaymentJobId,
+          kind: 'process_payment',
+          payload: { cardSuffix: '0004' },
+          ticketId: pendingTicket.id,
+          status: 'pending',
+          attempts: 0,
+          availableAt: new Date('9999-12-31T00:00:00.000Z'),
+          createdAt: seedStartedAt,
+        },
+      });
+    }
   });
 }
 
