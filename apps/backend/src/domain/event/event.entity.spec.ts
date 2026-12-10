@@ -198,6 +198,38 @@ describe('Event', () => {
     },
   );
 
+  test('cancels a published event irreversibly and clears occupancy', () => {
+    const event = restoreOccupiedEvent();
+    const cancelledAt = new Date('2026-12-06T13:00:00.000Z');
+
+    event.cancel(cancelledAt);
+
+    expect(event).toMatchObject({
+      status: 'cancelled',
+      occupiedSeats: 0,
+      availableSeats: 0,
+      cancelledAt,
+      updatedAt: cancelledAt,
+    });
+    expect(() => event.cancel(new Date('2026-12-06T14:00:00.000Z'))).toThrow(
+      EventNotOperableError,
+    );
+  });
+
+  test('does not cancel a draft event', () => {
+    const event = createEvent();
+
+    expect(() => event.cancel(new Date('2026-12-06T13:00:00.000Z'))).toThrow(
+      EventNotOperableError,
+    );
+    expect(event).toMatchObject({
+      status: 'draft',
+      occupiedSeats: 0,
+      cancelledAt: null,
+      updatedAt: now,
+    });
+  });
+
   test('cannot be serialized as an entity', () => {
     const event = createEvent();
 

@@ -19,6 +19,21 @@ describe('TicketStatus', () => {
     );
   });
 
+  test('cancels pending and refunds confirmed without reopening terminals', () => {
+    expect(TicketStatus.pending().cancel().value).toBe('cancelled');
+    expect(TicketStatus.confirmed().refund().value).toBe('refunded');
+
+    for (const terminal of [
+      TicketStatus.create('cancelled'),
+      TicketStatus.create('refunded'),
+    ]) {
+      expect(() => terminal.cancel()).toThrow();
+      expect(() => terminal.refund()).toThrow();
+      expect(() => terminal.confirm()).toThrow();
+      expect(() => terminal.decline()).toThrow();
+    }
+  });
+
   test('rejects an unknown state', () => {
     expect(() => TicketStatus.create('unknown')).toThrow(
       InvalidTicketStatusError,

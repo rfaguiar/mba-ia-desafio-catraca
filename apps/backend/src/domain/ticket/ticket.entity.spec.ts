@@ -115,6 +115,58 @@ describe('Ticket', () => {
     });
   });
 
+  test('cancels pending without discarding ticket data', () => {
+    const ticket = Ticket.create({
+      channel: 'web',
+      eventId,
+      participantId,
+      priceCents: 10000,
+      now,
+    });
+    const cancelledAt = new Date('2026-12-07T13:00:00.000Z');
+
+    expect(ticket.cancel(cancelledAt)).toBe(true);
+    expect(ticket.cancel(cancelledAt)).toBe(false);
+    expect(ticket).toMatchObject({
+      status: 'cancelled',
+      checkedIn: false,
+      checkedInAt: null,
+      priceCents: 10000,
+      updatedAt: cancelledAt,
+    });
+  });
+
+  test('refunds confirmed and preserves checked-in history', () => {
+    const checkedInAt = new Date('2026-12-07T11:00:00.000Z');
+    const refundedAt = new Date('2026-12-07T13:00:00.000Z');
+    const ticket = restoreTicket('confirmed', true, checkedInAt);
+
+    expect(ticket.refund(refundedAt)).toBe(true);
+    expect(ticket.refund(refundedAt)).toBe(false);
+    expect(ticket).toMatchObject({
+      status: 'refunded',
+      checkedIn: true,
+      checkedInAt,
+      updatedAt: refundedAt,
+    });
+  });
+
+  test.each(['cancelled', 'refunded'])(
+    'does not let a gateway decision reopen %s',
+    (status) => {
+      const ticket = restoreTicket(status, status === 'refunded', now);
+
+      expect(ticket.confirm(new Date('2026-12-07T13:00:00.000Z'))).toBe(
+        false,
+      );
+      expect(ticket.decline(new Date('2026-12-07T13:00:00.000Z'))).toBe(
+        false,
+      );
+      expect(ticket.status).toBe(status);
+      expect(ticket.updatedAt).toEqual(now);
+    },
+  );
+
   test('cannot be serialized as an entity', () => {
     const ticket = Ticket.create({
       channel: 'web',
@@ -129,3 +181,24 @@ describe('Ticket', () => {
     );
   });
 });
+
+function restoreTicket(
+  status: string,
+  checkedIn: boolean,
+  checkedInAt: Date,
+): Ticket {
+  return Ticket.restore({
+    id: '51d1d5d9-cfa8-4dbb-a9f7-a1263c3fef70',
+    code: 'K8P4N2Q7RT',
+    eventId,
+    participantId,
+    buyerEmail: null,
+    channel: 'web',
+    status,
+    checkedIn,
+    checkedInAt: checkedIn ? checkedInAt : null,
+    priceCents: 10000,
+    createdAt: now,
+    updatedAt: now,
+  });
+}

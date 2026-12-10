@@ -21,6 +21,17 @@ describe('EventStatus', () => {
     expect(() => cancelled.publish()).toThrow(EventNotOperableError);
   });
 
+  test('only cancels a published event', () => {
+    const published = EventStatus.create('published');
+    const cancelled = published.cancel();
+
+    expect(cancelled.value).toBe('cancelled');
+    expect(() => EventStatus.draft().cancel()).toThrow(
+      EventNotOperableError,
+    );
+    expect(() => cancelled.cancel()).toThrow(EventNotOperableError);
+  });
+
   test('rejects unknown states', () => {
     expect(() => EventStatus.create('archived')).toThrow(
       InvalidEventStatusError,

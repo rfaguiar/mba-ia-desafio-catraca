@@ -26,6 +26,11 @@ export class EventStatus {
     return new EventStatus('published');
   }
 
+  cancel(): EventStatus {
+    if (this.value !== 'published') throw new EventNotOperableError();
+    return new EventStatus('cancelled');
+  }
+
   equals(other: EventStatus): boolean {
     return this.value === other.value;
   }

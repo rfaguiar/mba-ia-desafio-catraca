@@ -168,7 +168,7 @@ export class Ticket {
   confirm(now: Date): boolean {
     if (!this._status.equals(TicketStatus.pending())) return false;
 
-    this._status = TicketStatus.confirmed();
+    this._status = this._status.confirm();
     this._updatedAt = new Date(now);
     return true;
   }
@@ -176,7 +176,23 @@ export class Ticket {
   decline(now: Date): boolean {
     if (!this._status.equals(TicketStatus.pending())) return false;
 
-    this._status = TicketStatus.declined();
+    this._status = this._status.decline();
+    this._updatedAt = new Date(now);
+    return true;
+  }
+
+  cancel(now: Date): boolean {
+    if (!this._status.equals(TicketStatus.pending())) return false;
+
+    this._status = this._status.cancel();
+    this._updatedAt = new Date(now);
+    return true;
+  }
+
+  refund(now: Date): boolean {
+    if (!this._status.equals(TicketStatus.confirmed())) return false;
+
+    this._status = this._status.refund();
     this._updatedAt = new Date(now);
     return true;
   }

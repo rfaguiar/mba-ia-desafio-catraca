@@ -84,3 +84,12 @@ export class EventNotFoundError extends NotFoundError {
     super('Event not found');
   }
 }
+
+export class InvalidEventCancellationError extends DomainError {
+  readonly code = 'invalid_request';
+  readonly status = 422;
+
+  constructor() {
+    super('Event cancellation must contain valid counts and instant');
+  }
+}

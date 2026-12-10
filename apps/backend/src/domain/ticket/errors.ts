@@ -102,3 +102,12 @@ export class TicketNotFoundError extends NotFoundError {
     super('Ticket not found');
   }
 }
+
+export class TicketNotOperableError extends ConflictError {
+  readonly code = 'ticket_not_operable';
+  readonly status = 409;
+
+  constructor() {
+    super('Ticket is not in an operable state');
+  }
+}
