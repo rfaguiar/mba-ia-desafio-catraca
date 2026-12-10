@@ -39,21 +39,24 @@ export class CheckInPrismaGateway implements CheckInGateway {
         throw new TicketAlreadyUsedError();
       }
 
-      const updatedAt = new Date();
-      const updated = await transaction.ticket.updateMany({
-        where: {
-          id: ticket.id,
-          eventId: input.eventId,
-          status: 'confirmed',
-          checkedIn: false,
-        },
-        data: {
-          checkedIn: true,
-          checkedInAt: updatedAt,
-          updatedAt,
-        },
-      });
-      if (updated.count !== 1) {
+      const rows = await transaction.$queryRaw<
+        Array<{
+          id: string;
+          checked_in_at: Date;
+        }>
+      >`
+        UPDATE "tickets"
+        SET "checked_in" = true,
+            "checked_in_at" = now(),
+            "updated_at" = now()
+        WHERE "id"::text = ${ticket.id}
+          AND "event_id"::text = ${input.eventId}
+          AND "status" = 'confirmed'
+          AND "checked_in" = false
+        RETURNING "id", "checked_in_at"
+      `;
+      const checkedIn = rows[0];
+      if (!checkedIn) {
         const current = await transaction.ticket.findUniqueOrThrow({
           where: { id: ticket.id },
           select: { status: true, checkedIn: true },
@@ -72,7 +75,7 @@ export class CheckInPrismaGateway implements CheckInGateway {
           code: input.code,
           status: 'confirmed',
           checkedIn: true,
-          checkedInAt: updatedAt,
+          checkedInAt: checkedIn.checked_in_at,
         },
         dashboard,
       };
@@ -84,32 +87,59 @@ async function readSnapshot(
   transaction: Prisma.TransactionClient,
   input: AtomicCheckInInput,
 ): Promise<OperationalSnapshot> {
-  const event = await transaction.event.findUnique({
-    where: { id: input.eventId, ownerId: input.ownerId },
-  });
-  if (!event) throw new EventNotFoundError();
+  const rows = await transaction.$queryRaw<
+    Array<{
+      event_id: string;
+      event_status: string;
+      confirmed: number;
+      pending: number;
+      check_ins: number;
+      available_seats: number;
+      revenue_cents: number;
+      refunded: number;
+      checked_at: Date;
+    }>
+  >`
+    SELECT
+      e."id"::text AS event_id,
+      e."status" AS event_status,
+      COUNT(*) FILTER (WHERE t."status" = 'confirmed')::integer AS confirmed,
+      COUNT(*) FILTER (WHERE t."status" = 'pending')::integer AS pending,
+      COUNT(*) FILTER (
+        WHERE t."status" = 'confirmed' AND t."checked_in" = true
+      )::integer AS check_ins,
+      CASE WHEN e."status" = 'cancelled'
+        THEN 0
+        ELSE GREATEST(e."capacity" - e."occupied_seats", 0)
+      END AS available_seats,
+      COALESCE(SUM(t."price_cents") FILTER (
+        WHERE t."status" = 'confirmed'
+      ), 0)::integer AS revenue_cents,
+      COUNT(*) FILTER (WHERE t."status" = 'refunded')::integer AS refunded,
+      now() AS checked_at
+    FROM "events" e
+    LEFT JOIN "tickets" t ON t."event_id" = e."id"
+    WHERE e."id"::text = ${input.eventId}
+      AND e."owner_id"::text = ${input.ownerId}
+    GROUP BY
+      e."id",
+      e."status",
+      e."capacity",
+      e."occupied_seats"
+  `;
+  const snapshot = rows[0];
+  if (!snapshot) throw new EventNotFoundError();
 
-  const tickets = await transaction.ticket.findMany({
-    where: { eventId: input.eventId },
-    select: { status: true, checkedIn: true, priceCents: true },
-  });
-  const confirmed = tickets.filter(({ status }) => status === 'confirmed');
   return OperationalSnapshot.create({
-    eventId: event.id,
+    eventId: snapshot.event_id,
     eventStatus:
-      event.status === 'cancelled' ? 'cancelled' : 'published',
-    confirmed: confirmed.length,
-    pending: tickets.filter(({ status }) => status === 'pending').length,
-    checkIns: confirmed.filter(({ checkedIn }) => checkedIn).length,
-    availableSeats:
-      event.status === 'cancelled'
-        ? 0
-        : Math.max(0, event.capacity - event.occupiedSeats),
-    revenueCents: confirmed.reduce(
-      (total, ticket) => total + ticket.priceCents,
-      0,
-    ),
-    refunded: tickets.filter(({ status }) => status === 'refunded').length,
-    checkedAt: new Date(),
+      snapshot.event_status === 'cancelled' ? 'cancelled' : 'published',
+    confirmed: snapshot.confirmed,
+    pending: snapshot.pending,
+    checkIns: snapshot.check_ins,
+    availableSeats: snapshot.available_seats,
+    revenueCents: snapshot.revenue_cents,
+    refunded: snapshot.refunded,
+    checkedAt: snapshot.checked_at,
   });
 }

@@ -10,7 +10,7 @@
 | 4. Portas de aplicação | `ee5b14e` | 2 testes unitários; lint; typecheck; arquitetura; `git diff --check` | limites API-CHECKIN-05/API-DASHBOARD-01 | Standards 1/1 resolvido; Spec 0 | nenhum |
 | 5. Factory operacional | `3eefd1b` + correção auditável neste commit | teste unitário; seed real isolado; lint; typecheck; arquitetura; `git diff --check` | prerequisites persistentes; API/UI/E2E de todos os cenários | Standards 0; Spec 2/2 resolvidos | reset F07 isolado; fixtures em Prisma e factory de testes |
 | 6. Prioridade persistida | `59720db` | integração PostgreSQL real (2 casos); lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-01/08/11, UI/E2E de código inválido | Standards 1/1 resolvido; Spec 0 | caminho elegível incompleto até slice 7 |
-| 7. Uso único condicional | commit desta etapa | integração PostgreSQL real; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-05, E2E-CHECKIN-01 | revisão isolada pendente | snapshot temporariamente no gateway; extraído no slice 10 |
+| 7. Uso único condicional | `22a55f3` + correção auditável neste commit | integração PostgreSQL real; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-05, E2E-CHECKIN-01 | Standards 1/1 e Spec 2/2 resolvidos | snapshot temporariamente no gateway; extraído no slice 10 |
 
 ## Estado
 

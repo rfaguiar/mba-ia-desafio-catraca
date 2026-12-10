@@ -13,6 +13,7 @@ import {
   f07TicketFixtures,
 } from '../../apps/backend/prisma/f07-fixtures.js';
 import { TicketInvalidForEventError } from '../../apps/backend/src/domain/check-in/errors.js';
+import { TicketAlreadyUsedError } from '../../apps/backend/src/domain/check-in/errors.js';
 import { CheckInPrismaGateway } from '../../apps/backend/src/infra/gateway/check-in.prisma-gateway.js';
 
 const databaseUrl = process.env['DATABASE_URL'];
@@ -93,6 +94,14 @@ describe('persisted check-in priority', () => {
       revenueCents: 22_000,
       refunded: 1,
     });
+    const firstTimestamp = result.ticket.checkedInAt;
+    await expect(
+      gateway.checkIn({
+        eventId: operational.id,
+        ownerId,
+        code: unusedTicket.code,
+      }),
+    ).rejects.toBeInstanceOf(TicketAlreadyUsedError);
     await expect(
       prisma.ticket.findMany({
         where: { eventId: operational.id, id: { not: unusedTicket.id } },
@@ -103,7 +112,7 @@ describe('persisted check-in priority', () => {
       prisma.ticket.findUniqueOrThrow({ where: { id: unusedTicket.id } }),
     ).resolves.toMatchObject({
       checkedIn: true,
-      checkedInAt: expect.any(Date),
+      checkedInAt: firstTimestamp,
     });
   });
 });
