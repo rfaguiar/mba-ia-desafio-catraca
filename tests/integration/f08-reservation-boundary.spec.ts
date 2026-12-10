@@ -88,7 +88,12 @@ test('waits on the event lock and observes cancellation committed first',
     });
     const cancellationLock = deferred();
     const releaseCancellation = deferred();
+    const cancellationBackendPid = deferredNumber();
     const cancellation = prisma.$transaction(async (transaction) => {
+      const [backend] = await transaction.$queryRaw<{ pid: number }[]>`
+        SELECT pg_backend_pid()::int AS "pid"
+      `;
+      cancellationBackendPid.resolve(backend!.pid);
       await transaction.$queryRaw`
         SELECT "id"
         FROM "events"
@@ -108,6 +113,7 @@ test('waits on the event lock and observes cancellation committed first',
       });
     });
     await cancellationLock.promise;
+    const blockerPid = await cancellationBackendPid.promise;
 
     const reservation = createReservationUseCase().execute({
       channel: 'partner',
@@ -115,13 +121,25 @@ test('waits on the event lock and observes cancellation committed first',
       buyerEmail: 'racing@example.com',
       cardNumber: '4000000000000001',
     });
-    await wait(50);
+    await waitForBlockedEventReservation(blockerPid);
     releaseCancellation.resolve();
     await cancellation;
 
-    await expect(reservation).rejects.toBeInstanceOf(EventNotAvailableError);
+    await expect(reservation).rejects.toMatchObject({
+      code: 'event_not_available',
+      status: 404,
+    });
+    await expect(prisma.event.findUniqueOrThrow({
+      where: { id: scenario.event.id },
+    })).resolves.toMatchObject({
+      status: 'cancelled',
+      occupiedSeats: 0,
+    });
     await expect(prisma.ticket.count({
       where: { eventId: scenario.event.id },
+    })).resolves.toBe(0);
+    await expect(prisma.foundationJob.count({
+      where: { ticket: { eventId: scenario.event.id } },
     })).resolves.toBe(0);
   });
 
@@ -270,6 +288,32 @@ function deferred(): {
   return { promise, resolve };
 }
 
-function wait(milliseconds: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+function deferredNumber(): {
+  promise: Promise<number>;
+  resolve: (value: number) => void;
+} {
+  let resolve!: (value: number) => void;
+  const promise = new Promise<number>((complete) => {
+    resolve = complete;
+  });
+  return { promise, resolve };
+}
+
+async function waitForBlockedEventReservation(
+  blockerPid: number,
+): Promise<void> {
+  const deadline = Date.now() + 5_000;
+  while (Date.now() < deadline) {
+    const blocked = await prisma.$queryRaw<{ pid: number }[]>`
+      SELECT "activity"."pid"::int AS "pid"
+      FROM "pg_stat_activity" AS "activity"
+      WHERE "activity"."datname" = current_database()
+        AND "activity"."wait_event_type" = 'Lock'
+        AND ${blockerPid} = ANY(pg_blocking_pids("activity"."pid"))
+        AND "activity"."query" LIKE '%FROM "events"%FOR UPDATE%'
+    `;
+    if (blocked[0]) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error('Reservation did not block on the cancellation event lock');
 }
