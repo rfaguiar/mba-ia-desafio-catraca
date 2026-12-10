@@ -3,6 +3,7 @@ import {
   InvalidBuyerEmailError,
   InvalidCardError,
 } from '../../domain/ticket/errors.js';
+import type { ReserveTicketOutput } from '../ticket/reserve-ticket.dto.js';
 import type { ReserveTicketUseCase } from '../ticket/reserve-ticket.usecase.js';
 import {
   type CreatePartnerPurchaseInput,
@@ -19,10 +20,10 @@ export class CreatePartnerPurchaseUseCase {
   async execute(
     input: CreatePartnerPurchaseInput,
   ): Promise<CreatePartnerPurchaseOutput> {
+    let reservation: ReserveTicketOutput;
     try {
-      const reservation = await this.reserveTicket
+      reservation = await this.reserveTicket
         .execute(toPartnerReservationInput(input));
-      return toPartnerPurchaseOutput(reservation);
     } catch (error) {
       if (
         error instanceof InvalidBuyerEmailError ||
@@ -32,5 +33,6 @@ export class CreatePartnerPurchaseUseCase {
       }
       throw error;
     }
+    return toPartnerPurchaseOutput(reservation);
   }
 }

@@ -2,8 +2,10 @@ import { describe, expect, test, vi } from 'vitest';
 import type { UnitOfWork } from '../../domain/_shared/unit-of-work.js';
 import { PartnerInvalidRequestError } from '../../domain/partner/errors.js';
 import {
+  EventNotAvailableError,
   InvalidBuyerEmailError,
   InvalidCardError,
+  ReservationConflictError,
   SoldOutError,
 } from '../../domain/ticket/errors.js';
 import {
@@ -67,8 +69,11 @@ describe('CreatePartnerPurchaseUseCase', () => {
     })).rejects.toThrow(PartnerInvalidRequestError);
   });
 
-  test('preserves unrelated reservation errors', async () => {
-    const error = new SoldOutError();
+  test.each([
+    new EventNotAvailableError(),
+    new SoldOutError(),
+    new ReservationConflictError(),
+  ])('preserves unrelated reservation error %#', async (error) => {
     const execute = vi.fn().mockRejectedValue(error);
     const useCase = new CreatePartnerPurchaseUseCase({ execute });
 
