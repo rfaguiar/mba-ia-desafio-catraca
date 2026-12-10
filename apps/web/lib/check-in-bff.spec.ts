@@ -52,7 +52,6 @@ test('forwards check-in and dashboard same-origin with only the session cookie',
       {
         headers: {
           host: '127.0.0.1:3000',
-          origin: 'http://127.0.0.1:3000',
           cookie: 'catraca_session=opaque',
         },
       },
@@ -71,6 +70,10 @@ test('forwards check-in and dashboard same-origin with only the session cookie',
     'catraca_session=opaque',
   );
   expect(new Headers(postInit?.headers).get('origin')).toBe(
+    'http://127.0.0.1:3000',
+  );
+  const [, getInit] = fetchMock.mock.calls[1]!;
+  expect(new Headers(getInit?.headers).get('origin')).toBe(
     'http://127.0.0.1:3000',
   );
 });

@@ -9,7 +9,13 @@ export async function GET(
   context: RouteContext,
 ): Promise<Response> {
   const { eventId } = await context.params;
-  return proxyGet(request, {
+  const headers = new Headers(request.headers);
+  const webOrigin = process.env['WEB_BASE_URL'];
+  if (!headers.has('origin') && webOrigin) {
+    headers.set('origin', webOrigin);
+  }
+  const sameOriginRequest = new Request(request, { headers });
+  return proxyGet(sameOriginRequest, {
     params: Promise.resolve({
       path: [
         'organizer',
