@@ -36,6 +36,7 @@ export class OperationalSnapshot {
     ];
     if (
       input.eventId.length === 0 ||
+      (input.eventStatus === 'cancelled' && input.availableSeats !== 0) ||
       counters.some(
         (value) => !Number.isSafeInteger(value) || value < 0,
       ) ||

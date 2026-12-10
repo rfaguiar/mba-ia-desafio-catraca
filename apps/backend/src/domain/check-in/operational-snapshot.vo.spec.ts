@@ -34,6 +34,7 @@ describe('operational snapshot', () => {
     { ...input, pending: -1 },
     { ...input, revenueCents: 1.5 },
     { ...input, checkIns: 3 },
+    { ...input, eventStatus: 'cancelled' as const, availableSeats: 1 },
     { ...input, checkedAt: new Date('invalid') },
   ])('rejects incoherent counter state', (invalid) => {
     expect(() => OperationalSnapshot.create(invalid)).toThrow(
