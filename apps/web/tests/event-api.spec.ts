@@ -152,6 +152,27 @@ describe('event API browser client', () => {
     });
   });
 
+  test('preserves terminal status in defensive catalog output', async () => {
+    const { readPublicEvents } = await import('../lib/event-api.js');
+
+    expect(readPublicEvents([{
+      ...cancellationOutput,
+      id: 'event-1',
+      name: 'Evento terminal',
+      startsAt: '2027-01-20T21:00:00.000Z',
+      location: 'Sala A',
+      priceCents: 10_000,
+    }])).toEqual([{
+      id: 'event-1',
+      name: 'Evento terminal',
+      startsAt: '2027-01-20T21:00:00.000Z',
+      location: 'Sala A',
+      priceCents: 10_000,
+      availableSeats: 0,
+      status: 'cancelled',
+    }]);
+  });
+
   test('preserves the capacity conflict minimum', async () => {
     vi.stubGlobal(
       'fetch',

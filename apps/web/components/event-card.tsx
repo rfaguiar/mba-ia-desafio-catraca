@@ -21,6 +21,7 @@ type EventCardProps = {
 
 export function EventCard({ event, canPurchase }: EventCardProps) {
   const startsAt = new Date(event.startsAt);
+  const terminal = event.status === 'cancelled';
 
   return (
     <article className="event-card" id={`event-${event.id}`}>
@@ -46,7 +47,11 @@ export function EventCard({ event, canPurchase }: EventCardProps) {
           <dd>{availableSeatsLabel(event.availableSeats)}</dd>
         </div>
       </dl>
-      {canPurchase ? (
+      {terminal ? (
+        <p className="purchase-sold-out" role="status">
+          Evento cancelado
+        </p>
+      ) : canPurchase ? (
         <PurchaseTicketForm
           eventId={event.id}
           initiallySoldOut={event.availableSeats <= 0}

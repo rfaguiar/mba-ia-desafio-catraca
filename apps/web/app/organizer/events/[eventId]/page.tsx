@@ -7,6 +7,7 @@ import {
 } from '../../organizer-layout';
 import { EditEventForm } from './edit-event-form';
 import { EventManagementActions } from './event-management-actions';
+import { CancelledEventSummary } from './cancelled-event-summary';
 import { PublishEventButton } from './publish-event-button';
 
 type OrganizerEventPageProps = {
@@ -45,7 +46,12 @@ export default async function OrganizerEventPage({
       <OrganizerLayout name={session.name}>
         <article>
           <h2>{resource.name}</h2>
-          <p className="status">{eventStatusLabel(resource.status)}</p>
+          {resource.status !== 'cancelled' ? (
+            <p className="status">{eventStatusLabel(resource.status)}</p>
+          ) : null}
+          {resource.status === 'cancelled' ? (
+            <CancelledEventSummary event={resource} />
+          ) : null}
           {editing ? (
             <EditEventForm event={resource} />
           ) : (
@@ -97,6 +103,6 @@ function eventStatusLabel(
   status: 'draft' | 'published' | 'cancelled',
 ): string {
   if (status === 'published') return 'Publicado';
-  if (status === 'cancelled') return 'Cancelado';
+  if (status === 'cancelled') return 'Evento cancelado';
   return 'Rascunho';
 }

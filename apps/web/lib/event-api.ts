@@ -38,6 +38,7 @@ export type PublicEvent = {
   location: string;
   priceCents: number;
   availableSeats: number;
+  status?: EventStatus;
 };
 
 export type CreateEventInput = {
@@ -124,18 +125,28 @@ function readPublicEvent(body: unknown): PublicEvent {
   const location = Reflect.get(body, 'location');
   const priceCents = Reflect.get(body, 'priceCents');
   const availableSeats = Reflect.get(body, 'availableSeats');
+  const status = Reflect.get(body, 'status');
   if (
     typeof id !== 'string' ||
     typeof name !== 'string' ||
     typeof startsAt !== 'string' ||
     typeof location !== 'string' ||
     typeof priceCents !== 'number' ||
-    typeof availableSeats !== 'number'
+    typeof availableSeats !== 'number' ||
+    (status !== undefined && !isEventStatus(status))
   ) {
     throw new EventApiError(502, 'invalid_backend_response');
   }
 
-  return { id, name, startsAt, location, priceCents, availableSeats };
+  return {
+    id,
+    name,
+    startsAt,
+    location,
+    priceCents,
+    availableSeats,
+    ...(status === undefined ? {} : { status }),
+  };
 }
 
 function readCancelEventOutput(body: unknown): CancelEventOutput {
@@ -223,4 +234,10 @@ function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === 'number' &&
     Number.isInteger(value) &&
     value >= 0;
+}
+
+function isEventStatus(value: unknown): value is EventStatus {
+  return value === 'draft' ||
+    value === 'published' ||
+    value === 'cancelled';
 }
