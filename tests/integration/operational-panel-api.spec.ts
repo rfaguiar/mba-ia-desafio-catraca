@@ -6,6 +6,7 @@ import { bootstrap } from '../../apps/backend/src/main.js';
 
 const databaseUrl = process.env['DATABASE_URL'];
 if (!databaseUrl) throw new Error('DATABASE_URL is required');
+const webOrigin = process.env['WEB_BASE_URL'] ?? 'http://127.0.0.1:3000';
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
@@ -81,7 +82,7 @@ async function login(email: string): Promise<string> {
     method: 'POST',
     url: '/api/auth/login',
     headers: {
-      origin: 'http://127.0.0.1:3000',
+      origin: webOrigin,
       'content-type': 'application/json',
     },
     payload: { email, password: 'Catraca123!' },
@@ -95,7 +96,7 @@ async function login(email: string): Promise<string> {
 async function getDashboard(
   eventId: string,
   cookie?: string,
-  origin = 'http://127.0.0.1:3000',
+  origin = webOrigin,
 ) {
   return app.inject({
     method: 'GET',
