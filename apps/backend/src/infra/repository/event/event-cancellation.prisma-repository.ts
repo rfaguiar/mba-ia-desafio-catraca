@@ -22,6 +22,25 @@ implements EventCancellationRepository {
     return this.prisma.$transaction(async (transaction) => {
       const row = await this.findOwnedEventForUpdate(transaction, input);
       if (!row) return null;
+      if (row.status === 'cancelled') {
+        const durableEvent =
+          await transaction.eventCancellationEvent.findUnique({
+            where: { eventId: row.id },
+          });
+        if (!durableEvent) {
+          throw new Error('Cancelled event is missing its durable snapshot');
+        }
+
+        return {
+          cancellation: EventCancellation.restore({
+            eventId: durableEvent.eventId,
+            cancelledAt: durableEvent.cancelledAt,
+            refundedCount: durableEvent.refundedCount,
+            cancelledCount: durableEvent.cancelledCount,
+          }),
+          idempotent: true,
+        };
+      }
       if (row.status !== 'published') {
         throw new EventNotOperableError();
       }

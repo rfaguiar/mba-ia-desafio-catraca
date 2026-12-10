@@ -287,8 +287,152 @@ describe('EventCancellationPrismaRepository jobs and durable event', () => {
   });
 });
 
+describe('EventCancellationPrismaRepository idempotence and rollback', () => {
+  test('reuses the durable snapshot without repeating side effects', async () => {
+    const scenario = await factory.createScenario({
+      handle: 'idempotent-cancellation',
+      eventStatus: 'published',
+      tickets: [
+        { handle: 'confirmed', status: 'confirmed' },
+        { handle: 'pending', status: 'pending' },
+      ],
+    });
+    const firstInstant = new Date('2026-12-10T18:00:00.000Z');
+    const first = await repository.cancel({
+      eventId: scenario.event.id,
+      actorId: scenario.owner.id,
+      cancelledAt: firstInstant,
+    });
+
+    const repeated = await repository.cancel({
+      eventId: scenario.event.id,
+      actorId: scenario.owner.id,
+      cancelledAt: new Date('2026-12-10T18:05:00.000Z'),
+    });
+
+    expect(repeated?.idempotent).toBe(true);
+    expect(repeated?.cancellation).toEqual(first?.cancellation);
+    await expect(
+      prisma.eventCancellationEvent.count({
+        where: { eventId: scenario.event.id },
+      }),
+    ).resolves.toBe(1);
+    await expect(
+      prisma.ticket.findMany({
+        where: { eventId: scenario.event.id },
+        select: { status: true, updatedAt: true },
+        orderBy: { id: 'asc' },
+      }),
+    ).resolves.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          status: 'refunded',
+          updatedAt: firstInstant,
+        }),
+        expect.objectContaining({
+          status: 'cancelled',
+          updatedAt: firstInstant,
+        }),
+      ]),
+    );
+  });
+
+  test('serializes concurrent confirmations into one transition', async () => {
+    const scenario = await factory.createScenario({
+      handle: 'concurrent-cancellation',
+      eventStatus: 'published',
+      tickets: [
+        { handle: 'confirmed', status: 'confirmed' },
+        { handle: 'pending', status: 'pending' },
+      ],
+    });
+
+    const [first, second] = await Promise.all([
+      repository.cancel({
+        eventId: scenario.event.id,
+        actorId: scenario.owner.id,
+        cancelledAt: new Date('2026-12-10T18:00:00.000Z'),
+      }),
+      repository.cancel({
+        eventId: scenario.event.id,
+        actorId: scenario.owner.id,
+        cancelledAt: new Date('2026-12-10T18:00:01.000Z'),
+      }),
+    ]);
+
+    expect([first?.idempotent, second?.idempotent].sort()).toEqual([
+      false,
+      true,
+    ]);
+    expect(first?.cancellation).toEqual(second?.cancellation);
+    await expect(
+      prisma.eventCancellationEvent.count({
+        where: { eventId: scenario.event.id },
+      }),
+    ).resolves.toBe(1);
+  });
+
+  test('rolls back event tickets jobs and durable event on precommit failure', async () => {
+    const scenario = await factory.createScenario({
+      handle: 'rollback-cancellation',
+      eventStatus: 'published',
+      tickets: [
+        { handle: 'confirmed', status: 'confirmed' },
+        { handle: 'pending', status: 'pending' },
+      ],
+    });
+    const before = await cancellationSnapshot(scenario.event.id);
+    await prisma.$executeRawUnsafe(`
+      CREATE FUNCTION "fail_event_cancellation_commit"()
+      RETURNS TRIGGER LANGUAGE plpgsql AS $$
+      BEGIN
+        RAISE EXCEPTION 'injected precommit failure';
+      END;
+      $$;
+      CREATE TRIGGER "trg_fail_event_cancellation_commit"
+      BEFORE INSERT ON "event_cancellation_events"
+      FOR EACH ROW EXECUTE FUNCTION "fail_event_cancellation_commit"();
+    `);
+
+    try {
+      await expect(
+        repository.cancel({
+          eventId: scenario.event.id,
+          actorId: scenario.owner.id,
+          cancelledAt: new Date(),
+        }),
+      ).rejects.toThrow(/injected precommit failure/u);
+      await expect(
+        cancellationSnapshot(scenario.event.id),
+      ).resolves.toEqual(before);
+    } finally {
+      await prisma.$executeRawUnsafe(`
+        DROP TRIGGER "trg_fail_event_cancellation_commit"
+          ON "event_cancellation_events";
+        DROP FUNCTION "fail_event_cancellation_commit"();
+      `);
+    }
+  });
+});
+
 function withDatabase(connectionString: string, database: string): string {
   const url = new URL(connectionString);
   url.pathname = `/${database}`;
   return url.toString();
+}
+
+async function cancellationSnapshot(eventId: string) {
+  const [event, tickets, jobs, durableEvents] = await Promise.all([
+    prisma.event.findUniqueOrThrow({ where: { id: eventId } }),
+    prisma.ticket.findMany({
+      where: { eventId },
+      orderBy: { id: 'asc' },
+    }),
+    prisma.foundationJob.findMany({
+      where: { ticket: { eventId } },
+      orderBy: { id: 'asc' },
+    }),
+    prisma.eventCancellationEvent.findMany({ where: { eventId } }),
+  ]);
+  return { event, tickets, jobs, durableEvents };
 }
