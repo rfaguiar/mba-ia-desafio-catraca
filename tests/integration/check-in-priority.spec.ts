@@ -1,5 +1,12 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from 'vitest';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 import {
   f07EventFixtures,
@@ -15,10 +22,14 @@ const prisma = new PrismaClient({
 });
 const gateway = new CheckInPrismaGateway(prisma);
 const operational = f07EventFixtures[0];
+const unusedTicket = f07TicketFixtures.find(
+  ({ handle }) => handle === 'ticket-unused-confirmed',
+);
 const otherTicket = f07TicketFixtures.find(
   ({ handle }) => handle === 'ticket-other-event',
 );
 let ownerId = '';
+if (!unusedTicket) throw new Error('F07 unused ticket is missing');
 if (!otherTicket) throw new Error('F07 other-event ticket is missing');
 
 describe('persisted check-in priority', () => {
@@ -31,7 +42,18 @@ describe('persisted check-in priority', () => {
   });
 
   afterAll(async () => {
+    await prisma.ticket.update({
+      where: { id: unusedTicket.id },
+      data: { checkedIn: false, checkedInAt: null },
+    });
     await prisma.$disconnect();
+  });
+
+  beforeEach(async () => {
+    await prisma.ticket.update({
+      where: { id: unusedTicket.id },
+      data: { checkedIn: false, checkedInAt: null },
+    });
   });
 
   test.each([
@@ -45,5 +67,43 @@ describe('persisted check-in priority', () => {
         code,
       }),
     ).rejects.toBeInstanceOf(TicketInvalidForEventError);
+  });
+
+  test('conditionally records one confirmed ticket and returns its snapshot', async () => {
+    const before = await prisma.ticket.findMany({
+      where: { eventId: operational.id, id: { not: unusedTicket.id } },
+      orderBy: { id: 'asc' },
+    });
+    const result = await gateway.checkIn({
+      eventId: operational.id,
+      ownerId,
+      code: unusedTicket.code,
+    });
+
+    expect(result.ticket).toMatchObject({
+      ticketId: unusedTicket.id,
+      checkedIn: true,
+      checkedInAt: expect.any(Date),
+    });
+    expect(result.dashboard).toMatchObject({
+      confirmed: 2,
+      pending: 1,
+      checkIns: 2,
+      availableSeats: 7,
+      revenueCents: 22_000,
+      refunded: 1,
+    });
+    await expect(
+      prisma.ticket.findMany({
+        where: { eventId: operational.id, id: { not: unusedTicket.id } },
+        orderBy: { id: 'asc' },
+      }),
+    ).resolves.toEqual(before);
+    await expect(
+      prisma.ticket.findUniqueOrThrow({ where: { id: unusedTicket.id } }),
+    ).resolves.toMatchObject({
+      checkedIn: true,
+      checkedInAt: expect.any(Date),
+    });
   });
 });
