@@ -224,6 +224,69 @@ describe('EventCancellationPrismaRepository ticket transitions', () => {
   });
 });
 
+describe('EventCancellationPrismaRepository jobs and durable event', () => {
+  test('completes affected jobs and persists one event in the same commit', async () => {
+    const scenario = await factory.createScenario({
+      handle: 'jobs-and-durable-event',
+      eventStatus: 'published',
+      tickets: [
+        { handle: 'confirmed', status: 'confirmed' },
+        { handle: 'pending', status: 'pending' },
+        { handle: 'declined', status: 'declined' },
+      ],
+    });
+    const pendingJob = await prisma.foundationJob.findFirstOrThrow({
+      where: { ticketId: scenario.tickets[1]?.id },
+    });
+    await prisma.foundationJob.update({
+      where: { id: pendingJob.id },
+      data: {
+        status: 'processing',
+        lockedAt: new Date('2026-12-10T17:50:00.000Z'),
+        leaseExpiresAt: new Date('2026-12-10T18:05:00.000Z'),
+        lastError: 'gateway response in progress',
+      },
+    });
+    const cancelledAt = new Date('2026-12-10T18:00:00.000Z');
+
+    await repository.cancel({
+      eventId: scenario.event.id,
+      actorId: scenario.owner.id,
+      cancelledAt,
+    });
+
+    const jobs = await prisma.foundationJob.findMany({
+      where: {
+        ticketId: {
+          in: [scenario.tickets[0]?.id, scenario.tickets[1]?.id],
+        },
+      },
+      orderBy: { id: 'asc' },
+    });
+    expect(jobs.filter(({ status }) => status === 'completed')).toHaveLength(2);
+    for (const job of jobs) {
+      expect(job).toMatchObject({
+        lockedAt: null,
+        leaseExpiresAt: null,
+        lastError: null,
+        completedAt: expect.any(Date),
+      });
+    }
+    await expect(
+      prisma.eventCancellationEvent.findUniqueOrThrow({
+        where: { eventId: scenario.event.id },
+      }),
+    ).resolves.toMatchObject({
+      type: 'event.cancelled.v1',
+      actorId: scenario.owner.id,
+      cancelledAt,
+      refundedCount: 1,
+      cancelledCount: 1,
+      aggregateVersion: 1,
+    });
+  });
+});
+
 function withDatabase(connectionString: string, database: string): string {
   const url = new URL(connectionString);
   url.pathname = `/${database}`;

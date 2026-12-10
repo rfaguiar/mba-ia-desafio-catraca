@@ -7,6 +7,7 @@ import type {
   EventCancellationRepositoryInput,
   EventCancellationRepositoryResult,
 } from '../../../domain/event/event-cancellation.repository.js';
+import { EventCancellationEvent } from '../../../domain/event/event-cancellation-event.entity.js';
 import { EventCancellation } from '../../../domain/event/event-cancellation.vo.js';
 import { EventNotOperableError } from '../../../domain/event/errors.js';
 import { toDomain } from './event.mapper.js';
@@ -43,17 +44,31 @@ implements EventCancellationRepository {
         },
       });
 
-      return {
-        cancellation: EventCancellation.create({
-          eventId: event.id,
-          cancelledAt: input.cancelledAt,
-          refundedCount: transitions.filter(
-            ({ previousStatus }) => previousStatus === 'confirmed',
-          ).length,
-          cancelledCount: transitions.filter(
-            ({ previousStatus }) => previousStatus === 'pending',
-          ).length,
+      const cancellation = EventCancellation.create({
+        eventId: event.id,
+        cancelledAt: input.cancelledAt,
+        refundedCount: transitions.filter(
+          ({ previousStatus }) => previousStatus === 'confirmed',
+        ).length,
+        cancelledCount: transitions.filter(
+          ({ previousStatus }) => previousStatus === 'pending',
+        ).length,
+      });
+      await this.completeAffectedJobs(
+        transaction,
+        transitions.map(({ id }) => id),
+        input.cancelledAt,
+      );
+      await this.persistCancellationEvent(
+        transaction,
+        EventCancellationEvent.create({
+          cancellation,
+          actorId: input.actorId,
         }),
+      );
+
+      return {
+        cancellation,
         idempotent: false,
       };
     });
@@ -82,7 +97,10 @@ implements EventCancellationRepository {
   private transitionTickets(
     transaction: Prisma.TransactionClient,
     input: EventCancellationRepositoryInput,
-  ): Promise<Array<{ previousStatus: 'confirmed' | 'pending' }>> {
+  ): Promise<Array<{
+    id: string;
+    previousStatus: 'confirmed' | 'pending';
+  }>> {
     return transaction.$queryRaw`
       WITH "eligible_tickets" AS (
         SELECT "id", "status" AS "previous_status"
@@ -102,9 +120,51 @@ implements EventCancellationRepository {
           "updated_at" = ${input.cancelledAt}
         FROM "eligible_tickets"
         WHERE "ticket"."id" = "eligible_tickets"."id"
-        RETURNING "eligible_tickets"."previous_status" AS "previousStatus"
+        RETURNING
+          "ticket"."id",
+          "eligible_tickets"."previous_status" AS "previousStatus"
       )
-      SELECT "previousStatus" FROM "transitioned_tickets"
+      SELECT "id", "previousStatus" FROM "transitioned_tickets"
     `;
+  }
+
+  private async completeAffectedJobs(
+    transaction: Prisma.TransactionClient,
+    ticketIds: string[],
+    completedAt: Date,
+  ): Promise<void> {
+    if (ticketIds.length === 0) return;
+
+    await transaction.foundationJob.updateMany({
+      where: {
+        ticketId: { in: ticketIds },
+        status: { not: 'completed' },
+      },
+      data: {
+        status: 'completed',
+        lockedAt: null,
+        leaseExpiresAt: null,
+        completedAt,
+        lastError: null,
+      },
+    });
+  }
+
+  private async persistCancellationEvent(
+    transaction: Prisma.TransactionClient,
+    event: EventCancellationEvent,
+  ): Promise<void> {
+    await transaction.eventCancellationEvent.create({
+      data: {
+        id: event.id,
+        eventId: event.eventId,
+        type: event.type,
+        aggregateVersion: event.aggregateVersion,
+        actorId: event.actorId,
+        cancelledAt: event.occurredAt,
+        refundedCount: event.refundedCount,
+        cancelledCount: event.cancelledCount,
+      },
+    });
   }
 }
