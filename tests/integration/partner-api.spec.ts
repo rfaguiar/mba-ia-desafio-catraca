@@ -13,6 +13,8 @@ const partnerApiKey = process.env['PARTNER_API_KEY'];
 if (!partnerApiKey) {
   throw new Error('PARTNER_API_KEY is required for partner API integration');
 }
+const malformedSensitiveBody =
+  '{"buyerEmail":"  Auth@Example.COM  ","cardNumber":"4000000000000004"';
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: testDatabaseUrl() }),
@@ -331,8 +333,7 @@ test.each([undefined, 'invalid-partner-key'])(
             'content-type': 'application/json',
             ...apiKeyHeaders(apiKey),
           },
-          body:
-            '{"buyerEmail":"  Auth@Example.COM  ","cardNumber":"4000000000000004"',
+          body: malformedSensitiveBody,
         },
       ),
       fetch(`${backendBaseUrl}/api/partner/tickets/missing`, {
@@ -356,6 +357,26 @@ test.each([undefined, 'invalid-partner-key'])(
     }
   },
 );
+
+test('replays the malformed body after authentication as invalid_request', async () => {
+  const response = await partnerFetch(
+    '/api/partner/events/00000000-0000-4000-8000-000000009999/purchases',
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: malformedSensitiveBody,
+    },
+  );
+
+  expect(response.status).toBe(422);
+  expectSanitizedHeaders(response, [
+    '  Auth@Example.COM  ',
+    'auth@example.com',
+    '4000000000000004',
+    partnerApiKey,
+  ]);
+  expect(await response.json()).toEqual({ error: 'invalid_request' });
+});
 
 function partnerGet(path: string): Promise<Response> {
   return partnerFetch(path);
