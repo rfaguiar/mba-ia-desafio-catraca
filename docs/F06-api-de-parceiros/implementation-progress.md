@@ -122,8 +122,9 @@ registradas na linha correspondente antes do commit do step.
   efêmeros removidos e tmpdir limpo.
 - `docs/prd_progress.json` registra F06 como `done` com
   `completed_at=2026-12-10T17:32:45.514Z`.
-- PR #31: GitHub Copilot solicitou uma revisão, os dois comentários foram
-  corrigidos, reavaliados em Standards 0 / Spec 0 e resolvidos como addressed.
+- PR #31: GitHub Copilot publicou uma revisão `COMMENTED` com dois
+  comentários; ambos foram corrigidos, reavaliados em Standards 0 / Spec 0 e
+  resolvidos como addressed.
 - CI final do PR #31: workflow `Foundation gates` #48629644628 verde no head
   `b23c0d2603a3c27b271522b62311c6073616c0db`.
 - Merge concluído em 2026-12-10T20:00:14Z pelo commit
