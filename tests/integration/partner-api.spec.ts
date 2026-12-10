@@ -90,6 +90,12 @@ test('persists the shared partner reservation before the exact 202', async () =>
   );
 
   expect(response.status).toBe(202);
+  const responseHeaders = JSON.stringify(
+    Object.fromEntries(response.headers.entries()),
+  );
+  expect(responseHeaders).not.toContain('4000000000000004');
+  expect(responseHeaders).not.toContain(partnerApiKey);
+  expect(responseHeaders).not.toContain(buyerEmail);
   const body = await response.json() as Record<string, unknown>;
   expect(Object.keys(body).sort()).toEqual(['code', 'status', 'ticketId']);
   expect(body).toMatchObject({ status: 'pending' });
@@ -115,6 +121,10 @@ test('persists the shared partner reservation before the exact 202', async () =>
     kind: 'process_payment',
     payload: { cardSuffix: '0004' },
   });
+  await prisma.foundationJob.update({
+    where: { id: job.id },
+    data: { availableAt: new Date('9999-12-31T00:00:00.000Z') },
+  });
   expect(participant).toBeNull();
   expect(usersAfter).toBe(usersBefore);
 
@@ -133,10 +143,17 @@ test('persists the shared partner reservation before the exact 202', async () =>
 
 test.each([
   {
-    name: 'missing body field',
+    name: 'missing card number',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       buyerEmail: 'invalid@example.com',
+    }),
+  },
+  {
+    name: 'missing buyer email',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      cardNumber: '4000000000000001',
     }),
   },
   {
@@ -148,6 +165,34 @@ test.each([
       participantId: 'forbidden',
     }),
   },
+  {
+    name: 'malformed email',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      buyerEmail: 'invalid',
+      cardNumber: '4000000000000001',
+    }),
+  },
+  {
+    name: 'numeric buyer email',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      buyerEmail: 123,
+      cardNumber: '4000000000000001',
+    }),
+  },
+  ...[
+    '400000000000001',
+    '40000000000000001',
+    4000000000000001,
+  ].map((cardNumber) => ({
+    name: `invalid card type or length ${cardNumber}`,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      buyerEmail: 'invalid@example.com',
+      cardNumber,
+    }),
+  })),
   {
     name: 'malformed JSON',
     headers: { 'content-type': 'application/json' },
@@ -179,12 +224,20 @@ test.each([
 test.each(['partner-draft', 'partner-cancelled'])(
   'maps %s to the same unavailable response',
   async (handle) => {
+    const before = await Promise.all([
+      prisma.ticket.count(),
+      prisma.foundationJob.count(),
+    ]);
     const response = await purchase(event(handle).id);
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({
       error: 'event_not_available',
     });
+    await expect(Promise.all([
+      prisma.ticket.count(),
+      prisma.foundationJob.count(),
+    ])).resolves.toEqual(before);
   },
 );
 
