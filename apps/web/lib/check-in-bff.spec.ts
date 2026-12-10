@@ -8,7 +8,7 @@ afterEach(() => {
 });
 
 test('forwards check-in and dashboard same-origin with only the session cookie', async () => {
-  vi.stubEnv('WEB_BASE_URL', 'http://127.0.0.1:3000');
+  vi.stubEnv('WEB_BASE_URL', 'http://127.0.0.1:3000/');
   vi.stubEnv('BFF_BACKEND_URL', 'http://127.0.0.1:4000');
   const fetchMock = vi.fn<typeof fetch>()
     .mockResolvedValueOnce(

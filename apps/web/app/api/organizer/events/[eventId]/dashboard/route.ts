@@ -12,7 +12,7 @@ export async function GET(
   const headers = new Headers(request.headers);
   const webOrigin = process.env['WEB_BASE_URL'];
   if (!headers.has('origin') && webOrigin) {
-    headers.set('origin', webOrigin);
+    headers.set('origin', new URL(webOrigin).origin);
   }
   const sameOriginRequest = new Request(request, { headers });
   return proxyGet(sameOriginRequest, {
