@@ -94,6 +94,46 @@ test('requeues a gateway failure with a sanitized recoverable error', async () =
   expect(persistedError).toBe('gateway failed for [REDACTED_CARD]');
 });
 
+test('completes a late decision that has no ticket effect', async () => {
+  const job = createJob('terminal', '0003');
+  let claimed = false;
+  const repository: JobRepository = {
+    claimNext: vi.fn(async () => {
+      if (claimed) return null;
+      claimed = true;
+      return job;
+    }),
+    complete: vi.fn(),
+    fail: vi.fn(),
+  };
+  const processor = {
+    execute: vi.fn(async () => ({
+      result: 'approved' as const,
+      applied: false,
+    })),
+  };
+  const worker = new PaymentJobWorker(repository, processor, {
+    concurrency: 1,
+    pollIntervalMs: 1,
+    retryDelayMs: 5,
+    reportError: vi.fn(),
+  });
+
+  worker.start();
+  await vi.waitFor(() => {
+    expect(repository.complete).toHaveBeenCalledOnce();
+  });
+  await worker.stop();
+
+  expect(repository.complete).toHaveBeenCalledWith(
+    job.id,
+    job.attempts,
+    expect.any(Date),
+    expect.any(Date),
+  );
+  expect(repository.fail).not.toHaveBeenCalled();
+});
+
 function deferred(): {
   promise: Promise<void>;
   resolve: () => void;

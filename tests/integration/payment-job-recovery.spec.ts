@@ -21,12 +21,63 @@ const jobIds = [
   '00000000-0000-4000-8000-000000000714',
   '00000000-0000-4000-8000-000000000715',
 ] as const;
+const terminalJobId = '00000000-0000-4000-8000-000000000716';
+const terminalTicketId = '00000000-0000-4000-8000-000000000726';
 const workerWait = { timeout: 10_000, interval: 50 };
 
 afterAll(async () => {
-  await prisma.foundationJob.deleteMany({ where: { id: { in: [...jobIds] } } });
-  await prisma.ticket.deleteMany({ where: { id: { in: [...ticketIds] } } });
+  await prisma.foundationJob.deleteMany({
+    where: { id: { in: [...jobIds, terminalJobId] } },
+  });
+  await prisma.ticket.deleteMany({
+    where: { id: { in: [...ticketIds, terminalTicketId] } },
+  });
   await prisma.$disconnect();
+});
+
+test('completion is idempotent after cancellation already completed the job', async () => {
+  const completedAt = new Date('2027-01-10T18:00:04.000Z');
+  await prisma.ticket.create({
+    data: {
+      id: terminalTicketId,
+      eventId: '00000000-0000-4000-8000-000000000101',
+      channel: 'partner',
+      buyerEmail: 'terminal-job@example.com',
+      priceCents: 10000,
+      code: 'REC7260000',
+      status: 'cancelled',
+    },
+  });
+  await prisma.foundationJob.create({
+    data: {
+      id: terminalJobId,
+      kind: 'process_payment',
+      payload: { cardSuffix: '0003' },
+      ticketId: terminalTicketId,
+      status: 'completed',
+      attempts: 1,
+      completedAt,
+    },
+  });
+  const repository = new JobPrismaRepository(prisma, 60_000);
+
+  await expect(repository.complete(
+    terminalJobId,
+    1,
+    new Date('2027-01-10T18:00:35.000Z'),
+    new Date('2027-01-10T18:00:35.000Z'),
+  )).resolves.toBeUndefined();
+  await expect(prisma.foundationJob.findUniqueOrThrow({
+    where: { id: terminalJobId },
+  })).resolves.toMatchObject({
+    status: 'completed',
+    attempts: 1,
+    completedAt,
+    gatewayCompletedAt: null,
+  });
+  await expect(prisma.ticket.findUniqueOrThrow({
+    where: { id: terminalTicketId },
+  })).resolves.toMatchObject({ status: 'cancelled' });
 });
 
 test('legacy worker does not claim process payment jobs', async () => {

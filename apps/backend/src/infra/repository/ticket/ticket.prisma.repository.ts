@@ -34,19 +34,39 @@ export class TicketPrismaRepository implements TicketRepository {
   }
 
   async confirmPending(id: string, decidedAt: Date): Promise<boolean> {
-    const client = activePrismaClient(this.prisma);
-    const row = await client.ticket.findUnique({ where: { id } });
+    const activeTransaction = activePrismaTransaction();
+    if (activeTransaction) {
+      return this.confirmPendingWithin(activeTransaction, id, decidedAt);
+    }
+
+    return this.prisma.$transaction((transaction) =>
+      this.confirmPendingWithin(transaction, id, decidedAt));
+  }
+
+  private async confirmPendingWithin(
+    transaction: Prisma.TransactionClient,
+    id: string,
+    decidedAt: Date,
+  ): Promise<boolean> {
+    const row = await transaction.ticket.findUnique({ where: { id } });
     if (!row) return false;
 
     const ticket = TicketMapper.toDomain(row);
     if (!ticket.confirm(decidedAt)) return false;
 
-    const result = await client.ticket.updateMany({
+    await lockEvent(transaction, ticket.eventId);
+    const lockedTicket = await transaction.ticket.findUnique({ where: { id } });
+    if (!lockedTicket) return false;
+
+    const ticketAfterLock = TicketMapper.toDomain(lockedTicket);
+    if (!ticketAfterLock.confirm(decidedAt)) return false;
+
+    const result = await transaction.ticket.updateMany({
       where: {
         id,
         status: 'pending',
       },
-      data: TicketMapper.toPersistence(ticket),
+      data: TicketMapper.toPersistence(ticketAfterLock),
     });
     return result.count === 1;
   }
@@ -72,18 +92,25 @@ export class TicketPrismaRepository implements TicketRepository {
     const ticket = TicketMapper.toDomain(row);
     if (!ticket.decline(decidedAt)) return false;
 
+    await lockEvent(transaction, ticket.eventId);
+    const lockedTicket = await transaction.ticket.findUnique({ where: { id } });
+    if (!lockedTicket) return false;
+
+    const ticketAfterLock = TicketMapper.toDomain(lockedTicket);
+    if (!ticketAfterLock.decline(decidedAt)) return false;
+
     const transition = await transaction.ticket.updateMany({
       where: {
         id,
         status: 'pending',
       },
-      data: TicketMapper.toPersistence(ticket),
+      data: TicketMapper.toPersistence(ticketAfterLock),
     });
     if (transition.count !== 1) return false;
 
     const release = await transaction.event.updateMany({
       where: {
-        id: ticket.eventId,
+        id: ticketAfterLock.eventId,
         occupiedSeats: { gt: 0 },
       },
       data: {
@@ -96,4 +123,16 @@ export class TicketPrismaRepository implements TicketRepository {
 
     return true;
   }
+}
+
+async function lockEvent(
+  transaction: Prisma.TransactionClient,
+  eventId: string,
+): Promise<void> {
+  await transaction.$queryRaw`
+    SELECT "id"
+    FROM "events"
+    WHERE "id" = ${eventId}
+    FOR UPDATE
+  `;
 }

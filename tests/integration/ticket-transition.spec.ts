@@ -6,6 +6,7 @@ import { Ticket } from '../../apps/backend/src/domain/ticket/ticket.entity.js';
 import { PrismaUnitOfWork } from '../../apps/backend/src/infra/persistence/prisma-unit-of-work.js';
 import { TicketReservationPrismaRepository } from '../../apps/backend/src/infra/repository/ticket/ticket-reservation.prisma.repository.js';
 import { TicketPrismaRepository } from '../../apps/backend/src/infra/repository/ticket/ticket.prisma.repository.js';
+import { ApplyGatewayDecisionUseCase } from '../../apps/backend/src/usecase/ticket/apply-gateway-decision.usecase.js';
 import { ReserveTicketUseCase } from '../../apps/backend/src/usecase/ticket/reserve-ticket.usecase.js';
 
 const prisma = new PrismaClient({
@@ -68,13 +69,50 @@ test.each([
 ] as const)('ignores approval for terminal %s ticket', async (status, id) => {
   const tickets = new TicketPrismaRepository(prisma);
   await tickets.save(createTicket(id, status));
+  const before = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
 
   await expect(
-    tickets.confirmPending(id, new Date()),
-  ).resolves.toBe(false);
+    new ApplyGatewayDecisionUseCase(tickets).execute({
+      ticketId: id,
+      decision: 'approved',
+      decidedAt: new Date(),
+    }),
+  ).resolves.toEqual({ applied: false });
   await expect(prisma.ticket.findUniqueOrThrow({
     where: { id },
-  })).resolves.toMatchObject({ status });
+  })).resolves.toMatchObject({
+    status,
+    updatedAt: new Date('2027-01-10T18:00:00.000Z'),
+  });
+  await expect(prisma.event.findUniqueOrThrow({
+    where: { id: eventId },
+  })).resolves.toMatchObject({ occupiedSeats: before.occupiedSeats });
+});
+
+test.each([
+  ['cancelled', ticketIds[1]],
+  ['refunded', ticketIds[2]],
+] as const)('ignores decline for terminal %s ticket', async (status, id) => {
+  const tickets = new TicketPrismaRepository(prisma);
+  await tickets.save(createTicket(id, status));
+  const before = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
+
+  await expect(
+    new ApplyGatewayDecisionUseCase(tickets).execute({
+      ticketId: id,
+      decision: 'declined',
+      decidedAt: new Date(),
+    }),
+  ).resolves.toEqual({ applied: false });
+  await expect(prisma.ticket.findUniqueOrThrow({
+    where: { id },
+  })).resolves.toMatchObject({
+    status,
+    updatedAt: new Date('2027-01-10T18:00:00.000Z'),
+  });
+  await expect(prisma.event.findUniqueOrThrow({
+    where: { id: eventId },
+  })).resolves.toMatchObject({ occupiedSeats: before.occupiedSeats });
 });
 
 test('releases exactly one seat so a new reservation is accepted', async () => {
