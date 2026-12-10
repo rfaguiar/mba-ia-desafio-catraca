@@ -82,9 +82,11 @@ registradas na linha correspondente antes do commit do step.
   automático desativado; o E2E HTTP/worker de sanitização permanece na fase 5.
 - Step 12, ausente do PR #29, foi incluído como pré-requisito técnico do step
   13 sem duplicar o comportamento da compra.
-- Correção da revisão do PR #30 em `e7bd316`: Standards 0 / Spec 0; o handler
+- Correção da revisão do PR #30 em `e7bd316`: revisão interna Standards 0 /
+  Spec 0; o handler
   normaliza ID de evento malformado como `404`, a factory cria ticket/job/ocupação
   atomicamente e limpa em `finally`, e a concorrência consulta todos os registros
   do evento para rejeitar estado parcial. Focado 15/15 de rotas + 25/25 de
-  integração; `npm run gates` permaneceu 76/76 integração e 38/38 E2E.
+  integração; `npm run gates` permaneceu 76/76 integração e 38/38 E2E. A branch
+  foi atualizada e as quatro threads do PR foram resolvidas como addressed.
 - `git diff --check` e scan de segredos: verdes.
