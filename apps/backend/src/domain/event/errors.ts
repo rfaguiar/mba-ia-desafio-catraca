@@ -93,3 +93,12 @@ export class InvalidEventCancellationError extends DomainError {
     super('Event cancellation must contain valid counts and instant');
   }
 }
+
+export class InvalidEventCancellationConfirmationError extends DomainError {
+  readonly code = 'invalid_request';
+  readonly status = 422;
+
+  constructor() {
+    super('Event cancellation requires explicit confirmation');
+  }
+}
