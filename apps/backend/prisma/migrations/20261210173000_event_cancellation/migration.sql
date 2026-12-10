@@ -31,6 +31,36 @@ ALTER TABLE "events"
 CREATE INDEX "ix_events_status_cancelled_at"
   ON "events" ("status", "cancelled_at");
 
+ALTER TABLE "tickets"
+  DROP CONSTRAINT "ck_tickets_checked_in",
+  ADD CONSTRAINT "ck_tickets_checked_in"
+    CHECK (
+      "checked_in" = false
+      OR "status" IN ('confirmed', 'refunded')
+    );
+
+CREATE TEMPORARY TABLE "f08_cancelled_ticket_transitions" ON COMMIT DROP AS
+SELECT
+  "ticket"."id" AS "ticket_id",
+  "ticket"."event_id",
+  "ticket"."status" AS "previous_status"
+FROM "tickets" AS "ticket"
+INNER JOIN "events" AS "event"
+  ON "event"."id" = "ticket"."event_id"
+WHERE "event"."status" = 'cancelled'
+  AND "ticket"."status" IN ('confirmed', 'pending');
+
+UPDATE "tickets" AS "ticket"
+SET
+  "status" = CASE
+    WHEN "transition"."previous_status" = 'confirmed' THEN 'refunded'
+    ELSE 'cancelled'
+  END,
+  "updated_at" = CURRENT_TIMESTAMP
+FROM "f08_cancelled_ticket_transitions" AS "transition"
+WHERE "ticket"."id" = "transition"."ticket_id"
+  AND "ticket"."status" = "transition"."previous_status";
+
 CREATE TABLE "event_cancellation_events" (
   "id" UUID NOT NULL,
   "event_id" UUID NOT NULL,
@@ -69,15 +99,15 @@ SELECT
   "event"."id",
   "event"."cancelled_by_id",
   "event"."cancelled_at",
-  COUNT("ticket"."id") FILTER (
-    WHERE "ticket"."status" IN ('confirmed', 'refunded')
+  COUNT("transition"."ticket_id") FILTER (
+    WHERE "transition"."previous_status" = 'confirmed'
   )::INTEGER,
-  COUNT("ticket"."id") FILTER (
-    WHERE "ticket"."status" IN ('pending', 'cancelled')
+  COUNT("transition"."ticket_id") FILTER (
+    WHERE "transition"."previous_status" = 'pending'
   )::INTEGER
 FROM "events" AS "event"
-LEFT JOIN "tickets" AS "ticket"
-  ON "ticket"."event_id" = "event"."id"
+LEFT JOIN "f08_cancelled_ticket_transitions" AS "transition"
+  ON "transition"."event_id" = "event"."id"
 WHERE "event"."status" = 'cancelled'
 GROUP BY
   "event"."id",
@@ -98,13 +128,5 @@ CREATE TRIGGER "trg_event_cancellation_events_append_only"
 BEFORE UPDATE OR DELETE ON "event_cancellation_events"
 FOR EACH ROW
 EXECUTE FUNCTION "prevent_event_cancellation_event_mutation"();
-
-ALTER TABLE "tickets"
-  DROP CONSTRAINT "ck_tickets_checked_in",
-  ADD CONSTRAINT "ck_tickets_checked_in"
-    CHECK (
-      "checked_in" = false
-      OR "status" IN ('confirmed', 'refunded')
-    );
 
 COMMIT;

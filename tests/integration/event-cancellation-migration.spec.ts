@@ -82,6 +82,16 @@ describe('event cancellation migration', () => {
           '${randomUUID()}', '${historicalCancelledEventId}',
           'partner', 'declined@catraca.local', 8000,
           'F08-BACKFILL-DECLINED', 'declined'
+        ),
+        (
+          '${randomUUID()}', '${historicalCancelledEventId}',
+          'partner', 'cancelled@catraca.local', 7000,
+          'F08-BACKFILL-CANCELLED', 'cancelled'
+        ),
+        (
+          '${randomUUID()}', '${historicalCancelledEventId}',
+          'partner', 'refunded@catraca.local', 6000,
+          'F08-BACKFILL-REFUNDED', 'refunded'
         )
     `);
     const cancellationMigration = await readFile(
@@ -158,15 +168,28 @@ describe('event cancellation migration', () => {
     `);
     const [durableEvent] = await prisma.$queryRawUnsafe<
       {
+        type: string;
+        aggregate_version: number;
+        event_id: string;
         actor_id: string;
         cancelled_at: Date;
         refunded_count: number;
         cancelled_count: number;
       }[]
     >(`
-      SELECT actor_id, cancelled_at, refunded_count, cancelled_count
+      SELECT
+        type, aggregate_version, event_id, actor_id,
+        cancelled_at, refunded_count, cancelled_count
       FROM event_cancellation_events
       WHERE event_id = '${historicalCancelledEventId}'
+    `);
+    const tickets = await prisma.$queryRawUnsafe<
+      { code: string; status: string }[]
+    >(`
+      SELECT code, status
+      FROM tickets
+      WHERE event_id = '${historicalCancelledEventId}'
+      ORDER BY code
     `);
 
     expect(event?.cancelled_at).toEqual(
@@ -175,11 +198,21 @@ describe('event cancellation migration', () => {
     expect(event?.cancelled_by_id).toBe(organizerId);
     expect(event?.occupied_seats).toBe(0);
     expect(durableEvent).toEqual({
+      type: 'event.cancelled.v1',
+      aggregate_version: 1,
+      event_id: historicalCancelledEventId,
       actor_id: organizerId,
       cancelled_at: new Date('2026-12-09T18:00:00.000Z'),
       refunded_count: 1,
       cancelled_count: 1,
     });
+    expect(tickets).toEqual([
+      { code: 'F08-BACKFILL-CANCELLED', status: 'cancelled' },
+      { code: 'F08-BACKFILL-CONFIRMED', status: 'refunded' },
+      { code: 'F08-BACKFILL-DECLINED', status: 'declined' },
+      { code: 'F08-BACKFILL-PENDING', status: 'cancelled' },
+      { code: 'F08-BACKFILL-REFUNDED', status: 'refunded' },
+    ]);
   });
 
   test('keeps the event cancellation shape and zero occupancy indivisible', async () => {
