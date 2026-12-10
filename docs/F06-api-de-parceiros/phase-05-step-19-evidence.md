@@ -50,4 +50,18 @@ npm run gates
 
 O step 18 terminou com revisões Standards 0 / Spec 0 no commit
 `19b365b`. O step 19 fecha os gates oficiais, registra o veredito canônico e
-prepara esta branch para o PR para `master`.
+integrou a fase em `master`.
+
+## Integração
+
+- PR: #31
+- Revisão GitHub Copilot: 2 comentários corrigidos, revisados e resolvidos
+  como addressed.
+- CI final: workflow `Foundation gates` #48629644628 verde no head
+  `b23c0d2603a3c27b271522b62311c6073616c0db`.
+- Merge: `548c385b9dee15350abb021407b17a156c714559`
+- Data de merge: 2026-12-10T20:00:14Z
+- Branch integrada: `feature/F06-api-de-parceiros-fase-05`
+
+Com o merge concluído, a feature F06 está encerrada em `master`, sem pendência
+de revisão, CI, evaluator ou progresso.
