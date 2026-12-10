@@ -20,6 +20,8 @@ const partnerApiKey = testEnvironment('PARTNER_API_KEY');
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
+const deferTrigger = 'f06_e2e_defer_payment_job';
+const deferFunction = 'f06_e2e_defer_payment_job';
 
 test.describe.configure({ mode: 'serial' });
 test.use({ trace: 'off' });
@@ -68,79 +70,90 @@ test('lists only publishable events with the partner contract', async () => {
 
 test('purchases pending and observes the worker confirmation', async () => {
   const purchaseEvent = eventFixture('partner-published-5');
-  const purchaseResponse = await partnerFetch(
-    `/api/partner/events/${purchaseEvent.id}/purchases`,
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        buyerEmail: '  E2E-Partner@Example.COM  ',
-        cardNumber: '4000000000000001',
-      }),
-    },
-  );
+  await installWorkerDeferral();
 
-  expect(purchaseResponse.status).toBe(202);
-  const purchased = await purchaseResponse.json() as Record<string, unknown>;
-  expect(Object.keys(purchased).sort()).toEqual([
-    'code',
-    'status',
-    'ticketId',
-  ]);
-  expect(purchased).toMatchObject({ status: 'pending' });
-  const ticketId = String(purchased.ticketId);
-  const [persistedTicket, , participant] = await Promise.all([
-    prisma.ticket.findUniqueOrThrow({
-      where: { id: ticketId },
-      select: { buyerEmail: true, participantId: true },
-    }),
-    prisma.foundationJob.findFirstOrThrow({
-      where: { ticketId },
-      select: { id: true },
-    }),
-    prisma.user.findUnique({
-      where: { email: 'e2e-partner@example.com' },
-    }),
-  ]);
-  expect(persistedTicket).toMatchObject({
-    participantId: null,
-    buyerEmail: 'e2e-partner@example.com',
-  });
-  expect(participant).toBeNull();
-
-  const immediate = await partnerFetch(`/api/partner/tickets/${ticketId}`);
-  expect(immediate.status).toBe(200);
-  expect(await immediate.json()).toEqual({
-    ticketId,
-    code: purchased.code,
-    eventId: purchaseEvent.id,
-    status: 'pending',
-    checkedIn: false,
-  });
-
-  await expect
-    .poll(
-      async () => {
-        const response = await partnerFetch(
-          `/api/partner/tickets/${ticketId}`,
-        );
-        expect(response.status).toBe(200);
-        return (await response.json() as { status: string }).status;
+  try {
+    const purchaseResponse = await partnerFetch(
+      `/api/partner/events/${purchaseEvent.id}/purchases`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          buyerEmail: '  E2E-Partner@Example.COM  ',
+          cardNumber: '4000000000000001',
+        }),
       },
-      { timeout: 6_000, intervals: [100, 250, 500] },
-    )
-    .toBe('confirmed');
+    );
 
-  const confirmedResponse = await partnerFetch(
-    `/api/partner/tickets/${ticketId}`,
-  );
-  expect(await confirmedResponse.json()).toEqual({
-    ticketId,
-    code: purchased.code,
-    eventId: purchaseEvent.id,
-    status: 'confirmed',
-    checkedIn: false,
-  });
+    expect(purchaseResponse.status).toBe(202);
+    const purchased = await purchaseResponse.json() as Record<string, unknown>;
+    expect(Object.keys(purchased).sort()).toEqual([
+      'code',
+      'status',
+      'ticketId',
+    ]);
+    expect(purchased).toMatchObject({ status: 'pending' });
+    const ticketId = String(purchased.ticketId);
+
+    const immediate = await partnerFetch(`/api/partner/tickets/${ticketId}`);
+    expect(immediate.status).toBe(200);
+    expect(await immediate.json()).toEqual({
+      ticketId,
+      code: purchased.code,
+      eventId: purchaseEvent.id,
+      status: 'pending',
+      checkedIn: false,
+    });
+
+    const [persistedTicket, persistedJob, participant] = await Promise.all([
+      prisma.ticket.findUniqueOrThrow({
+        where: { id: ticketId },
+        select: { buyerEmail: true, participantId: true },
+      }),
+      prisma.foundationJob.findFirstOrThrow({
+        where: { ticketId },
+        select: { id: true },
+      }),
+      prisma.user.findUnique({
+        where: { email: 'e2e-partner@example.com' },
+      }),
+    ]);
+    expect(persistedTicket).toMatchObject({
+      participantId: null,
+      buyerEmail: 'e2e-partner@example.com',
+    });
+    expect(participant).toBeNull();
+    await prisma.foundationJob.update({
+      where: { id: persistedJob.id },
+      data: { availableAt: new Date() },
+    });
+
+    await expect
+      .poll(
+        async () => {
+          const response = await partnerFetch(
+            `/api/partner/tickets/${ticketId}`,
+          );
+          expect(response.status).toBe(200);
+          return (await response.json() as { status: string }).status;
+        },
+        { timeout: 6_000, intervals: [100, 250, 500] },
+      )
+      .toBe('confirmed');
+
+    const confirmedResponse = await partnerFetch(
+      `/api/partner/tickets/${ticketId}`,
+    );
+    expect(await confirmedResponse.json()).toEqual({
+      ticketId,
+      code: purchased.code,
+      eventId: purchaseEvent.id,
+      status: 'confirmed',
+      checkedIn: false,
+    });
+  } finally {
+    await removeWorkerDeferral();
+  }
 });
 
 test('reads a ticket originally created by the web channel', async () => {
@@ -230,6 +243,9 @@ test('sanitizes an injected internal failure over a real Fastify socket', async 
     '4000000000000001',
     'postgresql://catraca:catraca@database/catraca',
     'https://database.internal/catraca?token=internal',
+    encodeURIComponent(
+      'postgresql://database.internal/catraca',
+    ),
     'SELECT card_number FROM payment_secrets',
   ];
   const listEvents = new ListPartnerEventsUseCase(
@@ -316,6 +332,34 @@ function ticketFixture(
   );
   if (!fixture) throw new Error(`Missing F06 ticket fixture: ${handle}`);
   return fixture;
+}
+
+async function installWorkerDeferral(): Promise<void> {
+  await removeWorkerDeferral();
+  await prisma.$executeRawUnsafe(`
+    CREATE FUNCTION "${deferFunction}"() RETURNS trigger AS $$
+    BEGIN
+      NEW."available_at" := '9999-12-31T00:00:00.000Z'::timestamptz;
+      RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql
+  `);
+  await prisma.$executeRawUnsafe(`
+    CREATE TRIGGER "${deferTrigger}"
+      BEFORE INSERT ON "foundation_jobs"
+      FOR EACH ROW
+      WHEN (NEW."kind" = 'process_payment')
+      EXECUTE FUNCTION "${deferFunction}"()
+  `);
+}
+
+async function removeWorkerDeferral(): Promise<void> {
+  await prisma.$executeRawUnsafe(
+    `DROP TRIGGER IF EXISTS "${deferTrigger}" ON "foundation_jobs"`,
+  );
+  await prisma.$executeRawUnsafe(
+    `DROP FUNCTION IF EXISTS "${deferFunction}"()`,
+  );
 }
 
 function partnerFetch(
