@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-- Status: fase 4 em implementação
+- Status: fase 4 implementada; PR pendente
 - Branch: `feature/F06-api-de-parceiros-fase-04`
 - Início: 2026-12-09T18:27:27.209Z
 - Escopo: steps 13–17, precedidos pelo step 12 pendente como pré-requisito
@@ -63,4 +63,22 @@ registradas na linha correspondente antes do commit do step.
   saída, sem `participantId` e com somente `ticketId`, `code` e `pending`.
 - A rota continua no step 12 e o composition root no step 13; esta fase não
   apresenta a rota HTTP como já integrada.
+- `git diff --check` e scan de segredos: verdes.
+
+## Verificação final da fase 4
+
+- `npm run gates`: verde no estado final; integração 76/76, E2E crítico 38/38,
+  lint, typecheck, build, arquitetura, auditoria de dependências e segredos
+  verdes; os 38 E2E permanecem testes de regressão geral.
+- Fastify: as três rotas chegam ao composition root; compra usa a mesma reserva
+  F04, consulta reutiliza o resumo F04 e catálogo consome F03.
+- F06 focado: rota 14/14, composição 3/3, prerequisites 3/3, API/PostgreSQL
+  21/21 e concorrência 1/1 verdes.
+- Concorrência real: duas rodadas de 30 POSTs, exatamente 5 `202` e 25 `409`
+  por evento, ocupação final 5 e um ticket/job por aceite.
+- Sanitização: falha interna em processo confirma `500 internal_error`,
+  correlação `reqId`, ausência de chave/cartão/e-mail/stack/URL bruta e logging
+  automático desativado; o E2E HTTP/worker de sanitização permanece na fase 5.
+- Step 12, ausente do PR #29, foi incluído como pré-requisito técnico do step
+  13 sem duplicar o comportamento da compra.
 - `git diff --check` e scan de segredos: verdes.
