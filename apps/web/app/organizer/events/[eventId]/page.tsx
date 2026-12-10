@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getOrganizerEvent } from '../../../../lib/event-api.server';
+import { getOperationalPanel } from '../../../../lib/operational-panel-api.server';
 import {
   OrganizerLayout,
   requireOrganizer,
 } from '../../organizer-layout';
 import { EditEventForm } from './edit-event-form';
 import { PublishEventButton } from './publish-event-button';
+import { OperationalCounters } from './operational-counters';
 
 type OrganizerEventPageProps = {
   params: Promise<{ eventId: string }>;
@@ -34,6 +36,7 @@ export default async function OrganizerEventPage({
       </main>
     );
   }
+  const dashboard = await getOperationalPanel(eventId);
 
   const editing =
     resource.status !== 'cancelled' &&
@@ -44,6 +47,7 @@ export default async function OrganizerEventPage({
       <OrganizerLayout name={session.name}>
         <article>
           <h2>{resource.name}</h2>
+          {dashboard ? <OperationalCounters dashboard={dashboard} /> : null}
           <p className="status">{eventStatusLabel(resource.status)}</p>
           {editing ? (
             <EditEventForm event={resource} />
