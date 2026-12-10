@@ -88,6 +88,13 @@ export type BootstrapDependencies = {
   databaseHealth?: DatabaseHealthGateway;
 };
 
+export function resolveAuthorizationFixturePath(moduleUrl: string): string {
+  const relativePath = moduleUrl.includes('/dist/src/')
+    ? '../../../../tests/fixtures/f02/authorization-resources.json'
+    : '../../../tests/fixtures/f02/authorization-resources.json';
+  return fileURLToPath(new URL(relativePath, moduleUrl));
+}
+
 export async function bootstrap(
   dependencies: BootstrapDependencies = {},
 ): Promise<FastifyInstance> {
@@ -440,9 +447,7 @@ async function loadAuthorizationProbeResources(
 ): Promise<
   AuthorizationProbeResource[]
 > {
-  const fixturePath = fileURLToPath(
-    new URL('../../../tests/fixtures/f02/authorization-resources.json', import.meta.url),
-  );
+  const fixturePath = resolveAuthorizationFixturePath(import.meta.url);
   const parsed: unknown = JSON.parse(await readFile(fixturePath, 'utf8'));
   const fixtures = authorizationProbeResourcesSchema.parse(parsed);
   return Promise.all(
