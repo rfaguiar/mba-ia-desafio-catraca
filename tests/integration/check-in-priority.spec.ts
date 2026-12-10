@@ -61,6 +61,10 @@ describe('persisted check-in priority', () => {
   });
 
   afterAll(async () => {
+    await prisma.event.update({
+      where: { id: operational.id },
+      data: { status: 'published' },
+    });
     await prisma.ticket.update({
       where: { id: unusedTicket.id },
       data: { checkedIn: false, checkedInAt: null },
@@ -169,4 +173,59 @@ describe('persisted check-in priority', () => {
       prisma.ticket.findUniqueOrThrow({ where: { id: pendingTicket.id } }),
     ).resolves.toMatchObject({ checkedIn: false, checkedInAt: null });
   });
+
+  test('waits for cancellation and refuses check-in after its commit', async () => {
+    let announceLock!: () => void;
+    let releaseLock!: () => void;
+    const lockHeld = new Promise<void>((resolve) => {
+      announceLock = resolve;
+    });
+    const keepLock = new Promise<void>((resolve) => {
+      releaseLock = resolve;
+    });
+    const cancellation = prisma.$transaction(async (transaction) => {
+      await transaction.event.update({
+        where: { id: operational.id },
+        data: { status: 'cancelled' },
+      });
+      announceLock();
+      await keepLock;
+    });
+    await lockHeld;
+
+    const attempt = gateway.checkIn({
+      eventId: operational.id,
+      ownerId,
+      code: unusedTicket.code,
+    });
+    try {
+      await waitForBlockedEventRead();
+    } finally {
+      releaseLock();
+    }
+    await cancellation;
+
+    await expect(attempt).rejects.toBeInstanceOf(
+      EventCancelledForCheckInError,
+    );
+    await expect(
+      prisma.ticket.findUniqueOrThrow({ where: { id: unusedTicket.id } }),
+    ).resolves.toMatchObject({ checkedIn: false, checkedInAt: null });
+  });
 });
+
+async function waitForBlockedEventRead(): Promise<void> {
+  const deadline = Date.now() + 5_000;
+  while (Date.now() < deadline) {
+    const rows = await prisma.$queryRaw<Array<{ blocked: number }>>`
+      SELECT COUNT(*)::integer AS blocked
+      FROM pg_stat_activity
+      WHERE datname = current_database()
+        AND wait_event_type = 'Lock'
+        AND query LIKE '%SELECT "status"%FROM "events"%'
+    `;
+    if ((rows[0]?.blocked ?? 0) > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  throw new Error('Check-in did not wait for the event cancellation lock');
+}

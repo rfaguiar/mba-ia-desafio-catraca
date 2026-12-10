@@ -12,7 +12,7 @@
 | 6. Prioridade persistida | `59720db` | integração PostgreSQL real (2 casos); lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-01/08/11, UI/E2E de código inválido | Standards 1/1 resolvido; Spec 0 | caminho elegível incompleto até slice 7 |
 | 7. Uso único condicional | `22a55f3` + correção auditável neste commit | integração PostgreSQL real; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-05, E2E-CHECKIN-01 | Standards 1/1 e Spec 2/2 resolvidos | snapshot temporariamente no gateway; extraído no slice 10 |
 | 8. Concorrência simultânea | `7362133` + correção auditável neste commit | barreira de lock PostgreSQL; integração concorrente; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-05, E2E-CONCURRENCY-01 | Standards 2/2 resolvidos; Spec 0 | duas transações comprovadamente bloqueadas no mesmo código |
-| 9. Lock de cancelamento | commit desta etapa | integração PostgreSQL; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-02/03/11, UI-CHECKIN-02/03 | revisão isolada pendente | lock curto em evento depois do pertencimento |
+| 9. Lock de cancelamento | `0d9bd23` + correção auditável neste commit | barreira PostgreSQL de cancelamento; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-02/03/11, UI-CHECKIN-02/03 | Standards 1/1 e Spec 1/1 resolvidos | lock curto em evento depois do pertencimento, comprovado em corrida |
 
 ## Estado
 
