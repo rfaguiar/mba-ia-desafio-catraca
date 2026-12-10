@@ -2,11 +2,11 @@
 
 ## Estado atual
 
-- Status: fase 4 implementada; PR pendente
-- Branch: `feature/F06-api-de-parceiros-fase-04`
+- Status: fase 5 implementada; F06 concluída pelo evaluator
+- Branch: `feature/F06-api-de-parceiros-fase-05`
 - Início: 2026-12-09T18:27:27.209Z
-- Escopo: steps 13–17, precedidos pelo step 12 pendente como pré-requisito
-- Baseline: `c0ceadf` (`master`, PR #29 mergeado)
+- Escopo: steps 18–19 concluídos
+- Baseline: `4005071` (`master`, PR #30 mergeado)
 - Dependências: F01, F03 e F04 concluídas na baseline
 
 ## Slices auditáveis
@@ -30,6 +30,8 @@
 | 15 | Integração HTTP e PostgreSQL | concluído | `495fa40`; correções `634759c`, `bcd7e6e`, `ce6fda8`, `0876fed` e `3ad51cb` | integração F06 21/21 e `npm run gates` verdes, incluindo integração 75/75 e E2E 38/38: catálogo filtrado, compra persistida, shapes/headers sanitizados, precedência exata, 404/409 e consulta web/partner | API-AUTH-01/02, API-CATALOG-01, API-PURCHASE-01/02/03/04/05/06/07, API-TICKET-01/02 e E2E-PRECEDENCE-01 | revisões `495fa40` 2/3, `634759c` 0/1, `bcd7e6e` 2/3, `ce6fda8` 0/0, `0876fed` 1/1 (Standards/Spec); revisão final `3ad51cb`: 0/0 | a suíte usa fixtures F06 opt-in, consulta ticket/job, não cria conta, posterga job antes do teardown e restaura todo estado; `500`/logs ficam no step 17 |
 | 16 | Concorrência herdada | concluído | `54dff60`; correção `c7cbcba` | integração real 1/1 e `npm run gates` verdes, incluindo integração 76/76 e E2E 38/38; duas rodadas de 30 POSTs produzem 5 `202`, 25 `409`, ocupação 5, cinco tickets e cinco jobs sem criar usuários | API-PURCHASE-01/04/07, SVC-PURCHASE-04 e E2E-CONCURRENCY-01 | revisão inicial `54dff60`: Standards 2 / Spec 1; revisão final `c7cbcba`: Standards 0 / Spec 0 | trigger PostgreSQL de teste posterga jobs antes da inserção e é removida; cada ticket aceito possui exatamente um job; a rota usa somente `ReserveTicketUseCase` F04 |
 | 17 | Sanitização operacional | concluído | `04cc745`; correções `cdc13a5` e `2e539e1` | red pelo logger customizado ainda inválido; 14/14 focados e `npm run gates` verdes, incluindo integração 76/76 e E2E 38/38 como regressão sem cenário de sanitização F06; falha controlada confirma `500 internal_error`, resposta/headers sanitizados e log com `reqId` sem URL bruta, chave, cartão, e-mail ou stack | fallback interno sanitizado; E2E-SANITIZATION-01 permanece somente no step 18 | revisão inicial `04cc745`: Standards 1 / Spec 1; revisão `cdc13a5`: Standards 2 / Spec 1; revisão final `2e539e1`: Standards 0 / Spec 0 | o builder sempre aplica `fastifyLogRedaction`, desativa request logging automático, usa template em logs 4xx/5xx/503 e aceita stream somente para observação em processo |
+| 18 | E2E API independente | concluído | `0987297`; correções `b828771`, `2ed8ff6`, `53e9900`, `19b365b`, `3418270` e `ee33e95` | red inicial pela ausência de `partner-api.e2e.spec.ts`; 7/7 focados e `npm run gates` verdes, com integração 76/76, E2E 45/45, lint, typecheck, build, arquitetura, smoke/runtime, dependências, segredos e `git diff --check` | E2E-API-01/02, E2E-PRECEDENCE-01 e E2E-SANITIZATION-01 | revisão `0987297`: Standards 3 / Spec 2; re-revisões `b828771` 1/1 e `2ed8ff6` 1/0; revisão `53e9900` 1/0; revisão `19b365b` 0/0; revisão `3418270` 1/0; revisão final `ee33e95`: Standards 0 / Spec 0 | somente testes e evidência auditável; nenhuma mudança produtiva; trigger de teste e seu `finally` estabilizam `pending` antes de liberar o worker real, e sanitização rejeita URL literal/percent-encoded |
+| 19 | Verificação final e avaliação | concluído | `d8408ce`; correção `deb732a` | `npm run gates` verde: integração 76/76, E2E 45/45, lint, typecheck, build, arquitetura, dependências, segredos e smoke/runtime; evaluator independente canônico `clean` com 26/26 itens e 12/12 ACs no run `17-20-11Z` | Coverage Manifest completo de F06; estado canônico registrado no evaluator report | revisão inicial `d8408ce`: Standards 2 / Spec 2; revisão final `deb732a`: Standards 0 / Spec 0 | relatórios `16-58-52Z` e `17-16-34Z` permanecem históricos e imutáveis; somente `17-20-11Z` contém proveniência e lifecycle completo; F06 marcada `done` |
 
 ## Evidências de validação
 
@@ -93,3 +95,30 @@ registradas na linha correspondente antes do commit do step.
   `b7bb52ef406808d10e25408c4dd6ee5f30de2c2c` do PR, as quatro threads foram
   resolvidas como addressed.
 - `git diff --check` e scan de segredos: verdes.
+
+## Verificação final da fase 5
+
+### Step 18
+
+- F06 E2E independente: 7/7 verde em
+  [phase-05-step-18-evidence.md](./phase-05-step-18-evidence.md).
+- `npm run gates`: verde; integração 76/76 e E2E completo 45/45.
+- A jornada observou catálogo, compra `202/pending`, persistência atômica de
+  ticket/job, ausência de conta/participante, consulta imediata, transição
+  real para `confirmed`, consulta cross-canal, precedência de autenticação e
+  sanitização de falha interna por socket.
+### Step 19
+
+- Evidência de fechamento:
+  [phase-05-step-19-evidence.md](./phase-05-step-19-evidence.md).
+- Evaluator independente: `clean`, 26/26 itens PASS, 12/12 ACs verificados,
+  relatório em
+  [eval-report-2026-12-10T17-20-11Z.md](./eval-report-2026-12-10T17-20-11Z.md).
+- Proveniência: commit
+  `d8408cefc5b7f8fe0a3c6bda16a65a43b4d6a349`, branch
+  `feature/F06-api-de-parceiros-fase-05`, ferramenta e modelo registrados.
+- Lifecycle: tmpdir/lock válidos, PID 19196 encerrado, banco e container
+  efêmeros removidos e tmpdir limpo.
+- `docs/prd_progress.json` registra F06 como `done` com
+  `completed_at=2026-12-10T17:32:45.514Z`.
+- A branch está pronta para revisão final da fase e PR para `master`.
