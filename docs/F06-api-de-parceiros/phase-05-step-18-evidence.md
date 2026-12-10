@@ -8,7 +8,7 @@ npx playwright test tests/e2e/partner-api.e2e.spec.ts
 
 - Data: 2026-12-10
 - Resultado: 7/7 testes verdes
-- Duração: 12,1 s
+- Duração: 8,7 s
 - Runtime: Fastify, PostgreSQL e worker reais; a falha sanitizada usa o mesmo
   handler/use case/query de produção em socket real e indisponibiliza a tabela
   somente durante o cenário, com restauração no `finally`

@@ -89,14 +89,14 @@ test('purchases pending and observes the worker confirmation', async () => {
   ]);
   expect(purchased).toMatchObject({ status: 'pending' });
   const ticketId = String(purchased.ticketId);
-  const [persistedTicket, persistedJob, participant] = await Promise.all([
+  const [persistedTicket, , participant] = await Promise.all([
     prisma.ticket.findUniqueOrThrow({
       where: { id: ticketId },
       select: { buyerEmail: true, participantId: true },
     }),
     prisma.foundationJob.findFirstOrThrow({
       where: { ticketId },
-      select: { ticketId: true },
+      select: { id: true },
     }),
     prisma.user.findUnique({
       where: { email: 'e2e-partner@example.com' },
@@ -106,7 +106,6 @@ test('purchases pending and observes the worker confirmation', async () => {
     participantId: null,
     buyerEmail: 'e2e-partner@example.com',
   });
-  expect(persistedJob.ticketId).toBe(ticketId);
   expect(participant).toBeNull();
 
   const immediate = await partnerFetch(`/api/partner/tickets/${ticketId}`);
