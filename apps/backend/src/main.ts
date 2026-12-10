@@ -30,6 +30,7 @@ import { GetTicketSummaryHandler } from './infra/http/ticket/get-ticket-summary.
 import { GetParticipantTicketSummaryHandler } from './infra/http/ticket/get-participant-ticket-summary.handler.js';
 import { ListParticipantTicketsHandler } from './infra/http/ticket/list-participant-tickets.handler.js';
 import { CheckInTicketHandler } from './infra/http/check-in/check-in-ticket.handler.js';
+import { GetOperationalPanelHandler } from './infra/http/check-in/get-operational-panel.handler.js';
 import {
   F02AuthorizationProbeHandler,
 } from './infra/http/authorization/f02-authorization-probe.handler.js';
@@ -83,6 +84,7 @@ import { ListParticipantTicketsUseCase } from './usecase/ticket/list-participant
 import { CheckInPrismaGateway } from './infra/gateway/check-in.prisma-gateway.js';
 import { EventOperationsPrismaQueries } from './infra/queries/check-in/event-operations.prisma-queries.js';
 import { CheckInTicketUseCase } from './usecase/check-in/check-in-ticket.usecase.js';
+import { GetOperationalPanelUseCase } from './usecase/check-in/get-operational-panel.usecase.js';
 
 export type BootstrapDependencies = {
   databaseHealth?: DatabaseHealthGateway;
@@ -162,7 +164,10 @@ export async function bootstrap(
         }
       : {}),
     ...(runtime.checkInTicketHandler
-      ? { checkInTicketHandler: runtime.checkInTicketHandler }
+      ? {
+          checkInTicketHandler: runtime.checkInTicketHandler,
+          getOperationalPanelHandler: runtime.getOperationalPanelHandler,
+        }
       : {}),
   });
   const app = buildFastifyServer({
@@ -213,6 +218,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   getParticipantTicketSummary?: GetParticipantTicketSummaryUseCase;
   listParticipantTickets?: ListParticipantTicketsUseCase;
   checkInTicketHandler?: CheckInTicketHandler;
+  getOperationalPanelHandler?: GetOperationalPanelHandler;
   close: () => Promise<void>;
 }> {
   if (dependencies.databaseHealth) {
@@ -305,6 +311,9 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
       eventOperationsQueries,
       new CheckInPrismaGateway(prisma, eventOperationsQueries),
     ),
+  );
+  const getOperationalPanelHandler = new GetOperationalPanelHandler(
+    new GetOperationalPanelUseCase(eventOperationsQueries),
   );
   const registerParticipant = new RegisterParticipantUseCase(
     userRepository,
@@ -404,6 +413,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     getParticipantTicketSummary,
     listParticipantTickets,
     checkInTicketHandler,
+    getOperationalPanelHandler,
     eventHandlers: {
       createEventHandler: new CreateEventHandler(
         createEvent,
