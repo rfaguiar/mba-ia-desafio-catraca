@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { PrismaClient } from '../../generated/client/client.js';
-import { config } from '../../src/config/env.js';
+import { PrismaClient } from '../../apps/backend/generated/client/client.js';
+import { config } from '../../apps/backend/src/config/env.js';
 
 const databaseName = `f08_cancellation_${randomUUID().replaceAll('-', '')}`;
 const databaseUrl = withDatabase(config.databaseUrl, databaseName);
@@ -38,7 +38,7 @@ describe('event cancellation migration', () => {
     ]) {
       const migration = await readFile(
         new URL(
-          `../../prisma/migrations/${directory}/migration.sql`,
+          `../../apps/backend/prisma/migrations/${directory}/migration.sql`,
           import.meta.url,
         ),
         'utf8',
@@ -56,18 +56,13 @@ describe('event cancellation migration', () => {
         CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
       )
     `);
-    await prisma.$executeRawUnsafe(`
-      INSERT INTO "events" (
-        "id", "owner_id", "name", "starts_at", "location",
-        "capacity", "occupied_seats", "price_cents", "status",
-        "created_at", "updated_at"
-      ) VALUES (
-        '${historicalCancelledEventId}', '${organizerId}',
-        'Cancelado antes de F08', '2026-12-20T21:00:00.000Z',
-        'Local', 10, 3, 100, 'cancelled',
-        CURRENT_TIMESTAMP, '2026-12-09T18:00:00.000Z'
-      )
-    `);
+    await insertEvent(prisma, {
+      id: historicalCancelledEventId,
+      name: 'Cancelado antes de F08',
+      occupiedSeats: 3,
+      status: 'cancelled',
+      updatedAt: '2026-12-09T18:00:00.000Z',
+    });
     await prisma.$executeRawUnsafe(`
       INSERT INTO "tickets" (
         "id", "event_id", "channel", "buyer_email", "price_cents",
@@ -91,7 +86,7 @@ describe('event cancellation migration', () => {
     `);
     const cancellationMigration = await readFile(
       new URL(
-        '../../prisma/migrations/20261210173000_event_cancellation/migration.sql',
+        '../../apps/backend/prisma/migrations/20261210173000_event_cancellation/migration.sql',
         import.meta.url,
       ),
       'utf8',
@@ -222,7 +217,12 @@ describe('event cancellation migration', () => {
   test('preserves checked-in history when a confirmed ticket is refunded', async () => {
     const eventId = randomUUID();
     const ticketId = randomUUID();
-    await insertPublishedEvent(prisma, eventId);
+    await insertEvent(prisma, {
+      id: eventId,
+      name: 'Evento publicado',
+      occupiedSeats: 1,
+      status: 'published',
+    });
     await prisma.$executeRawUnsafe(`
       INSERT INTO "tickets" (
         "id", "event_id", "channel", "buyer_email", "price_cents",
@@ -255,7 +255,14 @@ describe('event cancellation migration', () => {
   test('stores one valid durable event per cancellation', async () => {
     const eventId = randomUUID();
     const cancellationId = randomUUID();
-    await insertCancelledEvent(prisma, eventId);
+    await insertEvent(prisma, {
+      id: eventId,
+      name: 'Evento cancelado',
+      occupiedSeats: 0,
+      status: 'cancelled',
+      cancelledAt: 'CURRENT_TIMESTAMP',
+      cancelledById: organizerId,
+    });
 
     await prisma.$executeRawUnsafe(`
       INSERT INTO "event_cancellation_events" (
@@ -314,34 +321,41 @@ describe('event cancellation migration', () => {
   });
 });
 
-async function insertPublishedEvent(
+async function insertEvent(
   client: PrismaClient,
-  eventId: string,
+  input: {
+    id: string;
+    name: string;
+    occupiedSeats: number;
+    status: 'published' | 'cancelled';
+    cancelledAt?: string;
+    cancelledById?: string;
+    updatedAt?: string;
+  },
 ): Promise<void> {
-  await client.$executeRawUnsafe(`
-    INSERT INTO "events" (
-      "id", "owner_id", "name", "starts_at", "location",
-      "capacity", "occupied_seats", "price_cents", "status"
-    ) VALUES (
-      '${eventId}', '${organizerId}', 'Evento publicado',
-      '2026-12-20T21:00:00.000Z', 'Local', 10, 1, 100, 'published'
-    )
-  `);
-}
+  const cancellationColumns =
+    input.cancelledAt === undefined
+      ? ''
+      : ', "cancelled_at", "cancelled_by_id"';
+  const cancellationValues =
+    input.cancelledAt === undefined
+      ? ''
+      : `, ${input.cancelledAt}, '${input.cancelledById}'`;
+  const updatedAt =
+    input.updatedAt === undefined
+      ? 'CURRENT_TIMESTAMP'
+      : `'${input.updatedAt}'`;
 
-async function insertCancelledEvent(
-  client: PrismaClient,
-  eventId: string,
-): Promise<void> {
   await client.$executeRawUnsafe(`
     INSERT INTO "events" (
       "id", "owner_id", "name", "starts_at", "location",
       "capacity", "occupied_seats", "price_cents", "status",
-      "cancelled_at", "cancelled_by_id"
+      "created_at", "updated_at"${cancellationColumns}
     ) VALUES (
-      '${eventId}', '${organizerId}', 'Evento cancelado',
-      '2026-12-20T21:00:00.000Z', 'Local', 10, 0, 100, 'cancelled',
-      CURRENT_TIMESTAMP, '${organizerId}'
+      '${input.id}', '${organizerId}', '${input.name}',
+      '2026-12-20T21:00:00.000Z', 'Local', 10,
+      ${input.occupiedSeats}, 100, '${input.status}',
+      CURRENT_TIMESTAMP, ${updatedAt}${cancellationValues}
     )
   `);
 }
