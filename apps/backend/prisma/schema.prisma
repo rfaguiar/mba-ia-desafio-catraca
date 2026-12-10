@@ -8,16 +8,18 @@ datasource db {
 }
 
 model User {
-  id           String   @id(map: "pk_users") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email        String   @unique(map: "uq_users_email") @db.VarChar(320)
-  name         String   @db.VarChar(120)
-  passwordHash String   @map("password_hash")
-  role         String   @db.VarChar(20)
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  sessions     Session[]
-  events       Event[]
-  tickets      Ticket[]
+  id                 String                   @id(map: "pk_users") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email              String                   @unique(map: "uq_users_email") @db.VarChar(320)
+  name               String                   @db.VarChar(120)
+  passwordHash       String                   @map("password_hash")
+  role               String                   @db.VarChar(20)
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  sessions           Session[]
+  events             Event[]                  @relation("EventOwner")
+  cancelledEvents    Event[]                  @relation("EventCancelledBy")
+  cancellationEvents EventCancellationEvent[] @relation("EventCancellationActor")
+  tickets            Ticket[]
 
   @@map("users")
 }
@@ -36,40 +38,45 @@ model Session {
 }
 
 model Event {
-  id            String   @id(map: "pk_events") @db.Uuid
-  ownerId       String   @map("owner_id") @db.Uuid
-  name          String   @db.VarChar(120)
-  startsAt      DateTime @map("starts_at") @db.Timestamptz
-  location      String   @db.VarChar(300)
-  capacity      Int
-  occupiedSeats Int      @default(0) @map("occupied_seats")
-  priceCents    Int      @map("price_cents")
-  status        String   @default("draft") @db.VarChar(20)
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  owner         User     @relation(fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_events_owner")
-  tickets       Ticket[]
+  id                String                  @id(map: "pk_events") @db.Uuid
+  ownerId           String                  @map("owner_id") @db.Uuid
+  name              String                  @db.VarChar(120)
+  startsAt          DateTime                @map("starts_at") @db.Timestamptz
+  location          String                  @db.VarChar(300)
+  capacity          Int
+  occupiedSeats     Int                     @default(0) @map("occupied_seats")
+  priceCents        Int                     @map("price_cents")
+  status            String                  @default("draft") @db.VarChar(20)
+  cancelledAt       DateTime?               @map("cancelled_at") @db.Timestamptz
+  cancelledById     String?                 @map("cancelled_by_id") @db.Uuid
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  owner             User                    @relation("EventOwner", fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_events_owner")
+  cancelledBy       User?                   @relation("EventCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_events_cancelled_by")
+  tickets           Ticket[]
+  cancellationEvent EventCancellationEvent?
 
   @@index([ownerId, startsAt, id], map: "ix_events_owner_starts_at")
   @@index([ownerId], map: "ix_events_owner_id")
+  @@index([status, cancelledAt], map: "ix_events_status_cancelled_at")
   @@map("events")
 }
 
 model Ticket {
-  id            String    @id(map: "pk_tickets") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  eventId       String    @map("event_id") @db.Uuid
-  participantId String?   @map("participant_id") @db.Uuid
-  channel       String    @db.VarChar(16)
-  buyerEmail    String?   @map("buyer_email") @db.VarChar(320)
-  priceCents    Int       @map("price_cents")
-  code          String    @unique(map: "uq_tickets_code") @db.VarChar(32)
-  status        String    @default("pending") @db.VarChar(16)
-  checkedIn     Boolean   @default(false) @map("checked_in")
-  checkedInAt   DateTime? @map("checked_in_at") @db.Timestamptz
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-  event         Event     @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_tickets_event")
-  participant   User?     @relation(fields: [participantId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_tickets_participant")
+  id            String          @id(map: "pk_tickets") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId       String          @map("event_id") @db.Uuid
+  participantId String?         @map("participant_id") @db.Uuid
+  channel       String          @db.VarChar(16)
+  buyerEmail    String?         @map("buyer_email") @db.VarChar(320)
+  priceCents    Int             @map("price_cents")
+  code          String          @unique(map: "uq_tickets_code") @db.VarChar(32)
+  status        String          @default("pending") @db.VarChar(16)
+  checkedIn     Boolean         @default(false) @map("checked_in")
+  checkedInAt   DateTime?       @map("checked_in_at") @db.Timestamptz
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  event         Event           @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_tickets_event")
+  participant   User?           @relation(fields: [participantId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_tickets_participant")
   paymentJobs   FoundationJob[]
 
   @@index([eventId, status], map: "ix_tickets_event_status")
@@ -96,4 +103,20 @@ model FoundationJob {
   @@index([kind, status, availableAt, createdAt], map: "ix_jobs_payment_claim")
   @@index([ticketId], map: "ix_jobs_ticket_id")
   @@map("foundation_jobs")
+}
+
+model EventCancellationEvent {
+  id               String   @id(map: "pk_event_cancellation_events") @db.Uuid
+  eventId          String   @unique(map: "uq_event_cancellation") @map("event_id") @db.Uuid
+  type             String   @default("event.cancelled.v1") @db.VarChar(64)
+  aggregateVersion Int      @default(1) @map("aggregate_version")
+  actorId          String   @map("actor_id") @db.Uuid
+  cancelledAt      DateTime @map("cancelled_at") @db.Timestamptz
+  refundedCount    Int      @default(0) @map("refunded_count")
+  cancelledCount   Int      @default(0) @map("cancelled_count")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  event            Event    @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_event_cancellation_event")
+  actor            User     @relation("EventCancellationActor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_event_cancellation_actor")
+
+  @@map("event_cancellation_events")
 }

@@ -1,0 +1,312 @@
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { PrismaClient } from '../../generated/client/client.js';
+import { config } from '../../src/config/env.js';
+
+const databaseName = `f08_cancellation_${randomUUID().replaceAll('-', '')}`;
+const databaseUrl = withDatabase(config.databaseUrl, databaseName);
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: databaseUrl }),
+});
+const adminPrisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: config.databaseUrl }),
+});
+const organizerId = '123e4567-e89b-42d3-a456-426614174000';
+const historicalCancelledEventId = '2fd739bd-df4b-4c9e-8de0-df0e5f7bb4a1';
+let databaseCreated = false;
+
+describe('event cancellation migration', () => {
+  beforeAll(async () => {
+    if (config.nodeEnv !== 'test') {
+      throw new Error('Migration integration tests require NODE_ENV=test');
+    }
+
+    await adminPrisma.$connect();
+    await adminPrisma.$executeRawUnsafe(
+      `CREATE DATABASE "${databaseName}"`,
+    );
+    databaseCreated = true;
+    await prisma.$connect();
+
+    for (const directory of [
+      '20261203125200_foundation',
+      '20261206120000_events',
+      '20261207144500_tickets_and_payment_jobs',
+      '20261207145500_payment_job_ticket_link',
+    ]) {
+      const migration = await readFile(
+        new URL(
+          `../../prisma/migrations/${directory}/migration.sql`,
+          import.meta.url,
+        ),
+        'utf8',
+      );
+      await prisma.$executeRawUnsafe(migration);
+    }
+
+    await prisma.$executeRawUnsafe(`
+      INSERT INTO "users" (
+        "id", "email", "name", "password_hash", "role",
+        "created_at", "updated_at"
+      ) VALUES (
+        '${organizerId}', 'organizer-a@catraca.local',
+        'Organizador A', 'persisted-hash', 'organizer',
+        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+      )
+    `);
+    await prisma.$executeRawUnsafe(`
+      INSERT INTO "events" (
+        "id", "owner_id", "name", "starts_at", "location",
+        "capacity", "occupied_seats", "price_cents", "status",
+        "created_at", "updated_at"
+      ) VALUES (
+        '${historicalCancelledEventId}', '${organizerId}',
+        'Cancelado antes de F08', '2026-12-20T21:00:00.000Z',
+        'Local', 10, 0, 100, 'cancelled',
+        CURRENT_TIMESTAMP, '2026-12-09T18:00:00.000Z'
+      )
+    `);
+    const cancellationMigration = await readFile(
+      new URL(
+        '../../prisma/migrations/20261210173000_event_cancellation/migration.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    await prisma.$executeRawUnsafe(cancellationMigration);
+  });
+
+  afterAll(async () => {
+    try {
+      await prisma.$disconnect();
+    } finally {
+      if (databaseCreated) {
+        await adminPrisma.$executeRawUnsafe(
+          `DROP DATABASE "${databaseName}" WITH (FORCE)`,
+        );
+      }
+      await adminPrisma.$disconnect();
+    }
+  });
+
+  test('creates cancellation columns, constraints, and lookup index', async () => {
+    const columns = await prisma.$queryRawUnsafe<{ column_name: string }[]>(`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_name = 'events'
+        AND column_name IN ('cancelled_at', 'cancelled_by_id')
+    `);
+    const constraints = await prisma.$queryRawUnsafe<{
+      conname: string;
+      definition: string;
+    }[]>(`
+      SELECT conname, pg_get_constraintdef(oid) AS definition
+      FROM pg_constraint
+      WHERE conrelid = 'events'::regclass
+    `);
+    const index = await prisma.$queryRawUnsafe<{ indexdef: string }[]>(`
+      SELECT indexdef
+      FROM pg_indexes
+      WHERE indexname = 'ix_events_status_cancelled_at'
+    `);
+
+    expect(columns.map(({ column_name }) => column_name).sort()).toEqual([
+      'cancelled_at',
+      'cancelled_by_id',
+    ]);
+    expect(constraints.map(({ conname }) => conname)).toEqual(
+      expect.arrayContaining([
+        'fk_events_cancelled_by',
+        'ck_events_cancelled_shape',
+        'ck_events_cancelled_occupancy',
+      ]),
+    );
+    expect(index[0]?.indexdef).toContain(
+      'CREATE INDEX ix_events_status_cancelled_at ON public.events USING btree (status, cancelled_at)',
+    );
+  });
+
+  test('backfills pre-existing cancelled events from persisted event data', async () => {
+    const [event] = await prisma.$queryRawUnsafe<
+      {
+        cancelled_at: Date;
+        cancelled_by_id: string;
+      }[]
+    >(`
+      SELECT cancelled_at, cancelled_by_id
+      FROM events
+      WHERE id = '${historicalCancelledEventId}'
+    `);
+
+    expect(event?.cancelled_at).toEqual(
+      new Date('2026-12-09T18:00:00.000Z'),
+    );
+    expect(event?.cancelled_by_id).toBe(organizerId);
+  });
+
+  test('keeps the event cancellation shape and zero occupancy indivisible', async () => {
+    const eventId = randomUUID();
+
+    await expect(
+      prisma.$executeRawUnsafe(`
+        INSERT INTO "events" (
+          "id", "owner_id", "name", "starts_at", "location",
+          "capacity", "occupied_seats", "price_cents", "status",
+          "cancelled_at", "cancelled_by_id"
+        ) VALUES (
+          '${eventId}', '${organizerId}', 'Cancelado inválido',
+          '2026-12-20T21:00:00.000Z', 'Local', 10, 0, 100, 'cancelled',
+          NULL, NULL
+        )
+      `),
+    ).rejects.toThrow(/ck_events_cancelled_shape/u);
+
+    await expect(
+      prisma.$executeRawUnsafe(`
+        INSERT INTO "events" (
+          "id", "owner_id", "name", "starts_at", "location",
+          "capacity", "occupied_seats", "price_cents", "status",
+          "cancelled_at", "cancelled_by_id"
+        ) VALUES (
+          '${eventId}', '${organizerId}', 'Cancelado com ocupação',
+          '2026-12-20T21:00:00.000Z', 'Local', 10, 1, 100, 'cancelled',
+          CURRENT_TIMESTAMP, '${organizerId}'
+        )
+      `),
+    ).rejects.toThrow(/ck_events_cancelled_occupancy/u);
+  });
+
+  test('preserves checked-in history when a confirmed ticket is refunded', async () => {
+    const eventId = randomUUID();
+    const ticketId = randomUUID();
+    await insertPublishedEvent(prisma, eventId);
+    await prisma.$executeRawUnsafe(`
+      INSERT INTO "tickets" (
+        "id", "event_id", "channel", "buyer_email", "price_cents",
+        "code", "status", "checked_in", "checked_in_at"
+      ) VALUES (
+        '${ticketId}', '${eventId}', 'partner',
+        'buyer@catraca.local', 10000, '${ticketId.replaceAll('-', '').slice(0, 32)}',
+        'confirmed', true, CURRENT_TIMESTAMP
+      )
+    `);
+
+    await expect(
+      prisma.$executeRawUnsafe(`
+        UPDATE "tickets"
+        SET "status" = 'refunded'
+        WHERE "id" = '${ticketId}'
+      `),
+    ).resolves.toBe(1);
+
+    const [ticket] = await prisma.$queryRawUnsafe<
+      { status: string; checked_in: boolean; checked_in_at: Date | null }[]
+    >(
+      `SELECT status, checked_in, checked_in_at
+       FROM tickets WHERE id = '${ticketId}'`,
+    );
+    expect(ticket).toMatchObject({ status: 'refunded', checked_in: true });
+    expect(ticket?.checked_in_at).toBeInstanceOf(Date);
+  });
+
+  test('stores one valid durable event per cancellation', async () => {
+    const eventId = randomUUID();
+    const cancellationId = randomUUID();
+    await insertCancelledEvent(prisma, eventId);
+
+    await prisma.$executeRawUnsafe(`
+      INSERT INTO "event_cancellation_events" (
+        "id", "event_id", "actor_id", "cancelled_at",
+        "refunded_count", "cancelled_count"
+      ) VALUES (
+        '${cancellationId}', '${eventId}', '${organizerId}',
+        CURRENT_TIMESTAMP, 2, 1
+      )
+    `);
+
+    await expect(
+      prisma.$executeRawUnsafe(`
+        INSERT INTO "event_cancellation_events" (
+          "id", "event_id", "actor_id", "cancelled_at"
+        ) VALUES (
+          '${randomUUID()}', '${eventId}', '${organizerId}',
+          CURRENT_TIMESTAMP
+        )
+      `),
+    ).rejects.toThrow(/uq_event_cancellation/u);
+    await expect(
+      prisma.$executeRawUnsafe(`
+        INSERT INTO "event_cancellation_events" (
+          "id", "event_id", "type", "actor_id", "cancelled_at"
+        ) VALUES (
+          '${randomUUID()}', '${randomUUID()}',
+          'event.cancelled.v2', '${organizerId}', CURRENT_TIMESTAMP
+        )
+      `),
+    ).rejects.toThrow(/fk_event_cancellation_event|ck_event_cancellation_type/u);
+    await expect(
+      prisma.$executeRawUnsafe(`
+        INSERT INTO "event_cancellation_events" (
+          "id", "event_id", "actor_id", "cancelled_at",
+          "refunded_count"
+        ) VALUES (
+          '${randomUUID()}', '${randomUUID()}',
+          '${organizerId}', CURRENT_TIMESTAMP, -1
+        )
+      `),
+    ).rejects.toThrow(/fk_event_cancellation_event|ck_event_cancellation_counts/u);
+    await expect(
+      prisma.$executeRawUnsafe(`
+        UPDATE "event_cancellation_events"
+        SET "refunded_count" = 3
+        WHERE "id" = '${cancellationId}'
+      `),
+    ).rejects.toThrow(/append-only/u);
+    await expect(
+      prisma.$executeRawUnsafe(`
+        DELETE FROM "event_cancellation_events"
+        WHERE "id" = '${cancellationId}'
+      `),
+    ).rejects.toThrow(/append-only/u);
+  });
+});
+
+async function insertPublishedEvent(
+  client: PrismaClient,
+  eventId: string,
+): Promise<void> {
+  await client.$executeRawUnsafe(`
+    INSERT INTO "events" (
+      "id", "owner_id", "name", "starts_at", "location",
+      "capacity", "occupied_seats", "price_cents", "status"
+    ) VALUES (
+      '${eventId}', '${organizerId}', 'Evento publicado',
+      '2026-12-20T21:00:00.000Z', 'Local', 10, 1, 100, 'published'
+    )
+  `);
+}
+
+async function insertCancelledEvent(
+  client: PrismaClient,
+  eventId: string,
+): Promise<void> {
+  await client.$executeRawUnsafe(`
+    INSERT INTO "events" (
+      "id", "owner_id", "name", "starts_at", "location",
+      "capacity", "occupied_seats", "price_cents", "status",
+      "cancelled_at", "cancelled_by_id"
+    ) VALUES (
+      '${eventId}', '${organizerId}', 'Evento cancelado',
+      '2026-12-20T21:00:00.000Z', 'Local', 10, 0, 100, 'cancelled',
+      CURRENT_TIMESTAMP, '${organizerId}'
+    )
+  `);
+}
+
+function withDatabase(connectionString: string, database: string): string {
+  const url = new URL(connectionString);
+  url.pathname = `/${database}`;
+  return url.toString();
+}
