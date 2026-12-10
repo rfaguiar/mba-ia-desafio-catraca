@@ -2,11 +2,11 @@
 
 ## Estado atual
 
-- Status: fase 3 implementada; PR pendente
-- Branch: `feature/F06-api-de-parceiros-fase-03`
+- Status: fase 4 em implementação
+- Branch: `feature/F06-api-de-parceiros-fase-04`
 - Início: 2026-12-09T18:27:27.209Z
-- Escopo: fase 3 — steps 9–11
-- Baseline: `105e5a7` (`master`, PR #28 mergeado)
+- Escopo: steps 13–17, precedidos pelo step 12 pendente como pré-requisito
+- Baseline: `c0ceadf` (`master`, PR #29 mergeado)
 - Dependências: F01, F03 e F04 concluídas na baseline
 
 ## Slices auditáveis
@@ -24,6 +24,7 @@
 | 9 | Schema estrito de compra | concluído | `3cc190f`; correções `da73520` e `9507240` | red por módulo de schema ausente; revisões Standards 1→1→0 / Spec 3→1→0; 34/34 focados e `npm run gates` verdes | IDs tocados parcialmente: SVC-PURCHASE-02, API-PURCHASE-02/03/04/05 e E2E-PRECEDENCE-01 | revisão final `9507240`: Standards 0 / Spec 0 | schema fica no handler conforme convenção do repositório; body exige e-mail/cartão, rejeita adicionais, cobre 320/321, normaliza contato e uniformiza body/JSON/Content-Type em `invalid_request` sem eco dos dados |
 | 10 | Contexto sem participante | concluído | `c256e7e`; correções `389ac1c` e `0deb48b` | red por DTO/adapter ausentes; revisão Standards 0 / Spec 1→1→0; 15/15 focados e `npm run gates` verdes | IDs tocados parcialmente: SVC-PURCHASE-01, API-PURCHASE-01/02 e E2E-API-01 | revisão final `0deb48b`: Standards 0 / Spec 0 | DTO e caso de uso produzem somente `channel="partner"`, evento, contato e cartão; actor/principal são descartados e a saída externa contém somente `ticketId`, `code` e `pending` |
 | 11 | Reserva comum | concluído | `5f12517`; evidência `899f259`; correções `7ea1c54`, `23c6b5d` e `d6bcffa` | red por metadados internos ainda serializados; 22/22 focados e `npm run gates` verdes | IDs tocados parcialmente: SVC-PURCHASE-01/02, API-PURCHASE-01 e E2E-API-01 | revisões `5f12517` e `7ea1c54`: Standards 0 / Spec 0; corretivo PR #29 `d6bcffa`: Standards 0 / Spec 0 | handler aguarda a reserva F04; teste bloqueia ticket/job, confirma `202/ticketId/code/pending`; chamadas diretas traduzem erros F04 de e-mail/cartão para `invalid_request` e preservam 404/409/500 |
+| 12 | Rota de compra e precedência | concluído | commit atual | red por rota ainda não registrada; 13/13 focados verdes | API-PURCHASE-01/02/03/04/05/06/07 e E2E-PRECEDENCE-01 | pendente de revisão isolada | step 12 não havia sido integrado pelo PR #29; incluído como pré-requisito técnico da composição das três rotas |
 
 ## Evidências de validação
 
