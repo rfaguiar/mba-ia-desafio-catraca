@@ -23,6 +23,7 @@ import { UpdateEventHandler } from './infra/http/event/update-event.handler.js';
 import { PublishEventHandler } from './infra/http/event/publish-event.handler.js';
 import { ListPublicEventsHandler } from './infra/http/event/list-public-events.handler.js';
 import { ListEventsHandler } from './infra/http/partner/list-events.handler.js';
+import { CreatePurchaseHandler } from './infra/http/partner/create-purchase.handler.js';
 import { GetTicketHandler } from './infra/http/partner/get-ticket.handler.js';
 import { ReserveWebTicketHandler } from './infra/http/ticket/reserve-web-ticket.handler.js';
 import { ReserveTicketProbeHandler } from './infra/http/ticket/reserve-ticket-probe.handler.js';
@@ -62,6 +63,7 @@ import { UpdateEventUseCase } from './usecase/event/update-event.usecase.js';
 import { PublishEventUseCase } from './usecase/event/publish-event.usecase.js';
 import { ListPublicEventsUseCase } from './usecase/event/list-public-events.usecase.js';
 import { ListPartnerEventsUseCase } from './usecase/partner/list-partner-events.usecase.js';
+import { CreatePartnerPurchaseUseCase } from './usecase/partner/create-partner-purchase.usecase.js';
 import { GetPartnerTicketUseCase } from './usecase/partner/get-partner-ticket.usecase.js';
 import { AuthorizeEventMutationUseCase } from './usecase/event/authorize-event-mutation.usecase.js';
 import { EventPrismaRepository } from './infra/repository/event/event.prisma.repository.js';
@@ -188,6 +190,7 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   };
   partnerHandlers?: {
     listEventsHandler: ListEventsHandler;
+    createPurchaseHandler: CreatePurchaseHandler;
     getTicketHandler: GetTicketHandler;
   };
   sessionAuthentication?: SessionAuthenticationMiddleware;
@@ -349,6 +352,8 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
   const listPartnerEvents = new ListPartnerEventsUseCase(
     new PartnerEventPrismaQueries(eventQueries),
   );
+  const createPartnerPurchase =
+    new CreatePartnerPurchaseUseCase(reserveTicket);
   return {
     databaseHealth: new PrismaDatabaseHealthGateway(prisma),
     worker,
@@ -393,6 +398,9 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     },
     partnerHandlers: {
       listEventsHandler: new ListEventsHandler(listPartnerEvents),
+      createPurchaseHandler: new CreatePurchaseHandler(
+        createPartnerPurchase,
+      ),
       getTicketHandler: new GetTicketHandler(getPartnerTicket),
     },
     close: async () => {
