@@ -161,6 +161,69 @@ describe('EventCancellationPrismaRepository aggregate persistence', () => {
   });
 });
 
+describe('EventCancellationPrismaRepository ticket transitions', () => {
+  test('transitions eligible tickets and preserves all terminal data', async () => {
+    const scenario = await factory.createScenario({
+      handle: 'ticket-transitions',
+      eventStatus: 'published',
+      tickets: [
+        {
+          handle: 'confirmed',
+          status: 'confirmed',
+          checkedIn: true,
+          priceCents: 10_000,
+        },
+        { handle: 'pending', status: 'pending', priceCents: 9_000 },
+        { handle: 'declined', status: 'declined', priceCents: 8_000 },
+        { handle: 'cancelled', status: 'cancelled', priceCents: 7_000 },
+        { handle: 'refunded', status: 'refunded', priceCents: 6_000 },
+      ],
+    });
+    const originalTickets = new Map(
+      scenario.tickets.map((ticket) => [ticket.id, ticket]),
+    );
+
+    const result = await repository.cancel({
+      eventId: scenario.event.id,
+      actorId: scenario.owner.id,
+      cancelledAt: new Date(),
+    });
+
+    expect(result?.cancellation.toSnapshot(false)).toMatchObject({
+      refundedCount: 1,
+      cancelledCount: 1,
+    });
+    const tickets = await prisma.ticket.findMany({
+      where: { eventId: scenario.event.id },
+      orderBy: { id: 'asc' },
+    });
+    expect(tickets.map(({ status }) => status).sort()).toEqual([
+      'cancelled',
+      'cancelled',
+      'declined',
+      'refunded',
+      'refunded',
+    ]);
+    for (const ticket of tickets) {
+      const original = originalTickets.get(ticket.id);
+      expect(ticket).toMatchObject({
+        code: original?.code,
+        priceCents: original?.priceCents,
+        checkedIn: original?.checkedIn,
+        checkedInAt: original?.checkedInAt,
+      });
+    }
+    const confirmed = scenario.tickets[0];
+    const pending = scenario.tickets[1];
+    await expect(
+      prisma.ticket.findUniqueOrThrow({ where: { id: confirmed?.id } }),
+    ).resolves.toMatchObject({ status: 'refunded' });
+    await expect(
+      prisma.ticket.findUniqueOrThrow({ where: { id: pending?.id } }),
+    ).resolves.toMatchObject({ status: 'cancelled' });
+  });
+});
+
 function withDatabase(connectionString: string, database: string): string {
   const url = new URL(connectionString);
   url.pathname = `/${database}`;

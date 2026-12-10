@@ -27,6 +27,7 @@ implements EventCancellationRepository {
 
       const event = toDomain(row);
       event.cancel(input.cancelledAt);
+      const transitions = await this.transitionTickets(transaction, input);
       await transaction.event.updateMany({
         where: {
           id: event.id,
@@ -46,8 +47,12 @@ implements EventCancellationRepository {
         cancellation: EventCancellation.create({
           eventId: event.id,
           cancelledAt: input.cancelledAt,
-          refundedCount: 0,
-          cancelledCount: 0,
+          refundedCount: transitions.filter(
+            ({ previousStatus }) => previousStatus === 'confirmed',
+          ).length,
+          cancelledCount: transitions.filter(
+            ({ previousStatus }) => previousStatus === 'pending',
+          ).length,
         }),
         idempotent: false,
       };
@@ -72,5 +77,34 @@ implements EventCancellationRepository {
         ownerId: input.actorId,
       },
     });
+  }
+
+  private transitionTickets(
+    transaction: Prisma.TransactionClient,
+    input: EventCancellationRepositoryInput,
+  ): Promise<Array<{ previousStatus: 'confirmed' | 'pending' }>> {
+    return transaction.$queryRaw`
+      WITH "eligible_tickets" AS (
+        SELECT "id", "status" AS "previous_status"
+        FROM "tickets"
+        WHERE "event_id"::text = ${input.eventId}
+          AND "status" IN ('confirmed', 'pending')
+        FOR UPDATE
+      ),
+      "transitioned_tickets" AS (
+        UPDATE "tickets" AS "ticket"
+        SET
+          "status" = CASE
+            WHEN "eligible_tickets"."previous_status" = 'confirmed'
+              THEN 'refunded'
+            ELSE 'cancelled'
+          END,
+          "updated_at" = ${input.cancelledAt}
+        FROM "eligible_tickets"
+        WHERE "ticket"."id" = "eligible_tickets"."id"
+        RETURNING "eligible_tickets"."previous_status" AS "previousStatus"
+      )
+      SELECT "previousStatus" FROM "transitioned_tickets"
+    `;
   }
 }
