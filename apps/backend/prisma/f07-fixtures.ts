@@ -22,7 +22,7 @@ export const f07EventFixtures = [
     handle: 'cancelled-event',
     ownerEmail: 'organizer-a@catraca.local',
     capacity: 10,
-    occupiedSeats: 1,
+    occupiedSeats: 0,
     priceCents: 12_000,
     status: 'cancelled',
   },

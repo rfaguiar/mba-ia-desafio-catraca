@@ -22,6 +22,7 @@ const otherTicket = f07TicketFixtures.find(
   ({ handle }) => handle === 'ticket-other-event',
 );
 if (!otherTicket) throw new Error('F07 other-event ticket is missing');
+const issuedSessionHashes = new Set<string>();
 
 test.describe.configure({ mode: 'serial' });
 
@@ -37,14 +38,16 @@ test.beforeEach(async () => {
 });
 
 test.afterEach(async ({ context }) => {
-  const sessionHashes = (await context.cookies())
+  const currentHashes = (await context.cookies())
     .filter(({ name }) => name === 'catraca_session')
     .map(({ value }) =>
       createHash('sha256').update(value, 'utf8').digest('hex'));
-  if (sessionHashes.length > 0) {
+  for (const hash of currentHashes) issuedSessionHashes.add(hash);
+  if (issuedSessionHashes.size > 0) {
     await prisma.session.deleteMany({
-      where: { tokenHash: { in: sessionHashes } },
+      where: { tokenHash: { in: [...issuedSessionHashes] } },
     });
+    issuedSessionHashes.clear();
   }
 });
 
@@ -76,16 +79,31 @@ test('shows exact priorities and updates the operational panel once', async ({
     'Ingresso inválido para este evento',
   );
   await expectCounter(page, 'Check-ins', '1');
+  await expect(
+    prisma.ticket.findUniqueOrThrow({ where: { id: otherTicket.id } }),
+  ).resolves.toMatchObject({ checkedIn: false, checkedInAt: null });
 
   await submitCode(page, pending.code);
   await expect(page.getByRole('status')).toHaveText(
     'Ingresso não confirmado',
   );
   await expectCounter(page, 'Check-ins', '1');
+  await expect(
+    prisma.ticket.findUniqueOrThrow({ where: { id: pending.id } }),
+  ).resolves.toMatchObject({ checkedIn: false, checkedInAt: null });
 
+  const usedBefore = await prisma.ticket.findUniqueOrThrow({
+    where: { id: used.id },
+  });
   await submitCode(page, used.code);
   await expect(page.getByRole('status')).toHaveText('Ingresso já utilizado');
   await expectCounter(page, 'Check-ins', '1');
+  await expect(
+    prisma.ticket.findUniqueOrThrow({ where: { id: used.id } }),
+  ).resolves.toMatchObject({
+    checkedIn: true,
+    checkedInAt: usedBefore.checkedInAt,
+  });
 
   await submitCode(page, unused.code);
   await expect(page.getByRole('status')).toHaveText('Entrada liberada');
@@ -166,6 +184,12 @@ async function login(
   await page.getByLabel('Senha').fill('Catraca123!');
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect.poll(() => new URL(page.url()).pathname).toBe(path);
+  for (const cookie of await page.context().cookies()) {
+    if (cookie.name !== 'catraca_session') continue;
+    issuedSessionHashes.add(
+      createHash('sha256').update(cookie.value, 'utf8').digest('hex'),
+    );
+  }
 }
 
 async function submitCode(page: Page, code: string): Promise<void> {
