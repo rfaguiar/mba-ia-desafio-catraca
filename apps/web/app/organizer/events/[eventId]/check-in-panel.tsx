@@ -56,22 +56,28 @@ export function CheckInPanel({
   return (
     <div>
       <OperationalCounters dashboard={dashboard} />
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="ticket-code">Código do ingresso</label>
-        <input
-          id="ticket-code"
-          name="code"
-          minLength={1}
-          maxLength={32}
-          required
-          value={code}
-          onChange={(event) => setCode(event.target.value)}
-        />
-        <button type="submit" disabled={submitting}>
-          {submitting ? 'Verificando…' : 'Realizar check-in'}
-        </button>
-      </form>
-      {message ? <p role="status">{message}</p> : null}
+      {dashboard.eventStatus === 'cancelled' ? (
+        <p role="alert">Evento cancelado</p>
+      ) : (
+        <>
+          <form onSubmit={handleSubmit}>
+            <label htmlFor="ticket-code">Código do ingresso</label>
+            <input
+              id="ticket-code"
+              name="code"
+              minLength={1}
+              maxLength={32}
+              required
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+            />
+            <button type="submit" disabled={submitting}>
+              {submitting ? 'Verificando…' : 'Realizar check-in'}
+            </button>
+          </form>
+          {message ? <p role="status">{message}</p> : null}
+        </>
+      )}
     </div>
   );
 }

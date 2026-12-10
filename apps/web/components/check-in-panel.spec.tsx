@@ -126,3 +126,23 @@ test('shows fallback feedback for BFF errors without a message', async () => {
       ?.textContent,
   ).toBe('1');
 });
+
+test('replaces the operational form for a cancelled event', () => {
+  render(
+    <CheckInPanel
+      eventId={dashboard.eventId}
+      initialDashboard={{
+        ...dashboard,
+        eventStatus: 'cancelled',
+        availableSeats: 0,
+      }}
+    />,
+  );
+
+  expect(screen.getByRole('alert').textContent).toBe('Evento cancelado');
+  expect(screen.queryByLabelText('Código do ingresso')).toBeNull();
+  expect(
+    screen.getByText('Vagas disponíveis').parentElement?.querySelector('dd')
+      ?.textContent,
+  ).toBe('0');
+});
