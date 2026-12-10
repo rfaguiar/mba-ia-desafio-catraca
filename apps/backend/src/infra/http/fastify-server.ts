@@ -175,7 +175,10 @@ function isPartnerRoute(route: HttpRoute): boolean {
 
 function registerErrorHandler(app: FastifyInstance): void {
   app.setErrorHandler((error, request, reply) => {
-    const response = toHttpResponse(error);
+    const response = toHttpResponse(error, {
+      method: request.method,
+      path: request.url,
+    });
 
     if (response.status < 500) {
       request.log.warn(

@@ -2,7 +2,22 @@ import { AppError } from '../../domain/_shared/errors.js';
 import { ZodError } from 'zod';
 import type { HttpResponse } from './types.js';
 
-export function toHttpResponse(error: unknown): HttpResponse {
+type HttpErrorContext = Readonly<{
+  method?: string;
+  path?: string;
+}>;
+
+export function toHttpResponse(
+  error: unknown,
+  context: HttpErrorContext = {},
+): HttpResponse {
+  if (isPartnerPurchaseParsingError(error, context)) {
+    return {
+      status: 422,
+      body: { error: 'invalid_request' },
+    };
+  }
+
   if (error instanceof AppError) {
     return {
       status: error.status,
@@ -80,4 +95,25 @@ function clientErrorCode(status: number): string {
   if (status === 415) return 'unsupported_media_type';
   if (status === 400) return 'bad_request';
   return 'request_error';
+}
+
+function isPartnerPurchaseParsingError(
+  error: unknown,
+  context: HttpErrorContext,
+): boolean {
+  if (
+    context.method !== 'POST' ||
+    !/^\/api\/partner\/events\/[^/]+\/purchases(?:\?|$)/u.test(
+      context.path ?? '',
+    )
+  ) {
+    return false;
+  }
+  if (!error || typeof error !== 'object') return false;
+  const code = Reflect.get(error, 'code');
+  return (
+    code === 'FST_ERR_CTP_INVALID_JSON_BODY' ||
+    code === 'FST_ERR_CTP_EMPTY_JSON_BODY' ||
+    code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE'
+  );
 }

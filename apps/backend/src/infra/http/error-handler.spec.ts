@@ -43,6 +43,43 @@ describe('toHttpResponse', () => {
   });
 
   test.each([
+    [400, 'FST_ERR_CTP_INVALID_JSON_BODY'],
+    [400, 'FST_ERR_CTP_EMPTY_JSON_BODY'],
+    [415, 'FST_ERR_CTP_INVALID_MEDIA_TYPE'],
+  ])(
+    'normalizes partner purchase parser error %s to invalid_request',
+    (statusCode, code) => {
+      const error = Object.assign(new Error('unsafe parser detail'), {
+        statusCode,
+        code,
+      });
+
+      expect(toHttpResponse(error, {
+        method: 'POST',
+        path: '/api/partner/events/missing-event-id/purchases',
+      })).toEqual({
+        status: 422,
+        body: { error: 'invalid_request' },
+      });
+    },
+  );
+
+  test('preserves non-parser client errors on the partner purchase path', () => {
+    const error = Object.assign(new Error('unsafe application detail'), {
+      statusCode: 400,
+      code: 'APP_VALIDATION_ERROR',
+    });
+
+    expect(toHttpResponse(error, {
+      method: 'POST',
+      path: '/api/partner/events/missing-event-id/purchases',
+    })).toEqual({
+      status: 400,
+      body: { error: 'bad_request' },
+    });
+  });
+
+  test.each([
     [new EmailAlreadyTakenError(), 409, 'email_taken'],
     [new InvalidCredentialsError(), 401, 'invalid_credentials'],
     [new UnauthenticatedError(), 401, 'unauthenticated'],
