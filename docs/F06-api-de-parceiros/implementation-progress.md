@@ -55,6 +55,6 @@ registradas na linha correspondente antes do commit do step.
 - F06 focado: schema, contexto, reserva compartilhada e resposta cobertos por
   17 testes; a execução com F04 real em memória confirma ticket e job antes da
   saída, sem `participantId` e com somente `ticketId`, `code` e `pending`.
-- A rota e o composition root continuam no step 12; esta fase não apresenta a
-  rota HTTP como já integrada.
+- A rota continua no step 12 e o composition root no step 13; esta fase não
+  apresenta a rota HTTP como já integrada.
 - `git diff --check` e scan de segredos: verdes.
