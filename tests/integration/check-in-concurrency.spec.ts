@@ -7,6 +7,7 @@ import {
 } from '../../apps/backend/prisma/f07-fixtures.js';
 import { TicketAlreadyUsedError } from '../../apps/backend/src/domain/check-in/errors.js';
 import { CheckInPrismaGateway } from '../../apps/backend/src/infra/gateway/check-in.prisma-gateway.js';
+import { EventOperationsPrismaQueries } from '../../apps/backend/src/infra/queries/check-in/event-operations.prisma-queries.js';
 
 const databaseUrl = process.env['DATABASE_URL'];
 if (!databaseUrl) throw new Error('DATABASE_URL is required');
@@ -18,7 +19,10 @@ const unusedTicket = f07TicketFixtures.find(
   ({ handle }) => handle === 'ticket-unused-confirmed',
 );
 if (!unusedTicket) throw new Error('F07 unused ticket is missing');
-const gateway = new CheckInPrismaGateway(prisma);
+const gateway = new CheckInPrismaGateway(
+  prisma,
+  new EventOperationsPrismaQueries(prisma),
+);
 let ownerId = '';
 
 beforeAll(async () => {
@@ -70,7 +74,7 @@ test('allows exactly one of simultaneous uses of the same ticket', async () => {
       })),
   );
   try {
-    await waitForBlockedCheckIns(2);
+    await waitForBlockedCheckIns();
   } finally {
     releaseLock();
   }
@@ -98,17 +102,20 @@ test('allows exactly one of simultaneous uses of the same ticket', async () => {
   expect(winner?.dashboard.checkIns).toBe(2);
 });
 
-async function waitForBlockedCheckIns(expected: number): Promise<void> {
-  const deadline = Date.now() + 5_000;
+async function waitForBlockedCheckIns(): Promise<void> {
+  const deadline = Date.now() + 2_000;
   while (Date.now() < deadline) {
     const rows = await prisma.$queryRaw<Array<{ blocked: number }>>`
       SELECT COUNT(*)::integer AS blocked
       FROM pg_stat_activity
       WHERE datname = current_database()
         AND wait_event_type = 'Lock'
-        AND query LIKE '%UPDATE "tickets"%'
+        AND (
+          query LIKE '%UPDATE "tickets"%'
+          OR query LIKE '%SELECT "status"%FROM "events"%'
+        )
     `;
-    if ((rows[0]?.blocked ?? 0) >= expected) return;
+    if ((rows[0]?.blocked ?? 0) >= 2) return;
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
   throw new Error('Concurrent check-ins did not reach the row-lock barrier');

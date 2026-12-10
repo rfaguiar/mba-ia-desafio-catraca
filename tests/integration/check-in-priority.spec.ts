@@ -19,13 +19,17 @@ import {
   TicketNotConfirmedError,
 } from '../../apps/backend/src/domain/check-in/errors.js';
 import { CheckInPrismaGateway } from '../../apps/backend/src/infra/gateway/check-in.prisma-gateway.js';
+import { EventOperationsPrismaQueries } from '../../apps/backend/src/infra/queries/check-in/event-operations.prisma-queries.js';
 
 const databaseUrl = process.env['DATABASE_URL'];
 if (!databaseUrl) throw new Error('DATABASE_URL is required');
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
-const gateway = new CheckInPrismaGateway(prisma);
+const gateway = new CheckInPrismaGateway(
+  prisma,
+  new EventOperationsPrismaQueries(prisma),
+);
 const operational = f07EventFixtures[0];
 const unusedTicket = f07TicketFixtures.find(
   ({ handle }) => handle === 'ticket-unused-confirmed',

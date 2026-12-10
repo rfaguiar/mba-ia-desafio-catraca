@@ -1,5 +1,4 @@
 import type {
-  Prisma,
   PrismaClient,
 } from '../../../generated/client/client.js';
 import { EventNotFoundError } from '../../domain/event/errors.js';
@@ -14,10 +13,13 @@ import {
   TicketInvalidForEventError,
   TicketNotConfirmedError,
 } from '../../domain/check-in/errors.js';
-import { OperationalSnapshot } from '../../domain/check-in/operational-snapshot.vo.js';
+import type { EventOperationsPrismaQueries } from '../queries/check-in/event-operations.prisma-queries.js';
 
 export class CheckInPrismaGateway implements CheckInGateway {
-  constructor(private readonly prisma: PrismaClient) {}
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly eventOperations: EventOperationsPrismaQueries,
+  ) {}
 
   async checkIn(input: AtomicCheckInInput): Promise<AtomicCheckInResult> {
     return this.prisma.$transaction(async (transaction) => {
@@ -88,7 +90,12 @@ export class CheckInPrismaGateway implements CheckInGateway {
         throw new TicketAlreadyUsedError();
       }
 
-      const dashboard = await readSnapshot(transaction, input);
+      const dashboard = await this.eventOperations.getSnapshotWith(
+        transaction,
+        input.eventId,
+        input.ownerId,
+      );
+      if (!dashboard) throw new EventNotFoundError();
       return {
         ticket: {
           ticketId: ticket.id,
@@ -102,65 +109,4 @@ export class CheckInPrismaGateway implements CheckInGateway {
       };
     });
   }
-}
-
-async function readSnapshot(
-  transaction: Prisma.TransactionClient,
-  input: AtomicCheckInInput,
-): Promise<OperationalSnapshot> {
-  const rows = await transaction.$queryRaw<
-    Array<{
-      event_id: string;
-      event_status: string;
-      confirmed: number;
-      pending: number;
-      check_ins: number;
-      available_seats: number;
-      revenue_cents: number;
-      refunded: number;
-      checked_at: Date;
-    }>
-  >`
-    SELECT
-      e."id"::text AS event_id,
-      e."status" AS event_status,
-      COUNT(*) FILTER (WHERE t."status" = 'confirmed')::integer AS confirmed,
-      COUNT(*) FILTER (WHERE t."status" = 'pending')::integer AS pending,
-      COUNT(*) FILTER (
-        WHERE t."status" = 'confirmed' AND t."checked_in" = true
-      )::integer AS check_ins,
-      CASE WHEN e."status" = 'cancelled'
-        THEN 0
-        ELSE GREATEST(e."capacity" - e."occupied_seats", 0)
-      END AS available_seats,
-      COALESCE(SUM(t."price_cents") FILTER (
-        WHERE t."status" = 'confirmed'
-      ), 0)::integer AS revenue_cents,
-      COUNT(*) FILTER (WHERE t."status" = 'refunded')::integer AS refunded,
-      now() AS checked_at
-    FROM "events" e
-    LEFT JOIN "tickets" t ON t."event_id" = e."id"
-    WHERE e."id"::text = ${input.eventId}
-      AND e."owner_id"::text = ${input.ownerId}
-    GROUP BY
-      e."id",
-      e."status",
-      e."capacity",
-      e."occupied_seats"
-  `;
-  const snapshot = rows[0];
-  if (!snapshot) throw new EventNotFoundError();
-
-  return OperationalSnapshot.create({
-    eventId: snapshot.event_id,
-    eventStatus:
-      snapshot.event_status === 'cancelled' ? 'cancelled' : 'published',
-    confirmed: snapshot.confirmed,
-    pending: snapshot.pending,
-    checkIns: snapshot.check_ins,
-    availableSeats: snapshot.available_seats,
-    revenueCents: snapshot.revenue_cents,
-    refunded: snapshot.refunded,
-    checkedAt: snapshot.checked_at,
-  });
 }

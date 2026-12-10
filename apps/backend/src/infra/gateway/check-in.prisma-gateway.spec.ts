@@ -2,6 +2,7 @@ import type { PrismaClient } from '../../../generated/client/client.js';
 import { expect, test } from 'vitest';
 import { TicketInvalidForEventError } from '../../domain/check-in/errors.js';
 import { CheckInPrismaGateway } from './check-in.prisma-gateway.js';
+import { EventOperationsPrismaQueries } from '../queries/check-in/event-operations.prisma-queries.js';
 
 test('classifies an out-of-scope code before event state', async () => {
   const transaction = {
@@ -19,7 +20,10 @@ test('classifies an out-of-scope code before event state', async () => {
       operation: (client: typeof transaction) => unknown,
     ) => operation(transaction),
   } as unknown as PrismaClient;
-  const gateway = new CheckInPrismaGateway(prisma);
+  const gateway = new CheckInPrismaGateway(
+    prisma,
+    new EventOperationsPrismaQueries(prisma),
+  );
 
   await expect(
     gateway.checkIn({
