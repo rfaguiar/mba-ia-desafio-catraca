@@ -302,8 +302,12 @@ function deferredNumber(): {
 async function waitForBlockedEventReservation(
   blockerPid: number,
 ): Promise<void> {
-  const deadline = Date.now() + 5_000;
-  while (Date.now() < deadline) {
+  const timeoutMs = 5_000;
+  const maxAttempts = 1_000;
+  const deadline = performance.now() + timeoutMs;
+  let attempts = 0;
+  while (attempts < maxAttempts && performance.now() < deadline) {
+    attempts += 1;
     const blocked = await prisma.$queryRaw<{ pid: number }[]>`
       SELECT "activity"."pid"::int AS "pid"
       FROM "pg_stat_activity" AS "activity"
@@ -314,5 +318,8 @@ async function waitForBlockedEventReservation(
     `;
     if (blocked[0]) return;
   }
-  throw new Error('Reservation did not block on the cancellation event lock');
+  throw new Error(
+    `Reservation did not block on event lock after ${attempts} attempts ` +
+    `within ${timeoutMs}ms (pid ${blockerPid})`,
+  );
 }
