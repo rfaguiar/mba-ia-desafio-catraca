@@ -1,0 +1,170 @@
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { PrismaClient } from '../../apps/backend/generated/client/client.js';
+import { config } from '../../apps/backend/src/config/env.js';
+import { EventNotAvailableError } from '../../apps/backend/src/domain/ticket/errors.js';
+import { PrismaUnitOfWork } from '../../apps/backend/src/infra/persistence/prisma-unit-of-work.js';
+import { TicketPrismaRepository } from '../../apps/backend/src/infra/repository/ticket/ticket.prisma.repository.js';
+import { TicketReservationPrismaRepository } from '../../apps/backend/src/infra/repository/ticket/ticket-reservation.prisma.repository.js';
+import { ReserveTicketUseCase } from '../../apps/backend/src/usecase/ticket/reserve-ticket.usecase.js';
+import { createEventCancellationFactory } from '../../apps/backend/tests/factories/event-cancellation.factory.js';
+
+const databaseName = `f08_reservation_${randomUUID().replaceAll('-', '')}`;
+const databaseUrl = withDatabase(config.databaseUrl, databaseName);
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: databaseUrl }),
+});
+const adminPrisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: config.databaseUrl }),
+});
+const factory = createEventCancellationFactory(prisma);
+let databaseCreated = false;
+
+beforeAll(async () => {
+  await adminPrisma.$executeRawUnsafe(`CREATE DATABASE "${databaseName}"`);
+  databaseCreated = true;
+  await prisma.$connect();
+  await applyMigrations();
+  await prisma.user.create({
+    data: {
+      id: randomUUID(),
+      email: 'organizer-a@catraca.local',
+      name: 'Organizador A',
+      passwordHash: 'persisted-hash',
+      role: 'organizer',
+    },
+  });
+});
+
+afterAll(async () => {
+  try {
+    await factory.cleanup();
+    await prisma.$disconnect();
+  } finally {
+    if (databaseCreated) {
+      await adminPrisma.$executeRawUnsafe(
+        `DROP DATABASE "${databaseName}" WITH (FORCE)`,
+      );
+    }
+    await adminPrisma.$disconnect();
+  }
+});
+
+test('rejects a cancelled event before creating a ticket or payment job',
+  async () => {
+    const scenario = await factory.createScenario({
+      handle: 'cancelled-reservation',
+      eventStatus: 'cancelled',
+      tickets: [],
+      createCancellationEvent: true,
+    });
+
+    await expect(createReservationUseCase().execute({
+      channel: 'partner',
+      eventId: scenario.event.id,
+      buyerEmail: 'buyer@example.com',
+      cardNumber: '4000000000000001',
+    })).rejects.toBeInstanceOf(EventNotAvailableError);
+    await expect(prisma.ticket.count({
+      where: { eventId: scenario.event.id },
+    })).resolves.toBe(0);
+    await expect(prisma.foundationJob.count({
+      where: { ticket: { eventId: scenario.event.id } },
+    })).resolves.toBe(0);
+  });
+
+test('waits on the event lock and observes cancellation committed first',
+  async () => {
+    const scenario = await factory.createScenario({
+      handle: 'reservation-race',
+      eventStatus: 'published',
+      tickets: [],
+    });
+    const cancellationLock = deferred();
+    const releaseCancellation = deferred();
+    const cancellation = prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`
+        SELECT "id"
+        FROM "events"
+        WHERE "id" = ${scenario.event.id}::uuid
+        FOR UPDATE
+      `;
+      cancellationLock.resolve();
+      await releaseCancellation.promise;
+      await transaction.event.update({
+        where: { id: scenario.event.id },
+        data: {
+          status: 'cancelled',
+          occupiedSeats: 0,
+          cancelledAt: new Date(),
+          cancelledById: scenario.owner.id,
+        },
+      });
+    });
+    await cancellationLock.promise;
+
+    const reservation = createReservationUseCase().execute({
+      channel: 'partner',
+      eventId: scenario.event.id,
+      buyerEmail: 'racing@example.com',
+      cardNumber: '4000000000000001',
+    });
+    await wait(50);
+    releaseCancellation.resolve();
+    await cancellation;
+
+    await expect(reservation).rejects.toBeInstanceOf(EventNotAvailableError);
+    await expect(prisma.ticket.count({
+      where: { eventId: scenario.event.id },
+    })).resolves.toBe(0);
+  });
+
+function createReservationUseCase(): ReserveTicketUseCase {
+  return new ReserveTicketUseCase(
+    new TicketPrismaRepository(prisma),
+    new TicketReservationPrismaRepository(),
+    new PrismaUnitOfWork(prisma),
+  );
+}
+
+async function applyMigrations(): Promise<void> {
+  for (const directory of [
+    '20261203125200_foundation',
+    '20261206120000_events',
+    '20261207144500_tickets_and_payment_jobs',
+    '20261207145500_payment_job_ticket_link',
+    '20261210173000_event_cancellation',
+  ]) {
+    const migration = await readFile(
+      new URL(
+        `../../apps/backend/prisma/migrations/${directory}/migration.sql`,
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    await prisma.$executeRawUnsafe(migration);
+  }
+}
+
+function withDatabase(connectionString: string, database: string): string {
+  const url = new URL(connectionString);
+  url.pathname = `/${database}`;
+  return url.toString();
+}
+
+function deferred(): {
+  promise: Promise<void>;
+  resolve: () => void;
+} {
+  let resolve!: () => void;
+  const promise = new Promise<void>((complete) => {
+    resolve = complete;
+  });
+  return { promise, resolve };
+}
+
+function wait(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
