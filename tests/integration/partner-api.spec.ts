@@ -331,7 +331,8 @@ test.each([undefined, 'invalid-partner-key'])(
             'content-type': 'application/json',
             ...apiKeyHeaders(apiKey),
           },
-          body: '{',
+          body:
+            '{"buyerEmail":"  Auth@Example.COM  ","cardNumber":"4000000000000004"',
         },
       ),
       fetch(`${backendBaseUrl}/api/partner/tickets/missing`, {
@@ -343,7 +344,13 @@ test.each([undefined, 'invalid-partner-key'])(
       expect(response.status).toBe(401);
       expectSanitizedHeaders(
         response,
-        [partnerApiKey, apiKey ?? ''],
+        [
+          '  Auth@Example.COM  ',
+          'auth@example.com',
+          '4000000000000004',
+          partnerApiKey,
+          apiKey ?? '',
+        ],
       );
       expect(await response.json()).toEqual({ error: 'unauthorized' });
     }
@@ -354,17 +361,19 @@ function partnerGet(path: string): Promise<Response> {
   return partnerFetch(path);
 }
 
-function partnerFetch(
+async function partnerFetch(
   path: string,
   init: RequestInit = {},
 ): Promise<Response> {
-  return fetch(`${backendBaseUrl}${path}`, {
+  const response = await fetch(`${backendBaseUrl}${path}`, {
     ...init,
     headers: {
       ...init.headers,
       'x-api-key': partnerApiKey,
     },
   });
+  expectSanitizedHeaders(response, [partnerApiKey]);
+  return response;
 }
 
 function purchase(eventId: string): Promise<Response> {
