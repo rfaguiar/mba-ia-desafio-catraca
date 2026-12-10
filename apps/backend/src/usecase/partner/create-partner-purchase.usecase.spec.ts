@@ -1,5 +1,11 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { UnitOfWork } from '../../domain/_shared/unit-of-work.js';
+import { PartnerInvalidRequestError } from '../../domain/partner/errors.js';
+import {
+  InvalidBuyerEmailError,
+  InvalidCardError,
+  SoldOutError,
+} from '../../domain/ticket/errors.js';
 import {
   TicketInMemoryRepository,
   TicketReservationInMemoryRepository,
@@ -45,6 +51,32 @@ describe('CreatePartnerPurchaseUseCase', () => {
       code: 'K8P4N2Q7RT',
       status: 'pending',
     });
+  });
+
+  test.each([
+    new InvalidBuyerEmailError(),
+    new InvalidCardError(),
+  ])('maps F04 purchase shape error %# to invalid_request', async (error) => {
+    const execute = vi.fn().mockRejectedValue(error);
+    const useCase = new CreatePartnerPurchaseUseCase({ execute });
+
+    await expect(useCase.execute({
+      eventId: '9d75a8aa-9a2d-4a93-89f4-7522e4ef08dd',
+      buyerEmail: 'invalid',
+      cardNumber: 'invalid',
+    })).rejects.toThrow(PartnerInvalidRequestError);
+  });
+
+  test('preserves unrelated reservation errors', async () => {
+    const error = new SoldOutError();
+    const execute = vi.fn().mockRejectedValue(error);
+    const useCase = new CreatePartnerPurchaseUseCase({ execute });
+
+    await expect(useCase.execute({
+      eventId: '9d75a8aa-9a2d-4a93-89f4-7522e4ef08dd',
+      buyerEmail: 'ana@example.com',
+      cardNumber: '4000000000000001',
+    })).rejects.toBe(error);
   });
 
   test('returns only after the shared boundary persists ticket and job', async () => {
