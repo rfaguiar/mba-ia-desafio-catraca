@@ -22,6 +22,7 @@ export function checkInRoutes(dependencies: CheckInHttpDeps): HttpRoute[] {
       path: '/api/organizer/events/:eventId/dashboard',
       handler: dependencies.getOperationalPanelHandler,
       requiresAuthentication: true,
+      requiresSameOrigin: true,
     });
   }
   return routes;

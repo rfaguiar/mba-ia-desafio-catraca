@@ -65,6 +65,14 @@ describe('operational panel HTTP API', () => {
     expect(forbidden.json()).toEqual({ error: 'forbidden' });
     expect(foreign.statusCode).toBe(404);
     expect(foreign.json()).toEqual({ error: 'not_found' });
+
+    const invalidOrigin = await getDashboard(
+      operational.id,
+      organizerA,
+      'https://evil.example',
+    );
+    expect(invalidOrigin.statusCode).toBe(403);
+    expect(invalidOrigin.json()).toEqual({ error: 'invalid_origin' });
   });
 });
 
@@ -84,10 +92,14 @@ async function login(email: string): Promise<string> {
   return cookie;
 }
 
-async function getDashboard(eventId: string, cookie?: string) {
+async function getDashboard(
+  eventId: string,
+  cookie?: string,
+  origin = 'http://127.0.0.1:3000',
+) {
   return app.inject({
     method: 'GET',
     url: `/api/organizer/events/${eventId}/dashboard`,
-    headers: cookie ? { cookie } : {},
+    headers: { ...(cookie ? { cookie } : {}), origin },
   });
 }
