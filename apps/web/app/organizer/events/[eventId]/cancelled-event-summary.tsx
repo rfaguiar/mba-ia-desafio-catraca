@@ -24,7 +24,7 @@ export function CancelledEventSummary({
         </div>
         <div>
           <dt>Ingressos estornados</dt>
-          <dd>{event.refundedCount ?? 0}</dd>
+          <dd>{event.refundedCount}</dd>
         </div>
       </dl>
     </section>

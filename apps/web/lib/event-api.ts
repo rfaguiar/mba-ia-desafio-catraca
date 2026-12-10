@@ -11,13 +11,13 @@ export type OrganizerEvent = {
   priceCents: number;
   status: EventStatus;
   managementUrl: string;
-  cancelledAt?: string | null;
-  refundedCount?: number;
+  cancelledAt: string | null;
+  refundedCount: number;
   revenueCents?: number;
-  isEditable?: boolean;
-  isPublishable?: boolean;
-  canSell?: boolean;
-  canCheckIn?: boolean;
+  isEditable: boolean;
+  isPublishable: boolean;
+  canSell: boolean;
+  canCheckIn: boolean;
 };
 
 export type CancelEventOutput = {

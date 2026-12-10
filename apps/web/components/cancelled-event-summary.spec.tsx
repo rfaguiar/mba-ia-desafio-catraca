@@ -16,12 +16,6 @@ describe('cancelled event summary', () => {
     expect(summaryValue('Receita')).toBe('R$ 0,00');
     expect(summaryValue('Ingressos estornados')).toBe('2');
   });
-
-  test('defensively renders a zero refund count when absent', () => {
-    render(<CancelledEventSummary event={{}} />);
-
-    expect(summaryValue('Ingressos estornados')).toBe('0');
-  });
 });
 
 function summaryValue(label: string): string | null {
