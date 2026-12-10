@@ -16,6 +16,7 @@
 | 10. Agregação do painel | `e2f4629` | 3 integrações PostgreSQL; lint; typecheck; arquitetura; `git diff --check` | API-DASHBOARD-01..03 | Standards 0; Spec 0 | uma query com `FILTER` e `now()` |
 | 11. Snapshot pós-check-in | `dc8e0d4` + correção auditável neste commit | integração PostgreSQL de rollback; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-05, E2E-CHECKIN-01 | Standards 1/1 e Spec 1/1 resolvidos | a falha observa o update dentro da transação e prova rollback externo |
 | 12. Autorização operacional | `09c7cfc` + correção auditável neste commit | testes de casos de uso; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-06/07/09/10, UI/E2E ownership | Spec 1/1 e Standards 1/1 resolvidos | painel e check-in autorizam papel/propriedade antes do adapter |
+| 13. Caso de uso de check-in | commit desta etapa | 7 testes de caso de uso; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-01..08 | revisão isolada pendente | preserva as quatro decisões do gateway e mapeia DTO público |
 
 ## Estado
 

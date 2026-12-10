@@ -7,6 +7,12 @@ import type { CheckInGateway } from '../../domain/check-in/check-in.gateway.js';
 import type { EventOperationsQueries } from '../../domain/check-in/event-operations.queries.js';
 import { OperationalSnapshot } from '../../domain/check-in/operational-snapshot.vo.js';
 import { EventNotFoundError } from '../../domain/event/errors.js';
+import {
+  EventCancelledForCheckInError,
+  TicketAlreadyUsedError,
+  TicketInvalidForEventError,
+  TicketNotConfirmedError,
+} from '../../domain/check-in/errors.js';
 import { CheckInTicketUseCase } from './check-in-ticket.usecase.js';
 
 const eventId = '00000000-0000-4000-8000-000000007001';
@@ -110,6 +116,27 @@ describe('check-in authorization', () => {
       code: 'F07UNUSED1',
     });
     expect(output).not.toHaveProperty('ticket.buyerEmail');
+  });
+
+  test.each([
+    TicketInvalidForEventError,
+    EventCancelledForCheckInError,
+    TicketNotConfirmedError,
+    TicketAlreadyUsedError,
+  ])('preserves the atomic decision error %s', async (ErrorType) => {
+    const error = new ErrorType();
+    const gateway = vi
+      .fn<CheckInGateway['checkIn']>()
+      .mockRejectedValue(error);
+    const useCase = createUseCase(true, gateway);
+
+    await expect(
+      useCase.execute({
+        principal: organizer,
+        eventId,
+        code: 'F07DECISION',
+      }),
+    ).rejects.toBe(error);
   });
 });
 
