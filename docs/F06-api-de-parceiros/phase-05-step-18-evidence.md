@@ -8,7 +8,7 @@ npx playwright test tests/e2e/partner-api.e2e.spec.ts
 
 - Data: 2026-12-10
 - Resultado: 7/7 testes verdes
-- Duração: 8,1 s
+- Duração: 7,5 s
 - Runtime: Fastify, PostgreSQL e worker reais; a falha sanitizada usa o mesmo
   handler/use case/query de produção em socket real e indisponibiliza a tabela
   somente durante o cenário, com restauração no `finally`
@@ -42,3 +42,5 @@ handler, caso de uso e query de produção.
 O PR #31 acrescentou duas verificações finais: o job é retido por trigger antes
 da observação HTTP `pending`, depois liberado para a mesma transição real do
 worker; e o teste de sanitização inclui a forma percent-encoded da URL enviada.
+O `try/finally` cobre inclusive falhas parciais na criação da função/trigger,
+preservando o isolamento do banco.

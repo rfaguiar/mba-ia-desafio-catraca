@@ -70,9 +70,8 @@ test('lists only publishable events with the partner contract', async () => {
 
 test('purchases pending and observes the worker confirmation', async () => {
   const purchaseEvent = eventFixture('partner-published-5');
-  await installWorkerDeferral();
-
   try {
+    await installWorkerDeferral();
     const purchaseResponse = await partnerFetch(
       `/api/partner/events/${purchaseEvent.id}/purchases`,
       {
