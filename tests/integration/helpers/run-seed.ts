@@ -4,9 +4,13 @@ import { promisify } from 'node:util';
 const exec = promisify(execFile);
 
 export function testDatabaseUrl(): string {
-  const databaseUrl = process.env['DATABASE_URL'];
-  if (!databaseUrl) throw new Error('DATABASE_URL is required for integration tests');
-  return databaseUrl;
+  return testEnvironment('DATABASE_URL');
+}
+
+export function testEnvironment(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is required for integration tests`);
+  return value;
 }
 
 export async function runSeed(options?: {

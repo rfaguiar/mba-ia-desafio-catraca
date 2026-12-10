@@ -2,17 +2,15 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 import { f06EventFixtures } from '../../apps/backend/prisma/f06-fixtures.js';
-import { runSeed, testDatabaseUrl } from './helpers/run-seed.js';
+import {
+  runSeed,
+  testDatabaseUrl,
+  testEnvironment,
+} from './helpers/run-seed.js';
 
 const backendBaseUrl =
   process.env['BACKEND_BASE_URL'] ?? 'http://127.0.0.1:4000';
-const partnerApiKey = process.env['PARTNER_API_KEY'];
-if (!partnerApiKey) {
-  throw new Error(
-    'PARTNER_API_KEY is required for partner purchase concurrency',
-  );
-}
-
+const partnerApiKey = testEnvironment('PARTNER_API_KEY');
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: testDatabaseUrl() }),
 });
@@ -20,13 +18,21 @@ const eventHandles = [
   'partner-published-5',
   'partner-published-second-round',
 ] as const;
+const deferTrigger = 'f06_concurrency_defer_payment_job';
+const deferFunction = 'f06_defer_payment_job';
 
 beforeAll(async () => {
   await runSeed({ resetF06Fixtures: true });
+  await installWorkerDeferral();
 });
 
 afterAll(async () => {
   const cleanupErrors: unknown[] = [];
+  try {
+    await removeWorkerDeferral();
+  } catch (error) {
+    cleanupErrors.push(error);
+  }
   try {
     await runSeed({ resetF06Fixtures: true });
   } catch (error) {
@@ -46,7 +52,7 @@ afterAll(async () => {
   }
 });
 
-test('serializes two HTTP rounds of 30 purchases through the F04 reservation', async () => {
+test('serializes two HTTP rounds of 30 purchases through F04', async () => {
   const usersBefore = await prisma.user.count();
 
   for (const handle of eventHandles) {
@@ -93,7 +99,9 @@ test('serializes two HTTP rounds of 30 purchases through the F04 reservation', a
       expect(body).toEqual({ error: 'sold_out' });
     }
 
-    const ticketIds = accepted.map(({ body }) => String(body.ticketId));
+    const ticketIds = accepted.map(
+      ({ body }) => String(body.ticketId),
+    );
     expect(new Set(ticketIds).size).toBe(5);
     const [tickets, jobs, persistedEvent] = await Promise.all([
       prisma.ticket.findMany({
@@ -102,7 +110,12 @@ test('serializes two HTTP rounds of 30 purchases through the F04 reservation', a
       }),
       prisma.foundationJob.findMany({
         where: { ticketId: { in: ticketIds } },
-        select: { ticketId: true, kind: true, payload: true },
+        select: {
+          ticketId: true,
+          kind: true,
+          payload: true,
+          availableAt: true,
+        },
       }),
       prisma.event.findUniqueOrThrow({ where: { id: fixture.id } }),
     ]);
@@ -114,18 +127,46 @@ test('serializes two HTTP rounds of 30 purchases through the F04 reservation', a
         ticket.participantId === null,
     )).toBe(true);
     expect(jobs).toHaveLength(5);
+    expect(jobs.map(({ ticketId }) => ticketId).sort()).toEqual(
+      ticketIds.toSorted(),
+    );
     expect(jobs.every(
       (job) =>
         job.kind === 'process_payment' &&
-        (job.payload as { cardSuffix?: string }).cardSuffix === '0004',
+        (job.payload as { cardSuffix?: string }).cardSuffix === '0004' &&
+        job.availableAt.getTime() ===
+          new Date('9999-12-31T00:00:00.000Z').getTime(),
     )).toBe(true);
     expect(persistedEvent.occupiedSeats).toBe(5);
-
-    await prisma.foundationJob.updateMany({
-      where: { ticketId: { in: ticketIds } },
-      data: { availableAt: new Date('9999-12-31T00:00:00.000Z') },
-    });
   }
 
   await expect(prisma.user.count()).resolves.toBe(usersBefore);
 });
+
+async function installWorkerDeferral(): Promise<void> {
+  await removeWorkerDeferral();
+  await prisma.$executeRawUnsafe(`
+    CREATE FUNCTION "${deferFunction}"() RETURNS trigger AS $$
+    BEGIN
+      NEW."available_at" := '9999-12-31T00:00:00.000Z'::timestamptz;
+      RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql
+  `);
+  await prisma.$executeRawUnsafe(`
+    CREATE TRIGGER "${deferTrigger}"
+      BEFORE INSERT ON "foundation_jobs"
+      FOR EACH ROW
+      WHEN (NEW."kind" = 'process_payment')
+      EXECUTE FUNCTION "${deferFunction}"()
+  `);
+}
+
+async function removeWorkerDeferral(): Promise<void> {
+  await prisma.$executeRawUnsafe(
+    `DROP TRIGGER IF EXISTS "${deferTrigger}" ON "foundation_jobs"`,
+  );
+  await prisma.$executeRawUnsafe(
+    `DROP FUNCTION IF EXISTS "${deferFunction}"()`,
+  );
+}
