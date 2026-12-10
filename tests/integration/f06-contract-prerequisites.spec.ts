@@ -1,5 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { config } from '../../apps/backend/src/config/env.js';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 import {
   f06EventFixtures,
@@ -9,13 +10,8 @@ import {
 import { createPartnerFactory } from '../../apps/backend/tests/factories/partner.factory.js';
 import { runSeed } from './helpers/run-seed.js';
 
-const databaseUrl = process.env['DATABASE_URL'];
-if (!databaseUrl) {
-  throw new Error('DATABASE_URL is required for F06 prerequisites');
-}
-
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: databaseUrl }),
+  adapter: new PrismaPg({ connectionString: config.databaseUrl }),
 });
 
 beforeAll(async () => {
@@ -136,4 +132,22 @@ test('factory materializes isolated partner and web tickets opt-in', async () =>
   });
 
   await factory.cleanup();
+
+  const canonicalEventId =
+    '00000000-0000-4000-8000-000000001701';
+  const occupiedBefore = await prisma.event.findUniqueOrThrow({
+    where: { id: canonicalEventId },
+    select: { occupiedSeats: true },
+  });
+  await factory.createTicket({
+    handle: 'factory-canonical-partner',
+    eventId: canonicalEventId,
+    channel: 'partner',
+    status: 'pending',
+  });
+  await factory.cleanup();
+  await expect(prisma.event.findUniqueOrThrow({
+    where: { id: canonicalEventId },
+    select: { occupiedSeats: true },
+  })).resolves.toEqual(occupiedBefore);
 });

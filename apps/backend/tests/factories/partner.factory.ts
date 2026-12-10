@@ -18,6 +18,7 @@ type CreatePartnerTicketInput = Readonly<{
 export function createPartnerFactory(prisma: PrismaClient) {
   const eventIds = new Set<string>();
   const ticketIds = new Set<string>();
+  const originalOccupiedSeats = new Map<string, number>();
 
   return {
     async createEvent(input: CreatePartnerEventInput) {
@@ -50,6 +51,16 @@ export function createPartnerFactory(prisma: PrismaClient) {
             })
           : null;
       const id = randomUUID();
+      if (!eventIds.has(input.eventId)) {
+        const event = await prisma.event.findUniqueOrThrow({
+          where: { id: input.eventId },
+          select: { occupiedSeats: true },
+        });
+        originalOccupiedSeats.set(
+          input.eventId,
+          originalOccupiedSeats.get(input.eventId) ?? event.occupiedSeats,
+        );
+      }
       const ticket = await prisma.ticket.create({
         data: {
           id,
@@ -93,11 +104,18 @@ export function createPartnerFactory(prisma: PrismaClient) {
       await prisma.ticket.deleteMany({
         where: { id: { in: [...ticketIds] } },
       });
+      for (const [eventId, occupiedSeats] of originalOccupiedSeats) {
+        await prisma.event.update({
+          where: { id: eventId },
+          data: { occupiedSeats },
+        });
+      }
       await prisma.event.deleteMany({
         where: { id: { in: [...eventIds] } },
       });
       ticketIds.clear();
       eventIds.clear();
+      originalOccupiedSeats.clear();
     },
   };
 }
