@@ -109,13 +109,13 @@
         "F03",
         "F04"
       ],
-      "status": "implementing",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
+      "report_path": "docs/F07-check-in-e-painel-operacional/eval-report-2026-12-10T23-25-07Z.md",
       "started_at": "2026-12-10T20:20:32Z",
-      "updated_at": "2026-12-10T23:12:00Z",
-      "completed_at": null
+      "updated_at": "2026-12-10T23:44:40.031Z",
+      "completed_at": "2026-12-10T23:44:40.031Z"
     },
     "F08": {
       "name": "Cancelamento e estorno",
