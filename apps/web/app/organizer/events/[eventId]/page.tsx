@@ -8,7 +8,7 @@ import {
 } from '../../organizer-layout';
 import { EditEventForm } from './edit-event-form';
 import { PublishEventButton } from './publish-event-button';
-import { OperationalCounters } from './operational-counters';
+import { CheckInPanel } from './check-in-panel';
 
 type OrganizerEventPageProps = {
   params: Promise<{ eventId: string }>;
@@ -47,7 +47,12 @@ export default async function OrganizerEventPage({
       <OrganizerLayout name={session.name}>
         <article>
           <h2>{resource.name}</h2>
-          {dashboard ? <OperationalCounters dashboard={dashboard} /> : null}
+          {dashboard ? (
+            <CheckInPanel
+              eventId={resource.id}
+              initialDashboard={dashboard}
+            />
+          ) : null}
           <p className="status">{eventStatusLabel(resource.status)}</p>
           {editing ? (
             <EditEventForm event={resource} />
