@@ -1,6 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { config } from '../../apps/backend/src/config/env.js';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 import {
   f06EventFixtures,
@@ -8,10 +7,10 @@ import {
   f06TicketFixtures,
 } from '../../apps/backend/prisma/f06-fixtures.js';
 import { createPartnerFactory } from '../../apps/backend/tests/factories/partner.factory.js';
-import { runSeed } from './helpers/run-seed.js';
+import { runSeed, testDatabaseUrl } from './helpers/run-seed.js';
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: config.databaseUrl }),
+  adapter: new PrismaPg({ connectionString: testDatabaseUrl() }),
 });
 
 beforeAll(async () => {

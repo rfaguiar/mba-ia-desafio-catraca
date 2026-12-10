@@ -3,6 +3,12 @@ import { promisify } from 'node:util';
 
 const exec = promisify(execFile);
 
+export function testDatabaseUrl(): string {
+  const databaseUrl = process.env['DATABASE_URL'];
+  if (!databaseUrl) throw new Error('DATABASE_URL is required for integration tests');
+  return databaseUrl;
+}
+
 export async function runSeed(options?: {
   activateF04PaymentJobs?: boolean;
   databaseUrl?: string;
