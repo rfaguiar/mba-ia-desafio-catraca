@@ -65,6 +65,20 @@ export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
           updateEventHandler: dependencies.updateEventHandler,
           publishEventHandler: dependencies.publishEventHandler,
           listPublicEventsHandler: dependencies.listPublicEventsHandler,
+          ...(dependencies.cancelEventHandler
+            ? { cancelEventHandler: dependencies.cancelEventHandler }
+            : {}),
+          ...(dependencies.partnerCatalogProbeHandler &&
+            dependencies.operationalSnapshotProbeHandler &&
+            dependencies.checkInProbeHandler
+            ? {
+                partnerCatalogProbeHandler:
+                  dependencies.partnerCatalogProbeHandler,
+                operationalSnapshotProbeHandler:
+                  dependencies.operationalSnapshotProbeHandler,
+                checkInProbeHandler: dependencies.checkInProbeHandler,
+              }
+            : {}),
         })
       : [];
   const tickets = ticketRoutes(dependencies);

@@ -22,6 +22,12 @@ import { GetOwnerEventHandler } from './infra/http/event/get-owner-event.handler
 import { UpdateEventHandler } from './infra/http/event/update-event.handler.js';
 import { PublishEventHandler } from './infra/http/event/publish-event.handler.js';
 import { ListPublicEventsHandler } from './infra/http/event/list-public-events.handler.js';
+import { CancelEventHandler } from './infra/http/event/cancel-event.handler.js';
+import {
+  CheckInProbeHandler,
+  GetOperationalSnapshotProbeHandler,
+  ListPartnerCatalogProbeHandler,
+} from './infra/http/event/event-cancellation-probe.handler.js';
 import { ListEventsHandler } from './infra/http/partner/list-events.handler.js';
 import { CreatePurchaseHandler } from './infra/http/partner/create-purchase.handler.js';
 import { GetTicketHandler } from './infra/http/partner/get-ticket.handler.js';
@@ -62,11 +68,13 @@ import { GetOwnerEventUseCase } from './usecase/event/get-owner-event.usecase.js
 import { UpdateEventUseCase } from './usecase/event/update-event.usecase.js';
 import { PublishEventUseCase } from './usecase/event/publish-event.usecase.js';
 import { ListPublicEventsUseCase } from './usecase/event/list-public-events.usecase.js';
+import { CancelEventUseCase } from './usecase/event/cancel-event.usecase.js';
 import { ListPartnerEventsUseCase } from './usecase/partner/list-partner-events.usecase.js';
 import { CreatePartnerPurchaseUseCase } from './usecase/partner/create-partner-purchase.usecase.js';
 import { GetPartnerTicketUseCase } from './usecase/partner/get-partner-ticket.usecase.js';
 import { AuthorizeEventMutationUseCase } from './usecase/event/authorize-event-mutation.usecase.js';
 import { EventPrismaRepository } from './infra/repository/event/event.prisma.repository.js';
+import { EventCancellationPrismaRepository } from './infra/repository/event/event-cancellation.prisma-repository.js';
 import { EventPrismaQueries } from './infra/queries/event/event.prisma-queries.js';
 import { PartnerEventPrismaQueries } from './infra/queries/partner/partner-event.prisma-queries.js';
 import { PartnerTicketPrismaQueries } from './infra/queries/partner/partner-ticket.prisma-queries.js';
@@ -187,6 +195,10 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     updateEventHandler: UpdateEventHandler;
     publishEventHandler: PublishEventHandler;
     listPublicEventsHandler: ListPublicEventsHandler;
+    cancelEventHandler: CancelEventHandler;
+    partnerCatalogProbeHandler?: ListPartnerCatalogProbeHandler;
+    operationalSnapshotProbeHandler?: GetOperationalSnapshotProbeHandler;
+    checkInProbeHandler?: CheckInProbeHandler;
   };
   partnerHandlers?: {
     listEventsHandler: ListEventsHandler;
@@ -349,6 +361,11 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
     authorizeEventMutation,
   );
   const listPublicEvents = new ListPublicEventsUseCase(eventQueries);
+  const cancelEvent = new CancelEventUseCase(
+    new EventCancellationPrismaRepository(prisma),
+    () => new Date(),
+    authorizeEventMutation,
+  );
   const listPartnerEvents = new ListPartnerEventsUseCase(
     new PartnerEventPrismaQueries(eventQueries),
   );
@@ -395,6 +412,16 @@ async function createRuntime(dependencies: BootstrapDependencies): Promise<{
       ),
       publishEventHandler: new PublishEventHandler(publishEvent),
       listPublicEventsHandler: new ListPublicEventsHandler(listPublicEvents),
+      cancelEventHandler: new CancelEventHandler(cancelEvent),
+      ...(config.f08PreparationProbesEnabled
+        ? {
+            partnerCatalogProbeHandler:
+              new ListPartnerCatalogProbeHandler(eventQueries),
+            operationalSnapshotProbeHandler:
+              new GetOperationalSnapshotProbeHandler(eventQueries),
+            checkInProbeHandler: new CheckInProbeHandler(eventQueries),
+          }
+        : {}),
     },
     partnerHandlers: {
       listEventsHandler: new ListEventsHandler(listPartnerEvents),

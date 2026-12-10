@@ -34,6 +34,8 @@ services:
       GATEWAY_MODE: simulated
       F02_AUTHZ_PROBE_ENABLED: "true"
       F04_RESERVATION_PROBE_ENABLED: "true"
+      F08_PREPARATION_PROBES_ENABLED: "true"
+      CANCELLATION_TIMEOUT_MS: "10000"
       SEED_PASSWORD: Catraca123!
       PARTNER_API_KEY: catraca-local-partner-api-key-v1
     ports:

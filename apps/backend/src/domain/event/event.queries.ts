@@ -52,6 +52,12 @@ export type CancelledEventTicketReadModel = Readonly<{
 }>;
 
 export interface OperationalEventQueries {
+  listAvailableForCatalog(): Promise<
+    ReadonlyArray<Pick<
+      PublicEventReadModel,
+      'id' | 'name' | 'startsAt' | 'location' | 'priceCents' | 'availableSeats'
+    >>
+  >;
   getCancelledOperationalSnapshot(
     eventId: string,
   ): Promise<CancelledEventOperationalSnapshot | null>;
