@@ -19,6 +19,7 @@ import {
   f06PendingPaymentJobId,
   f06TicketFixtures,
 } from './f06-fixtures.js';
+import { materializeF07Fixtures } from './f07-fixtures.js';
 
 const DEFAULT_SEED_PASSWORD = 'Catraca123!';
 
@@ -55,6 +56,7 @@ const resetF05Fixtures =
   process.env['RESET_F05_FIXTURES'] === 'true' ||
   process.argv.includes('--reset-f05-fixtures');
 const resetF06Fixtures = process.argv.includes('--reset-f06-fixtures');
+const resetF07Fixtures = process.argv.includes('--reset-f07-fixtures');
 type EventFixture = {
   id: string;
   name: string;
@@ -294,6 +296,11 @@ async function seed(): Promise<void> {
         : {},
     });
 
+    await materializeF07Fixtures(
+      transaction,
+      seedStartedAt,
+      resetF07Fixtures,
+    );
   });
 }
 

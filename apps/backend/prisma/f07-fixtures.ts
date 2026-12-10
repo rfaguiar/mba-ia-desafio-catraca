@@ -1,0 +1,152 @@
+export const f07EventFixtures = [
+  {
+    id: '00000000-0000-4000-8000-000000007001',
+    handle: 'operational-event',
+    ownerEmail: 'organizer-a@catraca.local',
+    capacity: 10,
+    occupiedSeats: 3,
+    priceCents: 13_000,
+    status: 'published',
+  },
+  {
+    id: '00000000-0000-4000-8000-000000007002',
+    handle: 'other-event',
+    ownerEmail: 'organizer-b@catraca.local',
+    capacity: 10,
+    occupiedSeats: 1,
+    priceCents: 11_000,
+    status: 'published',
+  },
+  {
+    id: '00000000-0000-4000-8000-000000007003',
+    handle: 'cancelled-event',
+    ownerEmail: 'organizer-a@catraca.local',
+    capacity: 10,
+    occupiedSeats: 1,
+    priceCents: 12_000,
+    status: 'cancelled',
+  },
+] as const;
+
+export const f07TicketFixtures = [
+  {
+    id: '00000000-0000-4000-8000-000000007011',
+    handle: 'ticket-unused-confirmed',
+    eventId: f07EventFixtures[0].id,
+    code: 'F07UNUSED1',
+    status: 'confirmed',
+    priceCents: 10_000,
+    checkedIn: false,
+    checkedInAt: null,
+  },
+  {
+    id: '00000000-0000-4000-8000-000000007012',
+    handle: 'ticket-used-confirmed',
+    eventId: f07EventFixtures[0].id,
+    code: 'F07USED001',
+    status: 'confirmed',
+    priceCents: 12_000,
+    checkedIn: true,
+    checkedInAt: new Date('2026-12-10T12:00:00.000Z'),
+  },
+  {
+    id: '00000000-0000-4000-8000-000000007013',
+    handle: 'ticket-pending',
+    eventId: f07EventFixtures[0].id,
+    code: 'F07PEND001',
+    status: 'pending',
+    priceCents: 9_000,
+    checkedIn: false,
+    checkedInAt: null,
+  },
+  {
+    id: '00000000-0000-4000-8000-000000007014',
+    handle: 'ticket-refunded',
+    eventId: f07EventFixtures[0].id,
+    code: 'F07REFND01',
+    status: 'refunded',
+    priceCents: 15_000,
+    checkedIn: false,
+    checkedInAt: null,
+  },
+  {
+    id: '00000000-0000-4000-8000-000000007021',
+    handle: 'ticket-other-event',
+    eventId: f07EventFixtures[1].id,
+    code: 'F07OTHER01',
+    status: 'confirmed',
+    priceCents: 11_000,
+    checkedIn: false,
+    checkedInAt: null,
+  },
+  {
+    id: '00000000-0000-4000-8000-000000007031',
+    handle: 'ticket-cancelled-event',
+    eventId: f07EventFixtures[2].id,
+    code: 'F07CANCEL1',
+    status: 'confirmed',
+    priceCents: 12_000,
+    checkedIn: false,
+    checkedInAt: null,
+  },
+] as const;
+
+export async function materializeF07Fixtures(
+  transaction: Prisma.TransactionClient,
+  now: Date,
+  reset: boolean,
+): Promise<void> {
+  const eventIds = f07EventFixtures.map(({ id }) => id);
+  if (reset) {
+    await transaction.foundationJob.deleteMany({
+      where: { ticket: { eventId: { in: eventIds } } },
+    });
+    await transaction.ticket.deleteMany({
+      where: { eventId: { in: eventIds } },
+    });
+    await transaction.event.deleteMany({ where: { id: { in: eventIds } } });
+  }
+
+  for (const fixture of f07EventFixtures) {
+    const owner = await transaction.user.findUniqueOrThrow({
+      where: { email: fixture.ownerEmail },
+    });
+    const values = {
+      ownerId: owner.id,
+      name: fixture.handle,
+      startsAt: new Date(now.getTime() + 86_400_000),
+      location: 'F07 harness',
+      capacity: fixture.capacity,
+      occupiedSeats: fixture.occupiedSeats,
+      priceCents: fixture.priceCents,
+      status: fixture.status,
+    };
+    await transaction.event.upsert({
+      where: { id: fixture.id },
+      create: { id: fixture.id, ...values },
+      update: reset ? values : {},
+    });
+  }
+
+  for (const fixture of f07TicketFixtures) {
+    const values = {
+      eventId: fixture.eventId,
+      channel: 'partner',
+      participantId: null,
+      buyerEmail: `${fixture.handle}@fixture.local`,
+      priceCents: fixture.priceCents,
+      code: fixture.code,
+      status: fixture.status,
+      checkedIn: fixture.checkedIn,
+      checkedInAt: fixture.checkedInAt,
+      createdAt: now,
+    };
+    await transaction.ticket.upsert({
+      where: { id: fixture.id },
+      create: { id: fixture.id, ...values },
+      update: reset ? values : {},
+    });
+  }
+}
+import type { Prisma } from '../generated/client/client.js';
+
