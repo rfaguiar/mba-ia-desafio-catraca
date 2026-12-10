@@ -66,6 +66,35 @@ describe('webBaseUrlSchema', () => {
     ).toBe(false);
   });
 
+  test('configures F08 timeout and preparation probes outside production', () => {
+    const common = {
+      webBaseUrl: 'http://127.0.0.1:3000',
+      databaseUrl: 'postgresql://catraca:catraca@localhost/catraca',
+      partnerApiKey: 'catraca-local-partner-api-key-v1',
+      gatewayMode: 'simulated',
+      cancellationTimeoutMs: '10000',
+    };
+
+    const testConfig = backendConfigSchema.safeParse({
+      ...common,
+      nodeEnv: 'test',
+      f08PreparationProbesEnabled: 'true',
+    });
+    expect(testConfig.success).toBe(true);
+    if (!testConfig.success) throw new Error('Expected valid F08 config');
+    expect(testConfig.data).toMatchObject({
+      cancellationTimeoutMs: 10_000,
+      f08PreparationProbesEnabled: true,
+    });
+    expect(
+      backendConfigSchema.safeParse({
+        ...common,
+        nodeEnv: 'production',
+        f08PreparationProbesEnabled: 'true',
+      }).success,
+    ).toBe(false);
+  });
+
   test('requires a server-side partner API key with at least 32 characters', () => {
     const common = {
       nodeEnv: 'test',

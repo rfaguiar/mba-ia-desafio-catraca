@@ -19,6 +19,12 @@ import {
   f06PendingPaymentJobId,
   f06TicketFixtures,
 } from './f06-fixtures.js';
+import {
+  f08CancellationAt,
+  f08CancellationEventId,
+  f08EventFixtures,
+  f08TicketFixtures,
+} from './f08-fixtures.js';
 
 const DEFAULT_SEED_PASSWORD = 'Catraca123!';
 
@@ -55,6 +61,9 @@ const resetF05Fixtures =
   process.env['RESET_F05_FIXTURES'] === 'true' ||
   process.argv.includes('--reset-f05-fixtures');
 const resetF06Fixtures = process.argv.includes('--reset-f06-fixtures');
+const activateF08CancellationFixtures = process.argv.includes(
+  '--activate-f08-cancellation-fixtures',
+);
 type EventFixture = {
   id: string;
   name: string;
@@ -80,6 +89,10 @@ const prisma = new PrismaClient({ adapter });
 
 async function seed(): Promise<void> {
   const seedStartedAt = new Date();
+  if (activateF08CancellationFixtures) {
+    await seedF08Fixtures();
+    return;
+  }
   if (resetF06Fixtures) {
     await seedF06Fixtures(seedStartedAt);
     return;
@@ -378,6 +391,131 @@ async function seedF06Fixtures(seedStartedAt: Date): Promise<void> {
   });
 }
 
+async function seedF08Fixtures(): Promise<void> {
+  const passwordHash = await hashSeedPassword();
+  await prisma.$transaction(async (transaction) => {
+    for (const account of foundationAccounts) {
+      const email = account.email.trim().toLowerCase();
+      await transaction.user.upsert({
+        where: { email },
+        create: {
+          email,
+          name: account.name,
+          passwordHash,
+          role: account.role,
+        },
+        update: {
+          name: account.name,
+          passwordHash,
+          role: account.role,
+        },
+      });
+    }
+
+    const eventIds = f08EventFixtures.map(({ id }) => id);
+    const ticketIds = f08TicketFixtures.map(({ id }) => id);
+    await transaction.foundationJob.deleteMany({
+      where: { ticketId: { in: ticketIds } },
+    });
+    await transaction.ticket.deleteMany({
+      where: { id: { in: ticketIds } },
+    });
+    await transaction.$executeRawUnsafe(
+      'ALTER TABLE "event_cancellation_events" DISABLE TRIGGER "trg_event_cancellation_events_append_only"',
+    );
+    try {
+      await transaction.eventCancellationEvent.deleteMany({
+        where: { eventId: { in: eventIds } },
+      });
+    } finally {
+      await transaction.$executeRawUnsafe(
+        'ALTER TABLE "event_cancellation_events" ENABLE TRIGGER "trg_event_cancellation_events_append_only"',
+      );
+    }
+    await transaction.event.deleteMany({
+      where: { id: { in: eventIds } },
+    });
+
+    for (const fixture of f08EventFixtures) {
+      const owner = await transaction.user.findUniqueOrThrow({
+        where: { email: fixture.ownerEmail },
+      });
+      await transaction.event.create({
+        data: {
+          id: fixture.id,
+          ownerId: owner.id,
+          name: fixture.handle,
+          startsAt: fixture.startsAt,
+          location: fixture.location,
+          capacity: fixture.capacity,
+          occupiedSeats: fixture.occupiedSeats,
+          priceCents: fixture.priceCents,
+          status: fixture.status,
+          cancelledAt:
+            fixture.status === 'cancelled' ? f08CancellationAt : null,
+          cancelledById:
+            fixture.status === 'cancelled' ? owner.id : null,
+        },
+      });
+    }
+
+    for (const fixture of f08TicketFixtures) {
+      const participant = fixture.participantEmail
+        ? await transaction.user.findUniqueOrThrow({
+            where: { email: fixture.participantEmail },
+          })
+        : null;
+      await transaction.ticket.create({
+        data: {
+          id: fixture.id,
+          eventId: fixture.eventId,
+          participantId: participant?.id ?? null,
+          channel: fixture.channel,
+          buyerEmail: fixture.buyerEmail,
+          priceCents: fixture.priceCents,
+          code: fixture.code,
+          status: fixture.status,
+          checkedIn: fixture.checkedIn,
+          checkedInAt: fixture.checkedIn ? f08CancellationAt : null,
+        },
+      });
+      if (fixture.job) {
+        await transaction.foundationJob.create({
+          data: {
+            id: fixture.job.id,
+            kind: 'process_payment',
+            payload: { cardSuffix: fixture.job.cardSuffix },
+            ticketId: fixture.id,
+            status: fixture.job.status,
+            attempts: 0,
+            availableAt: new Date('9999-12-31T00:00:00.000Z'),
+          },
+        });
+      }
+    }
+
+    const cancelledEvent = f08EventFixtures.find(
+      ({ handle }) => handle === 'cancelled-event',
+    );
+    if (!cancelledEvent) {
+      throw new Error('F08 cancelled event fixture is missing');
+    }
+    const cancelledBy = await transaction.user.findUniqueOrThrow({
+      where: { email: cancelledEvent.ownerEmail },
+    });
+    await transaction.eventCancellationEvent.create({
+      data: {
+        id: f08CancellationEventId,
+        eventId: cancelledEvent.id,
+        actorId: cancelledBy.id,
+        cancelledAt: f08CancellationAt,
+        refundedCount: 2,
+        cancelledCount: 1,
+      },
+    });
+  });
+}
+
 async function hashSeedPassword(): Promise<string> {
   return hash(process.env['SEED_PASSWORD'] ?? DEFAULT_SEED_PASSWORD, {
     memoryCost: 65_536,
@@ -405,6 +543,8 @@ async function upsertEventFixture(
     occupiedSeats: fixture.occupiedSeats,
     priceCents: fixture.priceCents,
     status: fixture.status,
+    cancelledAt: fixture.status === 'cancelled' ? seedStartedAt : null,
+    cancelledById: fixture.status === 'cancelled' ? owner.id : null,
   };
   const existing = refreshExisting
     ? null

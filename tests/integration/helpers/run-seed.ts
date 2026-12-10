@@ -14,6 +14,7 @@ export function testEnvironment(name: string): string {
 }
 
 export async function runSeed(options?: {
+  activateF08CancellationFixtures?: boolean;
   activateF04PaymentJobs?: boolean;
   databaseUrl?: string;
   resetF04Fixtures?: boolean;
@@ -22,6 +23,8 @@ export async function runSeed(options?: {
 }): Promise<void> {
   const script = options?.activateF04PaymentJobs
     ? 'prisma:seed:f04-payment-jobs'
+    : options?.activateF08CancellationFixtures
+      ? 'prisma:seed:f08-cancellation-fixtures'
     : options?.resetF04Fixtures
       ? 'prisma:reset:f04-fixtures'
       : options?.resetF06Fixtures
