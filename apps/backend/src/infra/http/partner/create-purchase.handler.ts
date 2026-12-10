@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { InternalAppError } from '../../../domain/_shared/errors.js';
-import { PartnerInvalidRequestError } from '../../../domain/partner/errors.js';
+import {
+  PartnerEventNotAvailableError,
+  PartnerInvalidRequestError,
+} from '../../../domain/partner/errors.js';
 import type {
   CreatePartnerPurchaseInput,
   CreatePartnerPurchaseOutput,
@@ -17,6 +20,7 @@ const partnerPurchaseBodySchema = z
     cardNumber: z.string().regex(/^[0-9]{16}$/u),
   })
   .strict();
+const partnerEventIdSchema = z.uuid();
 
 const partnerPurchaseResponseSchema = z.object({
   ticketId: z.uuid(),
@@ -45,8 +49,12 @@ export class CreatePurchaseHandler implements Handler {
 
   async handle(request: HttpRequest): Promise<HttpResponse> {
     const body = parsePartnerPurchaseBody(request.body);
+    const eventId = partnerEventIdSchema.safeParse(
+      request.params['eventId'],
+    );
+    if (!eventId.success) throw new PartnerEventNotAvailableError();
     const output = await this.createPartnerPurchase.execute({
-      eventId: request.params['eventId'] ?? '',
+      eventId: eventId.data,
       ...body,
     });
     const response = partnerPurchaseResponseSchema.safeParse(output);
