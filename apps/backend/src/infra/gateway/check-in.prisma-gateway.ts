@@ -9,6 +9,7 @@ import type {
   CheckInGateway,
 } from '../../domain/check-in/check-in.gateway.js';
 import {
+  EventCancelledForCheckInError,
   TicketAlreadyUsedError,
   TicketInvalidForEventError,
   TicketNotConfirmedError,
@@ -32,10 +33,30 @@ export class CheckInPrismaGateway implements CheckInGateway {
       if (ticket === null || ticket.eventId !== input.eventId) {
         throw new TicketInvalidForEventError();
       }
-      if (ticket.status !== 'confirmed') {
+
+      const events = await transaction.$queryRaw<
+        Array<{ status: string }>
+      >`
+        SELECT "status"
+        FROM "events"
+        WHERE "id"::text = ${input.eventId}
+          AND "owner_id"::text = ${input.ownerId}
+        FOR UPDATE
+      `;
+      const event = events[0];
+      if (!event) throw new EventNotFoundError();
+      if (event.status === 'cancelled') {
+        throw new EventCancelledForCheckInError();
+      }
+
+      const currentTicket = await transaction.ticket.findUniqueOrThrow({
+        where: { id: ticket.id },
+        select: { status: true, checkedIn: true },
+      });
+      if (currentTicket.status !== 'confirmed') {
         throw new TicketNotConfirmedError();
       }
-      if (ticket.checkedIn) {
+      if (currentTicket.checkedIn) {
         throw new TicketAlreadyUsedError();
       }
 

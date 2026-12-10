@@ -12,8 +12,12 @@ import {
   f07EventFixtures,
   f07TicketFixtures,
 } from '../../apps/backend/prisma/f07-fixtures.js';
-import { TicketInvalidForEventError } from '../../apps/backend/src/domain/check-in/errors.js';
-import { TicketAlreadyUsedError } from '../../apps/backend/src/domain/check-in/errors.js';
+import {
+  EventCancelledForCheckInError,
+  TicketAlreadyUsedError,
+  TicketInvalidForEventError,
+  TicketNotConfirmedError,
+} from '../../apps/backend/src/domain/check-in/errors.js';
 import { CheckInPrismaGateway } from '../../apps/backend/src/infra/gateway/check-in.prisma-gateway.js';
 
 const databaseUrl = process.env['DATABASE_URL'];
@@ -26,11 +30,25 @@ const operational = f07EventFixtures[0];
 const unusedTicket = f07TicketFixtures.find(
   ({ handle }) => handle === 'ticket-unused-confirmed',
 );
+const pendingTicket = f07TicketFixtures.find(
+  ({ handle }) => handle === 'ticket-pending',
+);
+const cancelledTicket = f07TicketFixtures.find(
+  ({ handle }) => handle === 'ticket-cancelled-event',
+);
+const cancelledEvent = f07EventFixtures.find(
+  ({ handle }) => handle === 'cancelled-event',
+);
 const otherTicket = f07TicketFixtures.find(
   ({ handle }) => handle === 'ticket-other-event',
 );
 let ownerId = '';
 if (!unusedTicket) throw new Error('F07 unused ticket is missing');
+if (!pendingTicket) throw new Error('F07 pending ticket is missing');
+if (!cancelledTicket) {
+  throw new Error('F07 cancelled-event ticket is missing');
+}
+if (!cancelledEvent) throw new Error('F07 cancelled event is missing');
 if (!otherTicket) throw new Error('F07 other-event ticket is missing');
 
 describe('persisted check-in priority', () => {
@@ -114,5 +132,41 @@ describe('persisted check-in priority', () => {
       checkedIn: true,
       checkedInAt: firstTimestamp,
     });
+  });
+
+  test('rejects a cancelled event after code ownership', async () => {
+    await expect(
+      gateway.checkIn({
+        eventId: cancelledEvent.id,
+        ownerId,
+        code: cancelledTicket.code,
+      }),
+    ).rejects.toBeInstanceOf(EventCancelledForCheckInError);
+    await expect(
+      prisma.ticket.findUniqueOrThrow({ where: { id: cancelledTicket.id } }),
+    ).resolves.toMatchObject({ checkedIn: false, checkedInAt: null });
+  });
+
+  test('keeps invalid code ahead of a cancelled event', async () => {
+    await expect(
+      gateway.checkIn({
+        eventId: cancelledEvent.id,
+        ownerId,
+        code: 'MISSINGF07',
+      }),
+    ).rejects.toBeInstanceOf(TicketInvalidForEventError);
+  });
+
+  test('rejects a non-confirmed ticket without mutating it', async () => {
+    await expect(
+      gateway.checkIn({
+        eventId: operational.id,
+        ownerId,
+        code: pendingTicket.code,
+      }),
+    ).rejects.toBeInstanceOf(TicketNotConfirmedError);
+    await expect(
+      prisma.ticket.findUniqueOrThrow({ where: { id: pendingTicket.id } }),
+    ).resolves.toMatchObject({ checkedIn: false, checkedInAt: null });
   });
 });
