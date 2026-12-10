@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { EventManagementActions } from '../app/organizer/events/[eventId]/event-management-actions';
 import { cancelEvent } from '../lib/event-api';
 import type * as EventApiModule from '../lib/event-api';
@@ -18,6 +18,24 @@ vi.mock('../lib/event-api', async (importOriginal) => ({
   ...await importOriginal<typeof EventApiModule>(),
   cancelEvent: vi.fn(),
 }));
+
+const originalShowModal = HTMLDialogElement.prototype.showModal;
+const originalClose = HTMLDialogElement.prototype.close;
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(): void {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close(): void {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
+
+afterAll(() => {
+  HTMLDialogElement.prototype.showModal = originalShowModal;
+  HTMLDialogElement.prototype.close = originalClose;
+});
 
 afterEach(() => {
   cleanup();
@@ -66,6 +84,25 @@ describe('event cancellation', () => {
         name: 'Confirmar cancelamento',
       }) as HTMLButtonElement).disabled,
     ).toBe(false);
+    expect(cancelEvent).not.toHaveBeenCalled();
+  });
+
+  test('focuses the confirmation and restores focus after Escape', async () => {
+    const user = userEvent.setup();
+    render(<EventManagementActions event={publishedEvent} />);
+    const trigger = screen.getByRole('button', { name: 'Cancelar evento' });
+
+    trigger.focus();
+    await user.keyboard('{Enter}');
+    const confirmation = screen.getByRole('button', {
+      name: 'Confirmar cancelamento',
+    });
+    expect(document.activeElement).toBe(confirmation);
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
     expect(cancelEvent).not.toHaveBeenCalled();
   });
 
