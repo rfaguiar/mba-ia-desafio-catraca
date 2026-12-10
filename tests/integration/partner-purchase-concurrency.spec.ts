@@ -1,0 +1,131 @@
+import { PrismaPg } from '@prisma/adapter-pg';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { PrismaClient } from '../../apps/backend/generated/client/client.js';
+import { f06EventFixtures } from '../../apps/backend/prisma/f06-fixtures.js';
+import { runSeed, testDatabaseUrl } from './helpers/run-seed.js';
+
+const backendBaseUrl =
+  process.env['BACKEND_BASE_URL'] ?? 'http://127.0.0.1:4000';
+const partnerApiKey = process.env['PARTNER_API_KEY'];
+if (!partnerApiKey) {
+  throw new Error(
+    'PARTNER_API_KEY is required for partner purchase concurrency',
+  );
+}
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: testDatabaseUrl() }),
+});
+const eventHandles = [
+  'partner-published-5',
+  'partner-published-second-round',
+] as const;
+
+beforeAll(async () => {
+  await runSeed({ resetF06Fixtures: true });
+});
+
+afterAll(async () => {
+  const cleanupErrors: unknown[] = [];
+  try {
+    await runSeed({ resetF06Fixtures: true });
+  } catch (error) {
+    cleanupErrors.push(error);
+  } finally {
+    try {
+      await prisma.$disconnect();
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+  }
+  if (cleanupErrors.length > 0) {
+    throw new AggregateError(
+      cleanupErrors,
+      'Partner concurrency cleanup failed',
+    );
+  }
+});
+
+test('serializes two HTTP rounds of 30 purchases through the F04 reservation', async () => {
+  const usersBefore = await prisma.user.count();
+
+  for (const handle of eventHandles) {
+    const fixture = f06EventFixtures.find(
+      (candidate) => candidate.handle === handle,
+    );
+    if (!fixture) throw new Error(`Missing concurrency fixture: ${handle}`);
+    const results = await Promise.all(
+      Array.from({ length: 30 }, async (_, index) => {
+        const response = await fetch(
+          `${backendBaseUrl}/api/partner/events/${fixture.id}/purchases`,
+          {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-api-key': partnerApiKey,
+            },
+            body: JSON.stringify({
+              buyerEmail: `${handle}-${index}@example.com`,
+              cardNumber: '4000000000000004',
+            }),
+          },
+        );
+        return {
+          status: response.status,
+          body: await response.json() as Record<string, unknown>,
+        };
+      }),
+    );
+    const accepted = results.filter(({ status }) => status === 202);
+    const rejected = results.filter(({ status }) => status === 409);
+
+    expect(accepted).toHaveLength(5);
+    expect(rejected).toHaveLength(25);
+    for (const { body } of accepted) {
+      expect(Object.keys(body).sort()).toEqual([
+        'code',
+        'status',
+        'ticketId',
+      ]);
+      expect(body).toMatchObject({ status: 'pending' });
+    }
+    for (const { body } of rejected) {
+      expect(body).toEqual({ error: 'sold_out' });
+    }
+
+    const ticketIds = accepted.map(({ body }) => String(body.ticketId));
+    expect(new Set(ticketIds).size).toBe(5);
+    const [tickets, jobs, persistedEvent] = await Promise.all([
+      prisma.ticket.findMany({
+        where: { id: { in: ticketIds } },
+        select: { id: true, eventId: true, channel: true, participantId: true },
+      }),
+      prisma.foundationJob.findMany({
+        where: { ticketId: { in: ticketIds } },
+        select: { ticketId: true, kind: true, payload: true },
+      }),
+      prisma.event.findUniqueOrThrow({ where: { id: fixture.id } }),
+    ]);
+    expect(tickets).toHaveLength(5);
+    expect(tickets.every(
+      (ticket) =>
+        ticket.eventId === fixture.id &&
+        ticket.channel === 'partner' &&
+        ticket.participantId === null,
+    )).toBe(true);
+    expect(jobs).toHaveLength(5);
+    expect(jobs.every(
+      (job) =>
+        job.kind === 'process_payment' &&
+        (job.payload as { cardSuffix?: string }).cardSuffix === '0004',
+    )).toBe(true);
+    expect(persistedEvent.occupiedSeats).toBe(5);
+
+    await prisma.foundationJob.updateMany({
+      where: { ticketId: { in: ticketIds } },
+      data: { availableAt: new Date('9999-12-31T00:00:00.000Z') },
+    });
+  }
+
+  await expect(prisma.user.count()).resolves.toBe(usersBefore);
+});
