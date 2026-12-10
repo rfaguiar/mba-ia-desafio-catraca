@@ -3,6 +3,7 @@ import { EventCapacity } from './event-capacity.vo.js';
 import { EventId } from './event-id.vo.js';
 import { EventLocation } from './event-location.vo.js';
 import { EventName } from './event-name.vo.js';
+import { EventOperabilityPolicy } from './event-operability.policy.js';
 import { EventPrice } from './event-price.vo.js';
 import {
   EventStatus,
@@ -108,7 +109,9 @@ export class Event {
   }
 
   update(input: UpdateEventInput): void {
-    if (this.status === 'cancelled') throw new EventNotOperableError();
+    if (!EventOperabilityPolicy.canEdit(this.status)) {
+      throw new EventNotOperableError();
+    }
 
     const startsAt = input.startsAt ?? this.startsAt;
     if (

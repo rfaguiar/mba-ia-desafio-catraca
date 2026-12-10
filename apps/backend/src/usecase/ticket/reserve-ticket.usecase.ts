@@ -1,4 +1,5 @@
 import type { UnitOfWork } from '../../domain/_shared/unit-of-work.js';
+import { EventOperabilityPolicy } from '../../domain/event/event-operability.policy.js';
 import { BuyerEmail } from '../../domain/ticket/buyer-email.vo.js';
 import { CardNumber } from '../../domain/ticket/card-number.vo.js';
 import {
@@ -31,7 +32,7 @@ export class ReserveTicketUseCase {
 
     const ticket = await this.unitOfWork.run(async () => {
       const event = await this.reservations.lockEvent(input.eventId);
-      if (!event || event.status !== 'published') {
+      if (!event || !EventOperabilityPolicy.canSell(event.status)) {
         throw new EventNotAvailableError();
       }
 

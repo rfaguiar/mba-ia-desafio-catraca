@@ -2,6 +2,7 @@ import {
   EventNotOperableError,
   InvalidEventStatusError,
 } from './errors.js';
+import { EventOperabilityPolicy } from './event-operability.policy.js';
 
 export const eventStatuses = ['draft', 'published', 'cancelled'] as const;
 
@@ -22,7 +23,9 @@ export class EventStatus {
   }
 
   publish(): EventStatus {
-    if (this.value !== 'draft') throw new EventNotOperableError();
+    if (!EventOperabilityPolicy.canPublish(this.value)) {
+      throw new EventNotOperableError();
+    }
     return new EventStatus('published');
   }
 
