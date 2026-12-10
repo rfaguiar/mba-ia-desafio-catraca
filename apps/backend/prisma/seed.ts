@@ -86,6 +86,10 @@ async function seed(): Promise<void> {
     await seedF06Fixtures(seedStartedAt);
     return;
   }
+  if (resetF07Fixtures) {
+    await seedF07Fixtures(seedStartedAt);
+    return;
+  }
   const passwordHash = await hashSeedPassword();
 
   await prisma.$transaction(async (transaction) => {
@@ -301,6 +305,30 @@ async function seed(): Promise<void> {
       seedStartedAt,
       resetF07Fixtures,
     );
+  });
+}
+
+async function seedF07Fixtures(seedStartedAt: Date): Promise<void> {
+  const passwordHash = await hashSeedPassword();
+  await prisma.$transaction(async (transaction) => {
+    for (const account of foundationAccounts) {
+      const email = account.email.trim().toLowerCase();
+      await transaction.user.upsert({
+        where: { email },
+        create: {
+          email,
+          name: account.name,
+          passwordHash,
+          role: account.role,
+        },
+        update: {
+          name: account.name,
+          passwordHash,
+          role: account.role,
+        },
+      });
+    }
+    await materializeF07Fixtures(transaction, seedStartedAt, true);
   });
 }
 

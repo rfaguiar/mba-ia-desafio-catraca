@@ -70,6 +70,16 @@ export const f07TicketFixtures = [
     checkedInAt: null,
   },
   {
+    id: '00000000-0000-4000-8000-000000007015',
+    handle: 'ticket-declined',
+    eventId: f07EventFixtures[0].id,
+    code: 'F07DECL001',
+    status: 'declined',
+    priceCents: 9_500,
+    checkedIn: false,
+    checkedInAt: null,
+  },
+  {
     id: '00000000-0000-4000-8000-000000007021',
     handle: 'ticket-other-event',
     eventId: f07EventFixtures[1].id,

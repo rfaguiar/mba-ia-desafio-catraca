@@ -8,7 +8,7 @@
 | 2. Linguagem de check-in | `7d4b97a` + correção auditável neste commit | 9 testes unitários; lint; typecheck; arquitetura; `git diff --check` | Prioridade/API-CHECKIN-01..05, UI-CHECKIN-01..05 | Standards 1/1 resolvido; Spec 0 | erros mantidos em `errors.ts` pela convenção estrutural |
 | 3. Snapshot operacional | `a679dff` + correções `44a141f` e desta etapa | 7 testes unitários; lint; typecheck; arquitetura; `git diff --check` | API-DASHBOARD-01..03, UI-DASHBOARD-01..03 | Standards 2/2 resolvidos; Spec 1/1 resolvido | `operational-snapshot.vo.ts` por convenção estrutural; cancelado exige vagas zero |
 | 4. Portas de aplicação | `ee5b14e` | 2 testes unitários; lint; typecheck; arquitetura; `git diff --check` | limites API-CHECKIN-05/API-DASHBOARD-01 | Standards 1/1 resolvido; Spec 0 | nenhum |
-| 5. Factory operacional | commit desta etapa | teste unitário; seed real; lint; typecheck; arquitetura; `git diff --check` | prerequisites persistentes; API/UI/E2E de todos os cenários | revisão isolada pendente | fixtures em `prisma/f07-fixtures.ts` e materialização em factory de testes |
+| 5. Factory operacional | `3eefd1b` + correção auditável neste commit | teste unitário; seed real isolado; lint; typecheck; arquitetura; `git diff --check` | prerequisites persistentes; API/UI/E2E de todos os cenários | Standards 0; Spec 2/2 resolvidos | reset F07 isolado; fixtures em Prisma e factory de testes |
 
 ## Estado
 

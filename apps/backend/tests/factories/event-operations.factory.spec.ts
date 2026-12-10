@@ -16,6 +16,7 @@ describe('F07 event operations fixtures', () => {
       'ticket-used-confirmed',
       'ticket-pending',
       'ticket-refunded',
+      'ticket-declined',
       'ticket-other-event',
       'ticket-cancelled-event',
     ]);
@@ -32,6 +33,7 @@ describe('F07 event operations fixtures', () => {
       { status: 'confirmed', priceCents: 12_000, checkedIn: true },
       { status: 'pending', priceCents: 9_000, checkedIn: false },
       { status: 'refunded', priceCents: 15_000, checkedIn: false },
+      { status: 'declined', priceCents: 9_500, checkedIn: false },
     ]);
   });
 });
