@@ -67,7 +67,8 @@ registradas na linha correspondente antes do commit do step.
 
 ## Verificação final da fase 4
 
-- `npm run gates`: verde no estado final; integração 76/76, E2E crítico 38/38,
+- `npm run gates`: verde no estado final após `npm run down` e execução serial;
+  integração 76/76, E2E crítico 38/38,
   lint, typecheck, build, arquitetura, auditoria de dependências e segredos
   verdes; os 38 E2E permanecem testes de regressão geral.
 - Fastify: as três rotas chegam ao composition root; compra usa a mesma reserva
