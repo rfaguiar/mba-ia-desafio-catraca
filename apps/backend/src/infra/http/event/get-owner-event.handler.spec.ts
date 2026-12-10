@@ -49,6 +49,12 @@ const eventOutput = {
   availableSeats: 7,
   priceCents: 10000,
   status: 'published' as const,
+  cancelledAt: null,
+  refundedCount: 0,
+  isEditable: true,
+  isPublishable: false,
+  canSell: true,
+  canCheckIn: true,
   managementUrl: `/organizer/events/${eventId}`,
 };
 

@@ -10,6 +10,8 @@ export type OwnedEventReadModel = {
   occupiedSeats: number;
   priceCents: number;
   status: EventStatusValue;
+  cancelledAt: Date | null;
+  refundedCount: number;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -32,4 +34,29 @@ export interface EventQueries {
     ownerId: string,
   ): Promise<OwnedEventReadModel | null>;
   listPublished(): Promise<PublicEventReadModel[]>;
+}
+
+export type CancelledEventOperationalSnapshot = Readonly<{
+  eventId: string;
+  eventStatus: EventStatusValue;
+  cancelledAt: Date | null;
+  availableSeats: number;
+  revenueCents: number;
+  refunded: number;
+}>;
+
+export type CancelledEventTicketReadModel = Readonly<{
+  belongsToEvent: boolean;
+  status: string | null;
+  checkedIn: boolean;
+}>;
+
+export interface OperationalEventQueries {
+  getCancelledOperationalSnapshot(
+    eventId: string,
+  ): Promise<CancelledEventOperationalSnapshot | null>;
+  findCheckInTicket(
+    eventId: string,
+    code: string,
+  ): Promise<CancelledEventTicketReadModel>;
 }

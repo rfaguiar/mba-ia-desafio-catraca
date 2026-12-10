@@ -13,6 +13,7 @@ import { createEventCancellationFactory } from '../../apps/backend/tests/factori
 import { EventPrismaQueries } from '../../apps/backend/src/infra/queries/event/event.prisma-queries.js';
 import { PartnerEventPrismaQueries } from '../../apps/backend/src/infra/queries/partner/partner-event.prisma-queries.js';
 import { toAvailableCatalogEventOutput } from '../../apps/backend/src/usecase/event/list-available-catalog-events.dto.js';
+import { toOwnerEventSummary } from '../../apps/backend/src/usecase/event/list-owner-events.dto.js';
 
 const databaseName = `f08_reservation_${randomUUID().replaceAll('-', '')}`;
 const databaseUrl = withDatabase(config.databaseUrl, databaseName);
@@ -153,6 +154,77 @@ test('removes cancelled events from public and partner catalog projections',
     ).toEqual([published.event.id]);
     expect(publicEvents.map(({ id }) => id)).not.toContain(cancelled.event.id);
   });
+
+test('projects cancelled operations with zero revenue and refund history',
+  async () => {
+    const cancelled = await factory.createScenario({
+      handle: 'cancelled-operations',
+      eventStatus: 'cancelled',
+      tickets: [
+        { handle: 'refunded-one', status: 'refunded', priceCents: 10000 },
+        { handle: 'refunded-two', status: 'refunded', priceCents: 9000 },
+        { handle: 'declined', status: 'declined', priceCents: 8000 },
+      ],
+      createCancellationEvent: true,
+    });
+    const queries = new EventPrismaQueries(prisma);
+    const owned = await queries.getOwned(
+      cancelled.event.id,
+      cancelled.owner.id,
+    );
+    const snapshot = await queries.getCancelledOperationalSnapshotOutput(
+      cancelled.event.id,
+    );
+    const output = owned && toOwnerEventSummary(owned);
+
+    expect(output).toMatchObject({
+      status: 'cancelled',
+      availableSeats: 0,
+      refundedCount: 2,
+      isEditable: false,
+      isPublishable: false,
+      canSell: false,
+      canCheckIn: false,
+    });
+    expect(output?.cancelledAt).toBe(
+      cancelled.event.cancelledAt?.toISOString(),
+    );
+    expect(snapshot).not.toBeNull();
+    expect(snapshot).toMatchObject({
+      eventStatus: 'cancelled',
+      availableSeats: 0,
+      revenueCents: 0,
+      refunded: 2,
+    });
+  });
+
+test('classifies invalid ticket before a cancelled event message', async () => {
+  const cancelled = await factory.createScenario({
+    handle: 'cancelled-check-in',
+    eventStatus: 'cancelled',
+    tickets: [
+      { handle: 'belonging', status: 'refunded', checkedIn: false },
+    ],
+    createCancellationEvent: true,
+  });
+  const queries = new EventPrismaQueries(prisma);
+  const ticket = await queries.classifyCheckInTicket(
+    cancelled.event.id,
+    cancelled.tickets[0]!.code,
+    cancelled.event.status,
+  );
+  const invalid = await queries.classifyCheckInTicket(
+    cancelled.event.id,
+    'F08-NONEXISTENT',
+    cancelled.event.status,
+  );
+
+  expect(ticket).toEqual({ status: 409, message: 'Evento cancelado' });
+  expect(invalid).toEqual({
+    status: 422,
+    message: 'Ingresso inválido para este evento',
+  });
+});
 
 function createReservationUseCase(): ReserveTicketUseCase {
   return new ReserveTicketUseCase(

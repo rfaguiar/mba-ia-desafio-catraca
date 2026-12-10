@@ -23,6 +23,8 @@ const ownedEvent: OwnedEventReadModel = {
   occupiedSeats: 3,
   priceCents: 10000,
   status: 'published',
+  cancelledAt: null,
+  refundedCount: 0,
   createdAt: new Date('2026-12-06T12:00:00.000Z'),
   updatedAt: new Date('2026-12-06T13:00:00.000Z'),
 };
