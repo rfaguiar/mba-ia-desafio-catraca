@@ -17,7 +17,7 @@
 | 11. Snapshot pós-check-in | `dc8e0d4` + correção auditável neste commit | integração PostgreSQL de rollback; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-05, E2E-CHECKIN-01 | Standards 1/1 e Spec 1/1 resolvidos | a falha observa o update dentro da transação e prova rollback externo |
 | 12. Autorização operacional | `09c7cfc` + correção auditável neste commit | testes de casos de uso; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-06/07/09/10, UI/E2E ownership | Spec 1/1 e Standards 1/1 resolvidos | painel e check-in autorizam papel/propriedade antes do adapter |
 | 13. Caso de uso de check-in | `c90270e` + correção auditável neste commit | 7 testes de caso de uso; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-01..08 | Standards 0; Spec 1/1 resolvido | preserva decisões e exige exatamente uma chamada atômica |
-| 14. POST de check-in | commit desta etapa | integração Fastify/PostgreSQL; lint; typecheck; arquitetura; build; `git diff --check` | API-CHECKIN-01..08/11 | revisão isolada pendente | erros de decisão incluem `message` exato no mapper HTTP |
+| 14. POST de check-in | `97a8962` + correção auditável neste commit | integração Fastify/PostgreSQL; lint; typecheck; arquitetura; build; `git diff --check` | API-CHECKIN-01..08/11 | Standards 2/2 e Spec 1/1 resolvidos | fixture F02 independente do CWD; decisões, shape e origem cobertos |
 
 ## Estado
 

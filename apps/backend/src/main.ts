@@ -1,8 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import { PrismaClient } from '../generated/client/client.js';
 import { config } from './config/env.js';
@@ -441,9 +440,8 @@ async function loadAuthorizationProbeResources(
 ): Promise<
   AuthorizationProbeResource[]
 > {
-  const fixturePath = resolve(
-    process.cwd(),
-    '../../tests/fixtures/f02/authorization-resources.json',
+  const fixturePath = fileURLToPath(
+    new URL('../../../tests/fixtures/f02/authorization-resources.json', import.meta.url),
   );
   const parsed: unknown = JSON.parse(await readFile(fixturePath, 'utf8'));
   const fixtures = authorizationProbeResourcesSchema.parse(parsed);

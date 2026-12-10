@@ -20,11 +20,22 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
 const operational = f07EventFixtures[0];
+const cancelledEvent = f07EventFixtures[2];
 const unused = f07TicketFixtures[0];
 const other = f07TicketFixtures.find(
   ({ handle }) => handle === 'ticket-other-event',
 );
+const pending = f07TicketFixtures.find(
+  ({ handle }) => handle === 'ticket-pending',
+);
+const cancelledTicket = f07TicketFixtures.find(
+  ({ handle }) => handle === 'ticket-cancelled-event',
+);
 if (!other) throw new Error('F07 other-event ticket is missing');
+if (!pending) throw new Error('F07 pending ticket is missing');
+if (!cancelledTicket) {
+  throw new Error('F07 cancelled-event ticket is missing');
+}
 let app: Awaited<ReturnType<typeof bootstrap>>;
 let organizerA = '';
 let organizerB = '';
@@ -86,22 +97,65 @@ describe('check-in HTTP API', () => {
     });
   });
 
+  test('returns the exact cancelled and non-confirmed decisions', async () => {
+    const cancelled = await post(
+      cancelledTicket.code,
+      organizerA,
+      cancelledEvent.id,
+    );
+    expect(cancelled.statusCode).toBe(409);
+    expect(cancelled.json()).toEqual({
+      error: 'event_cancelled',
+      message: 'Evento cancelado',
+    });
+
+    const notConfirmed = await post(pending.code, organizerA);
+    expect(notConfirmed.statusCode).toBe(409);
+    expect(notConfirmed.json()).toEqual({
+      error: 'ticket_not_confirmed',
+      message: 'Ingresso não confirmado',
+    });
+    await expect(
+      prisma.ticket.findUniqueOrThrow({ where: { id: cancelledTicket.id } }),
+    ).resolves.toMatchObject({ checkedIn: false, checkedInAt: null });
+    await expect(
+      prisma.ticket.findUniqueOrThrow({ where: { id: pending.id } }),
+    ).resolves.toMatchObject({ checkedIn: false, checkedInAt: null });
+  });
+
   test('enforces shape, session, role and event ownership', async () => {
-    const invalidShape = await app.inject({
-      method: 'POST',
-      url: `/api/organizer/events/${operational.id}/check-ins`,
-      headers: {
-        cookie: organizerA,
-        origin: 'http://127.0.0.1:3000',
-        'content-type': 'application/json',
-      },
-      payload: { code: '' },
-    });
-    expect(invalidShape.statusCode).toBe(422);
-    expect(invalidShape.json()).toEqual({
-      error: 'invalid_request',
-      fields: { code: expect.any(String) },
-    });
+    for (const payload of [
+      {},
+      { code: 123 },
+      { code: '' },
+      { code: 'X'.repeat(33) },
+      { code: unused.code, status: 'confirmed' },
+    ]) {
+      const invalidShape = await app.inject({
+        method: 'POST',
+        url: `/api/organizer/events/${operational.id}/check-ins`,
+        headers: {
+          cookie: organizerA,
+          origin: 'http://127.0.0.1:3000',
+          'content-type': 'application/json',
+        },
+        payload,
+      });
+      expect(invalidShape.statusCode).toBe(422);
+      expect(invalidShape.json()).toEqual({
+        error: 'invalid_request',
+        fields: expect.any(Object),
+      });
+    }
+
+    const invalidOrigin = await post(
+      unused.code,
+      organizerA,
+      operational.id,
+      'https://evil.example',
+    );
+    expect(invalidOrigin.statusCode).toBe(403);
+    expect(invalidOrigin.json()).toEqual({ error: 'invalid_origin' });
 
     const visitor = await post(unused.code);
     const forbidden = await post(unused.code, participant);
@@ -131,13 +185,18 @@ async function login(email: string): Promise<string> {
   return cookie;
 }
 
-async function post(code: string, cookie?: string) {
+async function post(
+  code: string,
+  cookie?: string,
+  eventId = operational.id,
+  origin = 'http://127.0.0.1:3000',
+) {
   return app.inject({
     method: 'POST',
-    url: `/api/organizer/events/${operational.id}/check-ins`,
+    url: `/api/organizer/events/${eventId}/check-ins`,
     headers: {
       ...(cookie ? { cookie } : {}),
-      origin: 'http://127.0.0.1:3000',
+      origin,
       'content-type': 'application/json',
     },
     payload: { code },
