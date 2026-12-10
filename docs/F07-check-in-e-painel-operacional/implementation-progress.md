@@ -14,7 +14,7 @@
 | 8. Concorrência simultânea | `7362133` + correção auditável neste commit | barreira de lock PostgreSQL; integração concorrente; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-05, E2E-CONCURRENCY-01 | Standards 2/2 resolvidos; Spec 0 | duas transações comprovadamente bloqueadas no mesmo código |
 | 9. Lock de cancelamento | `0d9bd23` + correção auditável neste commit | barreira PostgreSQL de cancelamento; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-02/03/11, UI-CHECKIN-02/03 | Standards 1/1 e Spec 1/1 resolvidos | lock curto em evento depois do pertencimento, comprovado em corrida |
 | 10. Agregação do painel | `e2f4629` | 3 integrações PostgreSQL; lint; typecheck; arquitetura; `git diff --check` | API-DASHBOARD-01..03 | Standards 0; Spec 0 | uma query com `FILTER` e `now()` |
-| 11. Snapshot pós-check-in | commit desta etapa | integração PostgreSQL de rollback; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-05, E2E-CHECKIN-01 | revisão isolada pendente | falha de snapshot prova rollback total |
+| 11. Snapshot pós-check-in | `dc8e0d4` + correção auditável neste commit | integração PostgreSQL de rollback; lint; typecheck; arquitetura; `git diff --check` | API-CHECKIN-05, E2E-CHECKIN-01 | Standards 1/1 e Spec 1/1 resolvidos | a falha observa o update dentro da transação e prova rollback externo |
 
 ## Estado
 

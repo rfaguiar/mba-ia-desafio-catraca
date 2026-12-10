@@ -1,6 +1,9 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { PrismaClient } from '../../apps/backend/generated/client/client.js';
+import {
+  type Prisma,
+  PrismaClient,
+} from '../../apps/backend/generated/client/client.js';
 import {
   f07EventFixtures,
   f07TicketFixtures,
@@ -19,7 +22,19 @@ const unused = f07TicketFixtures[0];
 let ownerId = '';
 
 class FailingSnapshotQueries extends EventOperationsPrismaQueries {
-  override async getSnapshotWith(): Promise<null> {
+  observed: { checked_in: boolean; checked_in_at: Date } | null = null;
+
+  override async getSnapshotWith(
+    client: Pick<Prisma.TransactionClient, '$queryRaw'>,
+  ): Promise<null> {
+    const rows = await client.$queryRaw<
+      Array<{ checked_in: boolean; checked_in_at: Date }>
+    >`
+      SELECT "checked_in", "checked_in_at"
+      FROM "tickets"
+      WHERE "id"::text = ${unused.id}
+    `;
+    this.observed = rows[0] ?? null;
     return null;
   }
 }
@@ -44,9 +59,10 @@ afterAll(async () => {
 });
 
 test('rolls back check-in when its post-update snapshot cannot be read', async () => {
+  const queries = new FailingSnapshotQueries(prisma);
   const gateway = new CheckInPrismaGateway(
     prisma,
-    new FailingSnapshotQueries(prisma),
+    queries,
   );
 
   await expect(
@@ -56,6 +72,10 @@ test('rolls back check-in when its post-update snapshot cannot be read', async (
       code: unused.code,
     }),
   ).rejects.toBeInstanceOf(EventNotFoundError);
+  expect(queries.observed).toMatchObject({
+    checked_in: true,
+    checked_in_at: expect.any(Date),
+  });
   await expect(
     prisma.ticket.findUniqueOrThrow({ where: { id: unused.id } }),
   ).resolves.toMatchObject({
