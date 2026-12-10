@@ -6,6 +6,7 @@ import {
   requireOrganizer,
 } from '../../organizer-layout';
 import { EditEventForm } from './edit-event-form';
+import { EventManagementActions } from './event-management-actions';
 import { PublishEventButton } from './publish-event-button';
 
 type OrganizerEventPageProps = {
@@ -73,6 +74,7 @@ export default async function OrganizerEventPage({
               {resource.status === 'draft' ? (
                 <PublishEventButton eventId={resource.id} />
               ) : null}
+              <EventManagementActions event={resource} />
             </>
           )}
           <Link href="/organizer">Voltar à lista</Link>

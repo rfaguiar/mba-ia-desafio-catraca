@@ -633,3 +633,28 @@ p {
 .event-form-actions button {
   margin-top: 0;
 }
+
+.event-management-actions {
+  margin: 1rem 0;
+}
+
+.cancel-event-dialog {
+  position: fixed;
+  z-index: 20;
+  inset: 50% auto auto 50%;
+  width: min(32rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 1rem;
+  color: #f7f2e8;
+  background: #24201b;
+  box-shadow: 0 1rem 4rem rgb(0 0 0 / 55%);
+  transform: translate(-50%, -50%);
+}
+
+.cancel-event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
