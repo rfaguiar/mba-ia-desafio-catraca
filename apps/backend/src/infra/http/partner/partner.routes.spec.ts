@@ -281,7 +281,7 @@ describe('partner purchase HTTP route', () => {
       }),
       partnerApiKeyAuthentication: new PartnerApiKeyMiddleware(apiKey),
       logger: {
-        level: 'error',
+        level: 'info',
         stream: {
           write(message) {
             lines.push(message);

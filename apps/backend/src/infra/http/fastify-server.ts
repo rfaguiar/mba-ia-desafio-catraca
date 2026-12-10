@@ -2,6 +2,7 @@ import Fastify, {
   type FastifyInstance,
   type FastifyReply,
   type FastifyRequest,
+  LogController,
 } from 'fastify';
 import { AppError } from '../../domain/_shared/errors.js';
 import { InternalAppError } from '../../domain/_shared/errors.js';
@@ -59,6 +60,9 @@ export const fastifyLogRedaction = {
 export function buildFastifyServer(input: BuildFastifyServerInput): FastifyInstance {
   ensureAuthenticationConfigured(input);
   const app = Fastify({
+    logController: new LogController({
+      disableRequestLogging: true,
+    }),
     logger: {
       level: input.logger.level,
       redact: fastifyLogRedaction,
@@ -248,7 +252,7 @@ async function handleRoute(
       {
         dependency: 'backend_readiness',
         method: request.method,
-        url: request.url,
+        url: logRoute(request),
       },
       'service not ready',
     );
