@@ -97,3 +97,32 @@ test('shows one decision message without changing counters', async () => {
       ?.textContent,
   ).toBe('1');
 });
+
+test('shows fallback feedback for BFF errors without a message', async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({ error: 'backend_unavailable' }, { status: 502 }),
+    ),
+  );
+  render(
+    <CheckInPanel
+      eventId={dashboard.eventId}
+      initialDashboard={dashboard}
+    />,
+  );
+
+  await user.type(screen.getByLabelText('Código do ingresso'), 'F07UNUSED1');
+  await user.click(
+    screen.getByRole('button', { name: 'Realizar check-in' }),
+  );
+
+  expect((await screen.findByRole('status')).textContent).toBe(
+    'Não foi possível realizar o check-in',
+  );
+  expect(
+    screen.getByText('Check-ins').parentElement?.querySelector('dd')
+      ?.textContent,
+  ).toBe('1');
+});

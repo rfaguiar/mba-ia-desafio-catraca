@@ -42,6 +42,7 @@ export function CheckInPanel({
       );
       const body = await response.json() as CheckInResponse;
       if (typeof body.message === 'string') setMessage(body.message);
+      else setMessage('Não foi possível realizar o check-in');
       if (response.ok && body.dashboard) {
         setDashboard(body.dashboard);
       }
