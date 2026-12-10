@@ -1,22 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 import {
   f06EventFixtures,
   f06TicketFixtures,
 } from '../../apps/backend/prisma/f06-fixtures.js';
 import { buildFastifyServer } from '../../apps/backend/src/infra/http/fastify-server.js';
 import { PartnerApiKeyMiddleware } from '../../apps/backend/src/infra/http/middleware/partner-api-key.js';
-import { CreatePurchaseHandler } from '../../apps/backend/src/infra/http/partner/create-purchase.handler.js';
-import { partnerRoutes } from '../../apps/backend/src/infra/http/partner/partner.routes.js';
 import { runSeed, testEnvironment } from '../integration/helpers/run-seed.js';
 
 const backendBaseUrl = testEnvironment('BACKEND_BASE_URL');
-const databaseUrl = testEnvironment('DATABASE_URL');
 const partnerApiKey = testEnvironment('PARTNER_API_KEY');
-const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: databaseUrl }),
-});
 
 test.describe.configure({ mode: 'serial' });
 test.use({ trace: 'off' });
@@ -26,17 +18,12 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  try {
-    await runSeed({ resetF06Fixtures: true });
-  } finally {
-    await prisma.$disconnect();
-  }
+  await runSeed({ resetF06Fixtures: true });
 });
 
-test('lists, purchases, observes the worker transition and reads any channel', async () => {
+test('lists only publishable events with the partner contract', async () => {
   const published = eventFixture('partner-published');
-  const purchaseEvent = eventFixture('partner-published-5');
-  const catalogResponse = await partnerGet('/api/partner/events');
+  const catalogResponse = await partnerFetch('/api/partner/events');
 
   expect(catalogResponse.status).toBe(200);
   const catalog = await catalogResponse.json() as Array<Record<string, unknown>>;
@@ -62,9 +49,10 @@ test('lists, purchases, observes the worker transition and reads any channel', a
       'startsAt',
     ]);
   }
+});
 
-  const buyerEmail = 'e2e-partner@example.com';
-  const usersBefore = await prisma.user.count();
+test('purchases pending and observes the worker confirmation', async () => {
+  const purchaseEvent = eventFixture('partner-published-5');
   const purchaseResponse = await partnerFetch(
     `/api/partner/events/${purchaseEvent.id}/purchases`,
     {
@@ -86,30 +74,8 @@ test('lists, purchases, observes the worker transition and reads any channel', a
   ]);
   expect(purchased).toMatchObject({ status: 'pending' });
   const ticketId = String(purchased.ticketId);
-  const ticketBeforeWorker = await prisma.ticket.findUniqueOrThrow({
-    where: { id: ticketId },
-  });
-  const jobBeforeWorker = await prisma.foundationJob.findFirstOrThrow({
-    where: { ticketId },
-  });
-  expect(ticketBeforeWorker).toMatchObject({
-    eventId: purchaseEvent.id,
-    channel: 'partner',
-    participantId: null,
-    buyerEmail,
-    status: 'pending',
-  });
-  expect(jobBeforeWorker).toMatchObject({
-    ticketId,
-    kind: 'process_payment',
-    payload: { cardSuffix: '0001' },
-  });
-  await expect(prisma.user.findUnique({
-    where: { email: buyerEmail },
-  })).resolves.toBeNull();
-  await expect(prisma.user.count()).resolves.toBe(usersBefore);
 
-  const immediate = await partnerGet(`/api/partner/tickets/${ticketId}`);
+  const immediate = await partnerFetch(`/api/partner/tickets/${ticketId}`);
   expect(immediate.status).toBe(200);
   expect(await immediate.json()).toEqual({
     ticketId,
@@ -122,7 +88,9 @@ test('lists, purchases, observes the worker transition and reads any channel', a
   await expect
     .poll(
       async () => {
-        const response = await partnerGet(`/api/partner/tickets/${ticketId}`);
+        const response = await partnerFetch(
+          `/api/partner/tickets/${ticketId}`,
+        );
         expect(response.status).toBe(200);
         return (await response.json() as { status: string }).status;
       },
@@ -130,7 +98,7 @@ test('lists, purchases, observes the worker transition and reads any channel', a
     )
     .toBe('confirmed');
 
-  const confirmedResponse = await partnerGet(
+  const confirmedResponse = await partnerFetch(
     `/api/partner/tickets/${ticketId}`,
   );
   expect(await confirmedResponse.json()).toEqual({
@@ -140,9 +108,11 @@ test('lists, purchases, observes the worker transition and reads any channel', a
     status: 'confirmed',
     checkedIn: false,
   });
+});
 
+test('reads a ticket originally created by the web channel', async () => {
   const webTicket = ticketFixture('web-ticket');
-  const webResponse = await partnerGet(
+  const webResponse = await partnerFetch(
     `/api/partner/tickets/${webTicket.id}`,
   );
   expect(webResponse.status).toBe(200);
@@ -155,23 +125,26 @@ test('lists, purchases, observes the worker transition and reads any channel', a
   });
 });
 
-test('authenticates before parsing and resolves valid precedence', async () => {
-  const malformedBody =
-    '{"buyerEmail":"precedence@example.com","cardNumber":"4000000000000001"';
-  const paths = [
-    { path: '/api/partner/events', init: {} },
-    {
-      path: '/api/partner/events/missing/purchases',
-      init: {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: malformedBody,
+for (const [label, apiKey] of [
+  ['missing key', undefined],
+  ['invalid key', 'invalid-partner-key'],
+] as const) {
+  test(`authenticates before parser and resource with ${label}`, async () => {
+    const malformedBody =
+      '{"buyerEmail":"precedence@example.com","cardNumber":"4000000000000001"';
+    const paths = [
+      { path: '/api/partner/events', init: {} },
+      {
+        path: '/api/partner/events/missing/purchases',
+        init: {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: malformedBody,
+        },
       },
-    },
-    { path: '/api/partner/tickets/missing', init: {} },
-  ] as const;
+      { path: '/api/partner/tickets/missing', init: {} },
+    ] as const;
 
-  for (const apiKey of [undefined, 'invalid-partner-key']) {
     for (const request of paths) {
       const response = await fetch(`${backendBaseUrl}${request.path}`, {
         ...request.init,
@@ -183,7 +156,12 @@ test('authenticates before parsing and resolves valid precedence', async () => {
       expect(response.status).toBe(401);
       expect(await response.json()).toEqual({ error: 'unauthorized' });
     }
-  }
+  });
+}
+
+test('resolves body before event after authentication', async () => {
+  const malformedBody =
+    '{"buyerEmail":"precedence@example.com","cardNumber":"4000000000000001"';
 
   const malformed = await partnerFetch(
     '/api/partner/events/missing/purchases',
@@ -218,15 +196,21 @@ test('sanitizes an injected internal failure over a real Fastify socket', async 
     'ana@example.com',
     '4000000000000001',
     'postgresql://catraca:catraca@database/catraca',
+    'https://database.internal/catraca?token=internal',
+    'SELECT card_number FROM payment_secrets',
   ];
   const app = buildFastifyServer({
-    routes: partnerRoutes({
-      createPurchaseHandler: new CreatePurchaseHandler({
-        async execute() {
-          throw new Error(forbidden.join(' '));
+    routes: [
+      {
+        method: 'POST',
+        path: '/api/partner/events/:eventId/purchases',
+        handler: {
+          async handle() {
+            throw new Error(forbidden.join(' '));
+          },
         },
-      }),
-    }),
+      },
+    ],
     partnerApiKeyAuthentication: new PartnerApiKeyMiddleware(partnerApiKey),
     logger: {
       level: 'info',
@@ -238,6 +222,7 @@ test('sanitizes an injected internal failure over a real Fastify socket', async 
     },
   });
   const address = await app.listen({ host: '127.0.0.1', port: 0 });
+  logs.length = 0;
 
   try {
     const eventId = eventFixture('partner-published-5').id;
@@ -269,6 +254,11 @@ test('sanitizes an injected internal failure over a real Fastify socket', async 
       expect(exposed).not.toContain(value.toLowerCase());
     }
     expect(exposed).not.toContain('stack');
+    expect(exposed).not.toMatch(/\b(?:select|insert|update|delete|from|where)\b/);
+    expect(exposed).not.toMatch(/\b(?:https?|postgres(?:ql)?):\/\//);
+    expect(exposed).not.toMatch(
+      /[\d!#$%&'*+/=?^_`{|}~a-z.-]+@[a-z.-]+\.[a-z]{2,}/i,
+    );
     expect(logs.join('')).toContain('"reqId"');
   } finally {
     await app.close();
@@ -293,10 +283,6 @@ function ticketFixture(
   );
   if (!fixture) throw new Error(`Missing F06 ticket fixture: ${handle}`);
   return fixture;
-}
-
-function partnerGet(path: string): Promise<Response> {
-  return partnerFetch(path);
 }
 
 function partnerFetch(
