@@ -12,6 +12,7 @@ type EventRow = {
   status: string;
   createdAt: Date;
   updatedAt: Date;
+  cancelledAt: Date | null;
 };
 
 export function toDomain(row: EventRow): Event {
@@ -27,6 +28,7 @@ export function toDomain(row: EventRow): Event {
     status: row.status,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    cancelledAt: row.cancelledAt,
   });
 }
 
@@ -43,5 +45,6 @@ export function toPersistence(event: Event): EventRow {
     status: event.status,
     createdAt: event.createdAt,
     updatedAt: event.updatedAt,
+    cancelledAt: event.cancelledAt,
   };
 }
