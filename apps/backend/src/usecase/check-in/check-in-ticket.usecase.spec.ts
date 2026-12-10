@@ -115,6 +115,7 @@ describe('check-in authorization', () => {
       ownerId: organizer.id,
       code: 'F07UNUSED1',
     });
+    expect(gateway).toHaveBeenCalledTimes(1);
     expect(output).not.toHaveProperty('ticket.buyerEmail');
   });
 
@@ -137,6 +138,7 @@ describe('check-in authorization', () => {
         code: 'F07DECISION',
       }),
     ).rejects.toBe(error);
+    expect(gateway).toHaveBeenCalledTimes(1);
   });
 });
 
