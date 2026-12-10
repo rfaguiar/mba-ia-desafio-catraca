@@ -90,12 +90,12 @@ test('persists the shared partner reservation before the exact 202', async () =>
   );
 
   expect(response.status).toBe(202);
-  const responseHeaders = JSON.stringify(
-    Object.fromEntries(response.headers.entries()),
-  );
-  expect(responseHeaders).not.toContain('4000000000000004');
-  expect(responseHeaders).not.toContain(partnerApiKey);
-  expect(responseHeaders).not.toContain(buyerEmail);
+  expectSanitizedHeaders(response, [
+    '  Integration-Partner@Example.COM  ',
+    buyerEmail,
+    '4000000000000004',
+    partnerApiKey,
+  ]);
   const body = await response.json() as Record<string, unknown>;
   expect(Object.keys(body).sort()).toEqual(['code', 'status', 'ticketId']);
   expect(body).toMatchObject({ status: 'pending' });
@@ -216,6 +216,14 @@ test.each([
   );
 
   expect(response.status).toBe(422);
+  expectSanitizedHeaders(response, [
+    'invalid@example.com',
+    '4000000000000001',
+    '400000000000001',
+    '40000000000000001',
+    'participantId',
+    partnerApiKey,
+  ]);
   expect(await response.json()).toEqual({ error: 'invalid_request' });
   await expect(prisma.ticket.count()).resolves.toBe(ticketsBefore);
   await expect(prisma.foundationJob.count()).resolves.toBe(jobsBefore);
@@ -231,6 +239,11 @@ test.each(['partner-draft', 'partner-cancelled'])(
     const response = await purchase(event(handle).id);
 
     expect(response.status).toBe(404);
+    expectSanitizedHeaders(response, [
+      'precedence@example.com',
+      '4000000000000004',
+      partnerApiKey,
+    ]);
     expect(await response.json()).toEqual({
       error: 'event_not_available',
     });
@@ -252,8 +265,18 @@ test('maps missing event before sold out and sold out without partial state', as
   ]);
 
   expect(missing.status).toBe(404);
+  expectSanitizedHeaders(missing, [
+    'precedence@example.com',
+    '4000000000000004',
+    partnerApiKey,
+  ]);
   expect(await missing.json()).toEqual({ error: 'event_not_available' });
   expect(soldOut.status).toBe(409);
+  expectSanitizedHeaders(soldOut, [
+    'precedence@example.com',
+    '4000000000000004',
+    partnerApiKey,
+  ]);
   expect(await soldOut.json()).toEqual({ error: 'sold_out' });
   await expect(Promise.all([
     prisma.ticket.count(),
@@ -318,6 +341,10 @@ test.each([undefined, 'invalid-partner-key'])(
 
     for (const response of requests) {
       expect(response.status).toBe(401);
+      expectSanitizedHeaders(
+        response,
+        [partnerApiKey, apiKey ?? ''],
+      );
       expect(await response.json()).toEqual({ error: 'unauthorized' });
     }
   },
@@ -353,4 +380,17 @@ function purchase(eventId: string): Promise<Response> {
 
 function apiKeyHeaders(apiKey: string | undefined): HeadersInit {
   return apiKey ? { 'x-api-key': apiKey } : {};
+}
+
+function expectSanitizedHeaders(
+  response: Response,
+  forbiddenValues: ReadonlyArray<string>,
+): void {
+  const serialized = JSON.stringify(
+    Object.fromEntries(response.headers.entries()),
+  ).toLowerCase();
+  for (const value of forbiddenValues) {
+    const normalized = value.trim().toLowerCase();
+    if (normalized) expect(serialized).not.toContain(normalized);
+  }
 }
