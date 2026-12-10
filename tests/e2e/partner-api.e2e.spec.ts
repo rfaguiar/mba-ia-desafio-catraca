@@ -1,14 +1,25 @@
 import { expect, test } from '@playwright/test';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 import {
   f06EventFixtures,
   f06TicketFixtures,
 } from '../../apps/backend/prisma/f06-fixtures.js';
 import { buildFastifyServer } from '../../apps/backend/src/infra/http/fastify-server.js';
 import { PartnerApiKeyMiddleware } from '../../apps/backend/src/infra/http/middleware/partner-api-key.js';
+import { ListEventsHandler } from '../../apps/backend/src/infra/http/partner/list-events.handler.js';
+import { partnerRoutes } from '../../apps/backend/src/infra/http/partner/partner.routes.js';
+import { EventPrismaQueries } from '../../apps/backend/src/infra/queries/event/event.prisma-queries.js';
+import { PartnerEventPrismaQueries } from '../../apps/backend/src/infra/queries/partner/partner-event.prisma-queries.js';
+import { ListPartnerEventsUseCase } from '../../apps/backend/src/usecase/partner/list-partner-events.usecase.js';
 import { runSeed, testEnvironment } from '../integration/helpers/run-seed.js';
 
 const backendBaseUrl = testEnvironment('BACKEND_BASE_URL');
+const databaseUrl = testEnvironment('DATABASE_URL');
 const partnerApiKey = testEnvironment('PARTNER_API_KEY');
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: databaseUrl }),
+});
 
 test.describe.configure({ mode: 'serial' });
 test.use({ trace: 'off' });
@@ -18,7 +29,11 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  await runSeed({ resetF06Fixtures: true });
+  try {
+    await runSeed({ resetF06Fixtures: true });
+  } finally {
+    await prisma.$disconnect();
+  }
 });
 
 test('lists only publishable events with the partner contract', async () => {
@@ -74,6 +89,26 @@ test('purchases pending and observes the worker confirmation', async () => {
   ]);
   expect(purchased).toMatchObject({ status: 'pending' });
   const ticketId = String(purchased.ticketId);
+  const [persistedTicket, persistedJob, participant] = await Promise.all([
+    prisma.ticket.findUniqueOrThrow({ where: { id: ticketId } }),
+    prisma.foundationJob.findFirstOrThrow({ where: { ticketId } }),
+    prisma.user.findUnique({
+      where: { email: 'e2e-partner@example.com' },
+    }),
+  ]);
+  expect(persistedTicket).toMatchObject({
+    eventId: purchaseEvent.id,
+    channel: 'partner',
+    participantId: null,
+    buyerEmail: 'e2e-partner@example.com',
+    status: 'pending',
+  });
+  expect(persistedJob).toMatchObject({
+    ticketId,
+    kind: 'process_payment',
+    payload: { cardSuffix: '0001' },
+  });
+  expect(participant).toBeNull();
 
   const immediate = await partnerFetch(`/api/partner/tickets/${ticketId}`);
   expect(immediate.status).toBe(200);
@@ -199,18 +234,13 @@ test('sanitizes an injected internal failure over a real Fastify socket', async 
     'https://database.internal/catraca?token=internal',
     'SELECT card_number FROM payment_secrets',
   ];
+  const listEvents = new ListPartnerEventsUseCase(
+    new PartnerEventPrismaQueries(new EventPrismaQueries(prisma)),
+  );
   const app = buildFastifyServer({
-    routes: [
-      {
-        method: 'POST',
-        path: '/api/partner/events/:eventId/purchases',
-        handler: {
-          async handle() {
-            throw new Error(forbidden.join(' '));
-          },
-        },
-      },
-    ],
+    routes: partnerRoutes({
+      listEventsHandler: new ListEventsHandler(listEvents),
+    }),
     partnerApiKeyAuthentication: new PartnerApiKeyMiddleware(partnerApiKey),
     logger: {
       level: 'info',
@@ -223,22 +253,21 @@ test('sanitizes an injected internal failure over a real Fastify socket', async 
   });
   const address = await app.listen({ host: '127.0.0.1', port: 0 });
   logs.length = 0;
+  await prisma.$executeRawUnsafe(
+    'ALTER TABLE "events" RENAME TO "events_f06_e2e_unavailable"',
+  );
 
   try {
-    const eventId = eventFixture('partner-published-5').id;
     const response = await fetch(
-      `${address}/api/partner/events/${eventId}/purchases` +
-        `?apiKey=${encodeURIComponent(partnerApiKey)}`,
+      `${address}/api/partner/events` +
+        `?apiKey=${encodeURIComponent(partnerApiKey)}` +
+        '&buyerEmail=ana%40example.com' +
+        '&cardNumber=4000000000000001' +
+        '&databaseUrl=postgresql%3A%2F%2Fdatabase.internal%2Fcatraca',
       {
-        method: 'POST',
         headers: {
-          'content-type': 'application/json',
           'x-api-key': partnerApiKey,
         },
-        body: JSON.stringify({
-          buyerEmail: 'ana@example.com',
-          cardNumber: '4000000000000001',
-        }),
       },
     );
 
@@ -261,7 +290,13 @@ test('sanitizes an injected internal failure over a real Fastify socket', async 
     );
     expect(logs.join('')).toContain('"reqId"');
   } finally {
-    await app.close();
+    try {
+      await prisma.$executeRawUnsafe(
+        'ALTER TABLE "events_f06_e2e_unavailable" RENAME TO "events"',
+      );
+    } finally {
+      await app.close();
+    }
   }
 });
 
