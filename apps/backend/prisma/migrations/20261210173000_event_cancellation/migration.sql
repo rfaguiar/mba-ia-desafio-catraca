@@ -7,7 +7,8 @@ ALTER TABLE "events"
 UPDATE "events"
 SET
   "cancelled_at" = COALESCE("cancelled_at", "updated_at"),
-  "cancelled_by_id" = COALESCE("cancelled_by_id", "owner_id")
+  "cancelled_by_id" = COALESCE("cancelled_by_id", "owner_id"),
+  "occupied_seats" = 0
 WHERE "status" = 'cancelled';
 
 ALTER TABLE "events"
@@ -54,6 +55,35 @@ CREATE TABLE "event_cancellation_events" (
   CONSTRAINT "ck_event_cancellation_counts"
     CHECK ("refunded_count" >= 0 AND "cancelled_count" >= 0)
 );
+
+INSERT INTO "event_cancellation_events" (
+  "id",
+  "event_id",
+  "actor_id",
+  "cancelled_at",
+  "refunded_count",
+  "cancelled_count"
+)
+SELECT
+  gen_random_uuid(),
+  "event"."id",
+  "event"."cancelled_by_id",
+  "event"."cancelled_at",
+  COUNT("ticket"."id") FILTER (
+    WHERE "ticket"."status" IN ('confirmed', 'refunded')
+  )::INTEGER,
+  COUNT("ticket"."id") FILTER (
+    WHERE "ticket"."status" IN ('pending', 'cancelled')
+  )::INTEGER
+FROM "events" AS "event"
+LEFT JOIN "tickets" AS "ticket"
+  ON "ticket"."event_id" = "event"."id"
+WHERE "event"."status" = 'cancelled'
+GROUP BY
+  "event"."id",
+  "event"."cancelled_by_id",
+  "event"."cancelled_at"
+ON CONFLICT ("event_id") DO NOTHING;
 
 CREATE FUNCTION "prevent_event_cancellation_event_mutation"()
 RETURNS TRIGGER

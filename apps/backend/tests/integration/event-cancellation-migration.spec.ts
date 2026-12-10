@@ -64,9 +64,30 @@ describe('event cancellation migration', () => {
       ) VALUES (
         '${historicalCancelledEventId}', '${organizerId}',
         'Cancelado antes de F08', '2026-12-20T21:00:00.000Z',
-        'Local', 10, 0, 100, 'cancelled',
+        'Local', 10, 3, 100, 'cancelled',
         CURRENT_TIMESTAMP, '2026-12-09T18:00:00.000Z'
       )
+    `);
+    await prisma.$executeRawUnsafe(`
+      INSERT INTO "tickets" (
+        "id", "event_id", "channel", "buyer_email", "price_cents",
+        "code", "status"
+      ) VALUES
+        (
+          '${randomUUID()}', '${historicalCancelledEventId}',
+          'partner', 'confirmed@catraca.local', 10000,
+          'F08-BACKFILL-CONFIRMED', 'confirmed'
+        ),
+        (
+          '${randomUUID()}', '${historicalCancelledEventId}',
+          'partner', 'pending@catraca.local', 9000,
+          'F08-BACKFILL-PENDING', 'pending'
+        ),
+        (
+          '${randomUUID()}', '${historicalCancelledEventId}',
+          'partner', 'declined@catraca.local', 8000,
+          'F08-BACKFILL-DECLINED', 'declined'
+        )
     `);
     const cancellationMigration = await readFile(
       new URL(
@@ -133,17 +154,37 @@ describe('event cancellation migration', () => {
       {
         cancelled_at: Date;
         cancelled_by_id: string;
+        occupied_seats: number;
       }[]
     >(`
-      SELECT cancelled_at, cancelled_by_id
+      SELECT cancelled_at, cancelled_by_id, occupied_seats
       FROM events
       WHERE id = '${historicalCancelledEventId}'
+    `);
+    const [durableEvent] = await prisma.$queryRawUnsafe<
+      {
+        actor_id: string;
+        cancelled_at: Date;
+        refunded_count: number;
+        cancelled_count: number;
+      }[]
+    >(`
+      SELECT actor_id, cancelled_at, refunded_count, cancelled_count
+      FROM event_cancellation_events
+      WHERE event_id = '${historicalCancelledEventId}'
     `);
 
     expect(event?.cancelled_at).toEqual(
       new Date('2026-12-09T18:00:00.000Z'),
     );
     expect(event?.cancelled_by_id).toBe(organizerId);
+    expect(event?.occupied_seats).toBe(0);
+    expect(durableEvent).toEqual({
+      actor_id: organizerId,
+      cancelled_at: new Date('2026-12-09T18:00:00.000Z'),
+      refunded_count: 1,
+      cancelled_count: 1,
+    });
   });
 
   test('keeps the event cancellation shape and zero occupancy indivisible', async () => {
