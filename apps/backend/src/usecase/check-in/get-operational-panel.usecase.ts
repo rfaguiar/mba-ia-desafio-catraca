@@ -23,8 +23,11 @@ export class GetOperationalPanelUseCase {
     }
     if (!EventId.isValid(input.eventId)) throw new EventNotFoundError();
 
+    const eventId = EventId.from(input.eventId).value;
+    const owned = await this.queries.isOwned(eventId, input.principal.id);
+    if (!owned) throw new EventNotFoundError();
     const snapshot = await this.queries.getSnapshot(
-      EventId.from(input.eventId).value,
+      eventId,
       input.principal.id,
     );
     if (!snapshot) throw new EventNotFoundError();

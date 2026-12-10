@@ -76,6 +76,7 @@ function createUseCase(
   snapshot: OperationalSnapshot | null,
 ): GetOperationalPanelUseCase {
   const queries: EventOperationsQueries = {
+    isOwned: async () => snapshot !== null,
     getSnapshot: async () => snapshot,
   };
   return new GetOperationalPanelUseCase(queries);

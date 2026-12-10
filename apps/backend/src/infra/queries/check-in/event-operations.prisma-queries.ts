@@ -8,6 +8,14 @@ import { OperationalSnapshot } from '../../../domain/check-in/operational-snapsh
 export class EventOperationsPrismaQueries implements EventOperationsQueries {
   constructor(private readonly prisma: PrismaClient) {}
 
+  async isOwned(eventId: string, ownerId: string): Promise<boolean> {
+    const event = await this.prisma.event.findUnique({
+      where: { id: eventId, ownerId },
+      select: { id: true },
+    });
+    return event !== null;
+  }
+
   async getSnapshot(
     eventId: string,
     ownerId: string,

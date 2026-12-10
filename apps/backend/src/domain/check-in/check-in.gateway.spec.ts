@@ -55,6 +55,7 @@ test('panel query is scoped by event and owner without exposing write data', asy
     checkedAt: new Date('2026-12-10T12:00:00.000Z'),
   });
   const queries: EventOperationsQueries = {
+    isOwned: async () => true,
     getSnapshot: async () => snapshot,
   };
 
