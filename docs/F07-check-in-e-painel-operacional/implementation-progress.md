@@ -20,7 +20,7 @@
 | 14. POST de check-in | `97a8962` + `7a6593c` e correção desta etapa | integração Fastify/PostgreSQL; layouts fonte/build; lint; typecheck; arquitetura; build; `git diff --check` | API-CHECKIN-01..08/11 | Standards 2/2 e Spec 2/2 resolvidos | fixture F02 independente do CWD e do layout `src`/`dist`; decisões, shape e origem cobertos |
 | 15. GET de painel | `30d13fc` + `a1d9a1b` e correção desta etapa | integração Fastify/PostgreSQL (2 casos); lint; typecheck; arquitetura; build; `git diff --check` | API-DASHBOARD-01..03, API-CHECKIN-09/10 | Standards 0; Spec 1/1 resolvido | GET protegido por sessão/papel/propriedade e same-origin |
 | 16. BFF operacional | `ea106d4` + correção auditável neste commit | teste do proxy; typecheck; lint; build; `git diff --check` | API/UI check-in e dashboard same-origin | Standards 0; Spec 1/1 resolvido | GET sem `Origin` recebe a origem web confiável no BFF |
-| 17. Painel visível | commit desta etapa | teste React; typecheck; lint; build; `git diff --check` | UI-DASHBOARD-01/02/03 | revisão isolada pendente | leitura server-side e seis categorias independentes |
+| 17. Painel visível | `51beadc` + correção auditável neste commit | testes React/server; typecheck; lint; build; `git diff --check` | UI-DASHBOARD-01/02/03 | Standards 2/2 resolvidos; Spec 0 | leitura server-side e seis categorias; adapter verifica cookie/origem/404 |
 
 ## Estado
 
