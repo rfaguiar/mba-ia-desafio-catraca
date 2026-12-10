@@ -85,4 +85,8 @@ export class EventCancellationEvent {
   equals(other: EventCancellationEvent): boolean {
     return this._id.equals(other._id);
   }
+
+  toJSON(): never {
+    throw new Error('Do not serialize EventCancellationEvent directly.');
+  }
 }

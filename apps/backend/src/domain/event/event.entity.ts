@@ -11,6 +11,7 @@ import {
 import {
   EventNotOperableError,
   EventStartNotInFutureError,
+  InvalidEventCancellationError,
 } from './errors.js';
 
 type CreateEventInput = {
@@ -144,10 +145,15 @@ export class Event {
   }
 
   cancel(cancelledAt: Date): void {
+    const cancellationInstant = new Date(cancelledAt);
+    if (Number.isNaN(cancellationInstant.getTime())) {
+      throw new InvalidEventCancellationError();
+    }
+
     this._status = this._status.cancel();
     this._occupiedSeats = 0;
-    this._cancelledAt = new Date(cancelledAt);
-    this._updatedAt = new Date(cancelledAt);
+    this._cancelledAt = cancellationInstant;
+    this._updatedAt = cancellationInstant;
   }
 
   get id(): string {

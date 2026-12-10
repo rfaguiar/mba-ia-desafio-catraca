@@ -230,6 +230,19 @@ describe('Event', () => {
     });
   });
 
+  test('rejects an invalid cancellation instant without mutation', () => {
+    const event = restoreOccupiedEvent();
+
+    expect(() => event.cancel(new Date('invalid'))).toThrow();
+    expect(event).toMatchObject({
+      status: 'published',
+      occupiedSeats: 3,
+      availableSeats: 7,
+      cancelledAt: null,
+      updatedAt: now,
+    });
+  });
+
   test('cannot be serialized as an entity', () => {
     const event = createEvent();
 
