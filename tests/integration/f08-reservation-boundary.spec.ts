@@ -313,7 +313,6 @@ async function waitForBlockedEventReservation(
         AND "activity"."query" LIKE '%FROM "events"%FOR UPDATE%'
     `;
     if (blocked[0]) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
   }
   throw new Error('Reservation did not block on the cancellation event lock');
 }
