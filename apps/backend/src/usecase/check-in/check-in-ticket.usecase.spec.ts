@@ -59,7 +59,10 @@ describe('check-in authorization', () => {
         status: 'confirmed',
         checkedIn: true,
         checkedInAt,
-      },
+        buyerEmail: 'must-not-leak@fixture.local',
+      } as Awaited<
+        ReturnType<CheckInGateway['checkIn']>
+      >['ticket'] & { buyerEmail: string },
       dashboard: OperationalSnapshot.create({
         eventId,
         eventStatus: 'published',
@@ -74,13 +77,12 @@ describe('check-in authorization', () => {
     });
     const useCase = createUseCase(true, gateway);
 
-    await expect(
-      useCase.execute({
-        principal: organizer,
-        eventId,
-        code: 'F07UNUSED1',
-      }),
-    ).resolves.toEqual({
+    const output = await useCase.execute({
+      principal: organizer,
+      eventId,
+      code: 'F07UNUSED1',
+    });
+    expect(output).toEqual({
       message: 'Entrada liberada',
       ticket: {
         ticketId: '00000000-0000-4000-8000-000000007011',
@@ -107,6 +109,7 @@ describe('check-in authorization', () => {
       ownerId: organizer.id,
       code: 'F07UNUSED1',
     });
+    expect(output).not.toHaveProperty('ticket.buyerEmail');
   });
 });
 

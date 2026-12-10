@@ -30,7 +30,11 @@ export function toCheckInTicketOutput(
   return {
     message: 'Entrada liberada',
     ticket: {
-      ...result.ticket,
+      ticketId: result.ticket.ticketId,
+      eventId: result.ticket.eventId,
+      code: result.ticket.code,
+      status: result.ticket.status,
+      checkedIn: result.ticket.checkedIn,
       checkedInAt: result.ticket.checkedInAt.toISOString(),
     },
     dashboard: toOperationalPanelOutput(result.dashboard),
