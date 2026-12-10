@@ -50,6 +50,15 @@ export class EventPrismaQueries implements EventQueries {
       availableSeats: Math.max(0, row.capacity - row.occupiedSeats),
     }));
   }
+
+  async listAvailableForCatalog(): Promise<
+    ReadonlyArray<Pick<
+      PublicEventReadModel,
+      'id' | 'name' | 'startsAt' | 'location' | 'priceCents' | 'availableSeats'
+    >>
+  > {
+    return this.listPublished();
+  }
 }
 
 type EventRow = Awaited<

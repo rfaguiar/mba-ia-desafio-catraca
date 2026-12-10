@@ -10,6 +10,9 @@ import { TicketPrismaRepository } from '../../apps/backend/src/infra/repository/
 import { TicketReservationPrismaRepository } from '../../apps/backend/src/infra/repository/ticket/ticket-reservation.prisma.repository.js';
 import { ReserveTicketUseCase } from '../../apps/backend/src/usecase/ticket/reserve-ticket.usecase.js';
 import { createEventCancellationFactory } from '../../apps/backend/tests/factories/event-cancellation.factory.js';
+import { EventPrismaQueries } from '../../apps/backend/src/infra/queries/event/event.prisma-queries.js';
+import { PartnerEventPrismaQueries } from '../../apps/backend/src/infra/queries/partner/partner-event.prisma-queries.js';
+import { toAvailableCatalogEventOutput } from '../../apps/backend/src/usecase/event/list-available-catalog-events.dto.js';
 
 const databaseName = `f08_reservation_${randomUUID().replaceAll('-', '')}`;
 const databaseUrl = withDatabase(config.databaseUrl, databaseName);
@@ -119,6 +122,36 @@ test('waits on the event lock and observes cancellation committed first',
     await expect(prisma.ticket.count({
       where: { eventId: scenario.event.id },
     })).resolves.toBe(0);
+  });
+
+test('removes cancelled events from public and partner catalog projections',
+  async () => {
+    const published = await factory.createScenario({
+      handle: 'published-catalog',
+      eventStatus: 'published',
+      tickets: [],
+    });
+    const cancelled = await factory.createScenario({
+      handle: 'cancelled-catalog',
+      eventStatus: 'cancelled',
+      tickets: [],
+      createCancellationEvent: true,
+    });
+    const eventQueries = new EventPrismaQueries(prisma);
+    const partnerQueries = new PartnerEventPrismaQueries(eventQueries);
+    const [publicEvents, partnerEvents, preparationEvents] =
+      await Promise.all([
+        eventQueries.listPublished(),
+        partnerQueries.listPublished(),
+        eventQueries.listAvailableForCatalog(),
+      ]);
+
+    expect(publicEvents.map(({ id }) => id)).toEqual([published.event.id]);
+    expect(partnerEvents.map(({ id }) => id)).toEqual([published.event.id]);
+    expect(
+      preparationEvents.map(toAvailableCatalogEventOutput).map(({ id }) => id),
+    ).toEqual([published.event.id]);
+    expect(publicEvents.map(({ id }) => id)).not.toContain(cancelled.event.id);
   });
 
 function createReservationUseCase(): ReserveTicketUseCase {
