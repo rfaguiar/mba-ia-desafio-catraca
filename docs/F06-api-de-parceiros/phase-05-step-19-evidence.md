@@ -18,16 +18,33 @@ npm run gates
 ## Avaliação canônica
 
 - Run independente:
-  `2026-12-10T16-58-52Z`
+  `2026-12-10T17-20-11Z`
 - Contexto: evaluator novo e separado do implementador
 - Status: `clean`
 - Itens: 26 PASS / 0 FAIL / 0 BLOCKED
 - Critérios: 12 `verified` / 0 `failed` / 0 `undetermined`
 - Relatório:
-  [eval-report-2026-12-10T16-58-52Z.md](./eval-report-2026-12-10T16-58-52Z.md)
+  [eval-report-2026-12-10T17-20-11Z.md](./eval-report-2026-12-10T17-20-11Z.md)
+- Commit avaliado:
+  `d8408cefc5b7f8fe0a3c6bda16a65a43b4d6a349`
+- Ferramenta/modelo: GitHub Copilot independent chat; modelo default
+  resolvido pelo runtime sem override
+- Branch avaliada: `feature/F06-api-de-parceiros-fase-05`
+- Lifecycle marker concluído: tmpdir e `processes.lock` criados, PID 19196
+  encerrado, banco/container efêmeros removidos e tmpdir apagado
 - Estado: F06 atualizado para `done` em `docs/prd_progress.json`
 - Teardown do evaluator concluído; nenhum código, teste, fixture, configuração,
   spec, plan ou contract foi alterado pelo evaluator
+
+## Histórico imutável de correção
+
+- [eval-report-2026-12-10T16-58-52Z.md](./eval-report-2026-12-10T16-58-52Z.md)
+  foi rejeitado na revisão por omitir proveniência e lifecycle de lock.
+- [eval-report-2026-12-10T17-16-34Z.md](./eval-report-2026-12-10T17-16-34Z.md)
+  registrou honestamente o abort no step 4 porque o ambiente de execução do
+  agente não permitiu criar o tmpdir obrigatório.
+- O run `17-20-11Z` repetiu a avaliação em chat independente no runtime normal
+  do workspace e é a única fonte canônica posterior aos dois bloqueios.
 
 ## Fechamento da fase
 
