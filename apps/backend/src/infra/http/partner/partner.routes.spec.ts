@@ -1,5 +1,3 @@
-import { Writable } from 'node:stream';
-import pino from 'pino';
 import { describe, expect, test, vi } from 'vitest';
 import { config } from '../../../config/env.js';
 import {
@@ -13,10 +11,7 @@ import type {
   ReserveTicketInput,
   ReserveTicketOutput,
 } from '../../../usecase/ticket/reserve-ticket.dto.js';
-import {
-  buildFastifyServer,
-  fastifyLogRedaction,
-} from '../fastify-server.js';
+import { buildFastifyServer } from '../fastify-server.js';
 import { PartnerApiKeyMiddleware } from '../middleware/partner-api-key.js';
 import { CreatePurchaseHandler } from './create-purchase.handler.js';
 import { ListEventsHandler } from './list-events.handler.js';
@@ -270,16 +265,6 @@ describe('partner purchase HTTP route', () => {
 
   test('sanitizes an internal failure from response and operational log', async () => {
     const lines: string[] = [];
-    const destination = new Writable({
-      write(chunk, _encoding, callback) {
-        lines.push(chunk.toString());
-        callback();
-      },
-    });
-    const logger = pino({
-      level: 'error',
-      redact: fastifyLogRedaction,
-    }, destination);
     const execute = vi.fn().mockRejectedValue(
       new Error(
         [
@@ -295,12 +280,24 @@ describe('partner purchase HTTP route', () => {
         createPurchaseHandler: new CreatePurchaseHandler({ execute }),
       }),
       partnerApiKeyAuthentication: new PartnerApiKeyMiddleware(apiKey),
-      logger,
+      logger: {
+        level: 'error',
+        stream: {
+          write(message) {
+            lines.push(message);
+          },
+        },
+      },
     });
 
     const response = await app.inject({
       method: 'POST',
-      url: `/api/partner/events/${event.id}/purchases`,
+      url: [
+        '/api/partner/events/',
+        encodeURIComponent('ana@example.com'),
+        '/purchases?cardNumber=4000000000000004&',
+        `apiKey=${encodeURIComponent(apiKey)}`,
+      ].join(''),
       headers: {
         'content-type': 'application/json',
         'x-api-key': apiKey,
@@ -322,6 +319,9 @@ describe('partner purchase HTTP route', () => {
     expect(exposed).not.toContain('4000000000000004');
     expect(exposed).not.toContain('stack');
     expect(lines.join('')).toContain('"reqId"');
+    expect(lines.join('')).toContain(
+      '/api/partner/events/:eventId/purchases',
+    );
     await app.close();
   });
 });

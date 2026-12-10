@@ -1,5 +1,4 @@
 import Fastify, {
-  type FastifyBaseLogger,
   type FastifyInstance,
   type FastifyReply,
   type FastifyRequest,
@@ -13,11 +12,12 @@ import type { SameOriginMiddleware } from './middleware/same-origin.js';
 import type { HttpMethod, HttpRequest, HttpRoute } from './types.js';
 
 const partnerApiPrefix = '/api/partner';
-type FastifyLoggerInput =
-  | FastifyBaseLogger
-  | {
-      level: 'debug' | 'info' | 'warn' | 'error';
-    };
+type FastifyLoggerInput = {
+  level: 'debug' | 'info' | 'warn' | 'error';
+  stream?: {
+    write(message: string): void;
+  };
+};
 
 type BuildFastifyServerInput = {
   routes: HttpRoute[];
@@ -58,7 +58,13 @@ export const fastifyLogRedaction = {
 
 export function buildFastifyServer(input: BuildFastifyServerInput): FastifyInstance {
   ensureAuthenticationConfigured(input);
-  const app = createFastify(input.logger);
+  const app = Fastify({
+    logger: {
+      level: input.logger.level,
+      redact: fastifyLogRedaction,
+      ...(input.logger.stream ? { stream: input.logger.stream } : {}),
+    },
+  });
 
   registerErrorHandler(app);
   registerRoutes(
@@ -69,18 +75,6 @@ export function buildFastifyServer(input: BuildFastifyServerInput): FastifyInsta
     input.partnerApiKeyAuthentication,
   );
   return app;
-}
-
-function createFastify(
-  logger: FastifyLoggerInput,
-): FastifyInstance {
-  if ('child' in logger) return Fastify({ loggerInstance: logger });
-  return Fastify({
-    logger: {
-      ...logger,
-      redact: fastifyLogRedaction,
-    },
-  });
 }
 
 function ensureAuthenticationConfigured(
@@ -196,19 +190,27 @@ function registerErrorHandler(app: FastifyInstance): void {
         {
           errorCode: error instanceof AppError ? error.code : clientErrorName(error),
           method: request.method,
-          url: request.url,
+          url: logRoute(request),
         },
         'request rejected',
       );
     } else {
       request.log.error(
-        { errorName: getErrorName(error), method: request.method, url: request.url },
+        {
+          errorName: getErrorName(error),
+          method: request.method,
+          url: logRoute(request),
+        },
         'request failed',
       );
     }
 
     void reply.status(response.status).send(response.body);
   });
+}
+
+function logRoute(request: FastifyRequest): string {
+  return request.routeOptions.url ?? 'unmatched';
 }
 
 function getErrorName(error: unknown): string {
