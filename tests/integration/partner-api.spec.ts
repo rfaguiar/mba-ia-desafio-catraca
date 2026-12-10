@@ -256,13 +256,14 @@ test.each(['partner-draft', 'partner-cancelled'])(
   },
 );
 
-test('maps missing event before sold out and sold out without partial state', async () => {
+test('maps missing and malformed events before sold out without partial state', async () => {
   const before = await Promise.all([
     prisma.ticket.count(),
     prisma.foundationJob.count(),
   ]);
-  const [missing, soldOut] = await Promise.all([
+  const [missing, malformed, soldOut] = await Promise.all([
     purchase('00000000-0000-4000-8000-000000009999'),
+    purchase('missing'),
     purchase(event('partner-sold-out').id),
   ]);
 
@@ -273,6 +274,13 @@ test('maps missing event before sold out and sold out without partial state', as
     partnerApiKey,
   ]);
   expect(await missing.json()).toEqual({ error: 'event_not_available' });
+  expect(malformed.status).toBe(404);
+  expectSanitizedHeaders(malformed, [
+    'precedence@example.com',
+    '4000000000000004',
+    partnerApiKey,
+  ]);
+  expect(await malformed.json()).toEqual({ error: 'event_not_available' });
   expect(soldOut.status).toBe(409);
   expectSanitizedHeaders(soldOut, [
     'precedence@example.com',

@@ -234,6 +234,29 @@ describe('partner purchase HTTP route', () => {
     await app.close();
   });
 
+  test('maps a malformed event id after a valid body to unavailable', async () => {
+    const execute = vi.fn();
+    const app = buildPurchaseApp(execute);
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/partner/events/missing/purchases',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': apiKey,
+      },
+      payload: {
+        buyerEmail: 'ana@example.com',
+        cardNumber: '4000000000000001',
+      },
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ error: 'event_not_available' });
+    expect(execute).not.toHaveBeenCalled();
+    await app.close();
+  });
+
   test.each([
     [new EventNotAvailableError(), 404, 'event_not_available'],
     [new SoldOutError(), 409, 'sold_out'],
@@ -293,8 +316,7 @@ describe('partner purchase HTTP route', () => {
     const response = await app.inject({
       method: 'POST',
       url: [
-        '/api/partner/events/',
-        encodeURIComponent('ana@example.com'),
+        `/api/partner/events/${event.id}`,
         '/purchases?cardNumber=4000000000000004&',
         `apiKey=${encodeURIComponent(apiKey)}`,
       ].join(''),

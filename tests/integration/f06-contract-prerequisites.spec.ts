@@ -98,55 +98,90 @@ test('seeds canonical web and partner tickets without account coupling', async (
 
 test('factory materializes isolated partner and web tickets opt-in', async () => {
   const factory = createPartnerFactory(prisma);
-  const published = await factory.createEvent({
-    handle: 'factory-published',
-    capacity: 2,
-    occupiedSeats: 0,
-    status: 'published',
-  });
-  const webTicket = await factory.createTicket({
-    handle: 'factory-web',
-    eventId: published.id,
-    channel: 'web',
-    status: 'confirmed',
-  });
-  const partnerTicket = await factory.createTicket({
-    handle: 'factory-partner',
-    eventId: published.id,
-    channel: 'partner',
-    status: 'pending',
-  });
+  try {
+    const published = await factory.createEvent({
+      handle: 'factory-published',
+      capacity: 2,
+      occupiedSeats: 0,
+      status: 'published',
+    });
+    const webTicket = await factory.createTicket({
+      handle: 'factory-web',
+      eventId: published.id,
+      channel: 'web',
+      status: 'confirmed',
+    });
+    const partnerTicket = await factory.createTicket({
+      handle: 'factory-partner',
+      eventId: published.id,
+      channel: 'partner',
+      status: 'pending',
+    });
 
-  expect(webTicket).toMatchObject({
-    eventId: published.id,
-    channel: 'web',
-    buyerEmail: null,
-    participantId: expect.any(String),
-  });
-  expect(partnerTicket).toMatchObject({
-    eventId: published.id,
-    channel: 'partner',
-    buyerEmail: 'factory-partner@example.com',
-    participantId: null,
-  });
+    expect(webTicket).toMatchObject({
+      eventId: published.id,
+      channel: 'web',
+      buyerEmail: null,
+      participantId: expect.any(String),
+    });
+    expect(partnerTicket).toMatchObject({
+      eventId: published.id,
+      channel: 'partner',
+      buyerEmail: 'factory-partner@example.com',
+      participantId: null,
+    });
 
-  await factory.cleanup();
+    await factory.cleanup();
 
-  const canonicalEventId =
-    '00000000-0000-4000-8000-000000001701';
-  const occupiedBefore = await prisma.event.findUniqueOrThrow({
-    where: { id: canonicalEventId },
-    select: { occupiedSeats: true },
-  });
-  await factory.createTicket({
-    handle: 'factory-canonical-partner',
-    eventId: canonicalEventId,
-    channel: 'partner',
-    status: 'pending',
-  });
-  await factory.cleanup();
+    const canonicalEventId =
+      '00000000-0000-4000-8000-000000001701';
+    const occupiedBefore = await prisma.event.findUniqueOrThrow({
+      where: { id: canonicalEventId },
+      select: { occupiedSeats: true },
+    });
+    await factory.createTicket({
+      handle: 'factory-canonical-partner',
+      eventId: canonicalEventId,
+      channel: 'partner',
+      status: 'pending',
+    });
+    await expect(prisma.event.findUniqueOrThrow({
+      where: { id: canonicalEventId },
+      select: { occupiedSeats: true },
+    })).resolves.toMatchObject({
+      occupiedSeats: occupiedBefore.occupiedSeats + 1,
+    });
+
+    const soldOutEventId =
+      '00000000-0000-4000-8000-000000001706';
+    const stateBefore = await Promise.all([
+      prisma.ticket.count({ where: { eventId: soldOutEventId } }),
+      prisma.foundationJob.count({
+        where: { ticket: { eventId: soldOutEventId } },
+      }),
+    ]);
+    await expect(factory.createTicket({
+      handle: 'factory-sold-out',
+      eventId: soldOutEventId,
+      channel: 'partner',
+      status: 'pending',
+    })).rejects.toThrow();
+    await expect(Promise.all([
+      prisma.ticket.count({ where: { eventId: soldOutEventId } }),
+      prisma.foundationJob.count({
+        where: { ticket: { eventId: soldOutEventId } },
+      }),
+    ])).resolves.toEqual(stateBefore);
+    await expect(prisma.event.findUniqueOrThrow({
+      where: { id: soldOutEventId },
+      select: { occupiedSeats: true },
+    })).resolves.toMatchObject({ occupiedSeats: 5 });
+  } finally {
+    await factory.cleanup();
+  }
+
   await expect(prisma.event.findUniqueOrThrow({
-    where: { id: canonicalEventId },
+    where: { id: '00000000-0000-4000-8000-000000001701' },
     select: { occupiedSeats: true },
-  })).resolves.toEqual(occupiedBefore);
+  })).resolves.toMatchObject({ occupiedSeats: 2 });
 });

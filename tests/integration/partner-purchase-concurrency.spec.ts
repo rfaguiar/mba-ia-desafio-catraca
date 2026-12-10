@@ -105,11 +105,11 @@ test('serializes two HTTP rounds of 30 purchases through F04', async () => {
     expect(new Set(ticketIds).size).toBe(5);
     const [tickets, jobs, persistedEvent] = await Promise.all([
       prisma.ticket.findMany({
-        where: { id: { in: ticketIds } },
+        where: { eventId: fixture.id },
         select: { id: true, eventId: true, channel: true, participantId: true },
       }),
       prisma.foundationJob.findMany({
-        where: { ticketId: { in: ticketIds } },
+        where: { ticket: { eventId: fixture.id } },
         select: {
           ticketId: true,
           kind: true,
@@ -120,6 +120,7 @@ test('serializes two HTTP rounds of 30 purchases through F04', async () => {
       prisma.event.findUniqueOrThrow({ where: { id: fixture.id } }),
     ]);
     expect(tickets).toHaveLength(5);
+    expect(tickets.map(({ id }) => id).sort()).toEqual(ticketIds.toSorted());
     expect(tickets.every(
       (ticket) =>
         ticket.eventId === fixture.id &&

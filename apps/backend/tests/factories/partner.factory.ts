@@ -61,37 +61,40 @@ export function createPartnerFactory(prisma: PrismaClient) {
           originalOccupiedSeats.get(input.eventId) ?? event.occupiedSeats,
         );
       }
-      const ticket = await prisma.ticket.create({
-        data: {
-          id,
-          eventId: input.eventId,
-          channel: input.channel,
-          participantId: participant?.id ?? null,
-          buyerEmail:
-            input.channel === 'partner'
-              ? `${input.handle}@example.com`
-              : null,
-          priceCents: 10_000,
-          code: `F06-${randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase()}`,
-          status: input.status,
-          checkedIn: false,
-          ...(input.channel === 'partner' && input.status === 'pending'
-            ? {
-                paymentJobs: {
-                  create: {
-                    kind: 'process_payment',
-                    payload: { cardSuffix: '0004' },
-                    status: 'pending',
-                    availableAt: new Date('9999-12-31T00:00:00.000Z'),
+      const ticket = await prisma.$transaction(async (transaction) => {
+        const created = await transaction.ticket.create({
+          data: {
+            id,
+            eventId: input.eventId,
+            channel: input.channel,
+            participantId: participant?.id ?? null,
+            buyerEmail:
+              input.channel === 'partner'
+                ? `${input.handle}@example.com`
+                : null,
+            priceCents: 10_000,
+            code: `F06-${randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase()}`,
+            status: input.status,
+            checkedIn: false,
+            ...(input.channel === 'partner' && input.status === 'pending'
+              ? {
+                  paymentJobs: {
+                    create: {
+                      kind: 'process_payment',
+                      payload: { cardSuffix: '0004' },
+                      status: 'pending',
+                      availableAt: new Date('9999-12-31T00:00:00.000Z'),
+                    },
                   },
-                },
-              }
-            : {}),
-        },
-      });
-      await prisma.event.update({
-        where: { id: input.eventId },
-        data: { occupiedSeats: { increment: 1 } },
+                }
+              : {}),
+          },
+        });
+        await transaction.event.update({
+          where: { id: input.eventId },
+          data: { occupiedSeats: { increment: 1 } },
+        });
+        return created;
       });
       ticketIds.add(id);
       return ticket;
