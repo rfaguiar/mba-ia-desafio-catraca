@@ -7,7 +7,7 @@
 | 1. Diário de implementação | `1ba74b0` + correção auditável neste commit | `git diff --check`; validação documental | Estrutura auditável para os itens do Coverage Manifest | Standards 1/1 resolvido; Spec 1/1 resolvido | Placeholder inicial removido |
 | 2. Linguagem de check-in | `7d4b97a` + correção auditável neste commit | 9 testes unitários; lint; typecheck; arquitetura; `git diff --check` | Prioridade/API-CHECKIN-01..05, UI-CHECKIN-01..05 | Standards 1/1 resolvido; Spec 0 | erros mantidos em `errors.ts` pela convenção estrutural |
 | 3. Snapshot operacional | `a679dff` + correções `44a141f` e desta etapa | 7 testes unitários; lint; typecheck; arquitetura; `git diff --check` | API-DASHBOARD-01..03, UI-DASHBOARD-01..03 | Standards 2/2 resolvidos; Spec 1/1 resolvido | `operational-snapshot.vo.ts` por convenção estrutural; cancelado exige vagas zero |
-| 4. Portas de aplicação | commit desta etapa | testes unitários; lint; typecheck; arquitetura; `git diff --check` | limites API-CHECKIN-05/API-DASHBOARD-01 | revisão isolada pendente | nenhum |
+| 4. Portas de aplicação | `ee5b14e` | 2 testes unitários; lint; typecheck; arquitetura; `git diff --check` | limites API-CHECKIN-05/API-DASHBOARD-01 | Standards 1/1 resolvido; Spec 0 | nenhum |
 
 ## Estado
 
