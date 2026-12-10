@@ -1,3 +1,5 @@
+import { Writable } from 'node:stream';
+import pino from 'pino';
 import { describe, expect, test, vi } from 'vitest';
 import { config } from '../../../config/env.js';
 import {
@@ -11,7 +13,10 @@ import type {
   ReserveTicketInput,
   ReserveTicketOutput,
 } from '../../../usecase/ticket/reserve-ticket.dto.js';
-import { buildFastifyServer } from '../fastify-server.js';
+import {
+  buildFastifyServer,
+  fastifyLogRedaction,
+} from '../fastify-server.js';
 import { PartnerApiKeyMiddleware } from '../middleware/partner-api-key.js';
 import { CreatePurchaseHandler } from './create-purchase.handler.js';
 import { ListEventsHandler } from './list-events.handler.js';
@@ -262,6 +267,63 @@ describe('partner purchase HTTP route', () => {
       await app.close();
     },
   );
+
+  test('sanitizes an internal failure from response and operational log', async () => {
+    const lines: string[] = [];
+    const destination = new Writable({
+      write(chunk, _encoding, callback) {
+        lines.push(chunk.toString());
+        callback();
+      },
+    });
+    const logger = pino({
+      level: 'error',
+      redact: fastifyLogRedaction,
+    }, destination);
+    const execute = vi.fn().mockRejectedValue(
+      new Error(
+        [
+          'postgresql://catraca:catraca@database/catraca',
+          apiKey,
+          'ana@example.com',
+          '4000000000000004',
+        ].join(' '),
+      ),
+    );
+    const app = buildFastifyServer({
+      routes: partnerRoutes({
+        createPurchaseHandler: new CreatePurchaseHandler({ execute }),
+      }),
+      partnerApiKeyAuthentication: new PartnerApiKeyMiddleware(apiKey),
+      logger,
+    });
+
+    const response = await app.inject({
+      method: 'POST',
+      url: `/api/partner/events/${event.id}/purchases`,
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': apiKey,
+      },
+      payload: {
+        buyerEmail: 'ana@example.com',
+        cardNumber: '4000000000000004',
+      },
+    });
+
+    expect(response.statusCode).toBe(500);
+    expect(response.json()).toEqual({ error: 'internal_error' });
+    const exposed = `${JSON.stringify(
+      Object.entries(response.headers),
+    )} ${response.body} ${lines.join('')}`.toLowerCase();
+    expect(exposed).not.toContain('catraca:catraca');
+    expect(exposed).not.toContain(apiKey.toLowerCase());
+    expect(exposed).not.toContain('ana@example.com');
+    expect(exposed).not.toContain('4000000000000004');
+    expect(exposed).not.toContain('stack');
+    expect(lines.join('')).toContain('"reqId"');
+    await app.close();
+  });
 });
 
 function buildApp(

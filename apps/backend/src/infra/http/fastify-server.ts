@@ -1,4 +1,5 @@
 import Fastify, {
+  type FastifyBaseLogger,
   type FastifyInstance,
   type FastifyReply,
   type FastifyRequest,
@@ -12,6 +13,11 @@ import type { SameOriginMiddleware } from './middleware/same-origin.js';
 import type { HttpMethod, HttpRequest, HttpRoute } from './types.js';
 
 const partnerApiPrefix = '/api/partner';
+type FastifyLoggerInput =
+  | FastifyBaseLogger
+  | {
+      level: 'debug' | 'info' | 'warn' | 'error';
+    };
 
 type BuildFastifyServerInput = {
   routes: HttpRoute[];
@@ -21,9 +27,7 @@ type BuildFastifyServerInput = {
   >;
   sameOrigin?: Pick<SameOriginMiddleware, 'assertAllowed'>;
   partnerApiKeyAuthentication?: Pick<PartnerApiKeyMiddleware, 'authenticate'>;
-  logger: {
-    level: 'debug' | 'info' | 'warn' | 'error';
-  };
+  logger: FastifyLoggerInput;
 };
 
 export const fastifyLogRedaction = {
@@ -54,12 +58,7 @@ export const fastifyLogRedaction = {
 
 export function buildFastifyServer(input: BuildFastifyServerInput): FastifyInstance {
   ensureAuthenticationConfigured(input);
-  const app = Fastify({
-    logger: {
-      ...input.logger,
-      redact: fastifyLogRedaction,
-    },
-  });
+  const app = createFastify(input.logger);
 
   registerErrorHandler(app);
   registerRoutes(
@@ -70,6 +69,18 @@ export function buildFastifyServer(input: BuildFastifyServerInput): FastifyInsta
     input.partnerApiKeyAuthentication,
   );
   return app;
+}
+
+function createFastify(
+  logger: FastifyLoggerInput,
+): FastifyInstance {
+  if ('child' in logger) return Fastify({ loggerInstance: logger });
+  return Fastify({
+    logger: {
+      ...logger,
+      redact: fastifyLogRedaction,
+    },
+  });
 }
 
 function ensureAuthenticationConfigured(
