@@ -189,6 +189,53 @@ test('seeds canonical organizers, participant, events, tickets, and jobs', async
   });
 });
 
+test('reseed removes purchases added after the canonical F08 reset', async () => {
+  const event = f08EventFixtures.find(
+    ({ handle }) => handle === 'cancellable-event',
+  );
+  if (!event) throw new Error('cancellable-event fixture missing');
+  const extraTicketId = randomUUID();
+  const extraJobId = randomUUID();
+
+  await prisma.ticket.create({
+    data: {
+      id: extraTicketId,
+      eventId: event.id,
+      channel: 'partner',
+      buyerEmail: 'f08-extra@example.com',
+      priceCents: 10_000,
+      code: `F08-EXTRA-${extraTicketId.slice(0, 8).toUpperCase()}`,
+      status: 'pending',
+      paymentJobs: {
+        create: {
+          id: extraJobId,
+          kind: 'process_payment',
+          payload: { cardSuffix: '0003' },
+          status: 'pending',
+          availableAt: new Date('9999-12-31T00:00:00.000Z'),
+        },
+      },
+    },
+  });
+
+  await runSeed({
+    activateF08CancellationFixtures: true,
+    databaseUrl,
+  });
+
+  await expect(
+    prisma.ticket.findUnique({ where: { id: extraTicketId } }),
+  ).resolves.toBeNull();
+  await expect(
+    prisma.foundationJob.findUnique({ where: { id: extraJobId } }),
+  ).resolves.toBeNull();
+  await expect(
+    prisma.ticket.count({
+      where: { eventId: { in: f08EventFixtures.map(({ id }) => id) } },
+    }),
+  ).resolves.toBe(f08TicketFixtures.length);
+});
+
 test('factory materializes and cleans isolated cancellation states', async () => {
   const factory = createEventCancellationFactory(prisma);
   try {
@@ -234,6 +281,52 @@ test('factory materializes and cleans isolated cancellation states', async () =>
   await expect(
     prisma.event.count({ where: { name: 'factory-cancellation' } }),
   ).resolves.toBe(0);
+});
+
+test('factory cleanup removes cancellation events created outside the factory', async () => {
+  const factory = createEventCancellationFactory(prisma);
+  let eventId: string | undefined;
+  try {
+    const scenario = await factory.createScenario({
+      handle: 'factory-system-cancellation',
+      eventStatus: 'published',
+      tickets: [
+        { handle: 'confirmed', status: 'confirmed' },
+        { handle: 'pending', status: 'pending' },
+      ],
+    });
+    eventId = scenario.event.id;
+    const cancelledAt = new Date();
+    await prisma.event.update({
+      where: { id: eventId },
+      data: {
+        status: 'cancelled',
+        occupiedSeats: 0,
+        cancelledAt,
+        cancelledById: scenario.owner.id,
+      },
+    });
+    await prisma.eventCancellationEvent.create({
+      data: {
+        id: randomUUID(),
+        eventId,
+        actorId: scenario.owner.id,
+        cancelledAt,
+        refundedCount: 1,
+        cancelledCount: 1,
+      },
+    });
+  } finally {
+    await factory.cleanup();
+  }
+
+  if (!eventId) throw new Error('Factory scenario was not created');
+  await expect(
+    prisma.eventCancellationEvent.findUnique({ where: { eventId } }),
+  ).resolves.toBeNull();
+  await expect(
+    prisma.event.findUnique({ where: { id: eventId } }),
+  ).resolves.toBeNull();
 });
 
 async function fixtureSnapshot() {

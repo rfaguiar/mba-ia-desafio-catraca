@@ -413,12 +413,11 @@ async function seedF08Fixtures(): Promise<void> {
     }
 
     const eventIds = f08EventFixtures.map(({ id }) => id);
-    const ticketIds = f08TicketFixtures.map(({ id }) => id);
     await transaction.foundationJob.deleteMany({
-      where: { ticketId: { in: ticketIds } },
+      where: { ticket: { eventId: { in: eventIds } } },
     });
     await transaction.ticket.deleteMany({
-      where: { id: { in: ticketIds } },
+      where: { eventId: { in: eventIds } },
     });
     await transaction.$executeRawUnsafe(
       'ALTER TABLE "event_cancellation_events" DISABLE TRIGGER "trg_event_cancellation_events_append_only"',

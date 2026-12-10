@@ -29,7 +29,6 @@ type ScenarioInput = Readonly<{
 export function createEventCancellationFactory(prisma: PrismaClient) {
   const eventIds = new Set<string>();
   const ticketIds = new Set<string>();
-  const cancellationEventIds = new Set<string>();
 
   return {
     async createScenario(input: ScenarioInput) {
@@ -129,7 +128,6 @@ export function createEventCancellationFactory(prisma: PrismaClient) {
               ).length,
             },
           });
-        cancellationEventIds.add(cancellationEventId);
       }
 
       return { owner, event, tickets, cancellationEvent };
@@ -137,7 +135,6 @@ export function createEventCancellationFactory(prisma: PrismaClient) {
 
     async cleanup(): Promise<void> {
       const ids = {
-        cancellationEvents: [...cancellationEventIds],
         tickets: [...ticketIds],
         events: [...eventIds],
       };
@@ -145,7 +142,7 @@ export function createEventCancellationFactory(prisma: PrismaClient) {
         await disableCancellationEventTrigger(transaction);
         try {
           await transaction.eventCancellationEvent.deleteMany({
-            where: { id: { in: ids.cancellationEvents } },
+            where: { eventId: { in: ids.events } },
           });
         } finally {
           await enableCancellationEventTrigger(transaction);
@@ -160,7 +157,6 @@ export function createEventCancellationFactory(prisma: PrismaClient) {
           where: { id: { in: ids.events } },
         });
       });
-      cancellationEventIds.clear();
       ticketIds.clear();
       eventIds.clear();
     },
