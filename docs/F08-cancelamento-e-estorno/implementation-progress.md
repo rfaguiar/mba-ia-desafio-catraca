@@ -100,9 +100,11 @@ contexto independente e aprovou os 52 itens e 14 ACs então existentes.
 ## Validações pós-revisão do PR
 
 - `npm run gates` executado depois de todas as correções: exit 0.
-- Repetição reproduzível após `npm run down`: exit 0; 26 arquivos e 111 testes
-  de integração aprovados, depois 50/50 E2E.
-- 111 testes de integração e 50 E2E aprovados nos dois runs limpos.
+- Após uma repetição do gate pelo revisor encontrar falhas ambientais, a
+  confirmação reproduzível foi executada como `npm run down; npm run gates`:
+  exit 0; 26 arquivos e 111 testes de integração aprovados, depois 50/50 E2E.
+- O run após teardown explícito, não uma série de dois runs limpos, é a
+  evidência final usada para o fechamento das correções.
 - Prisma, lint, typecheck, build, arquitetura, dependências, scan de segredos
   e smoke/runtime aprovados no mesmo run.
 
