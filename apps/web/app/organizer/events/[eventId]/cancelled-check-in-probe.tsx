@@ -18,8 +18,11 @@ export function CancelledCheckInProbe({
     const form = new FormData(event.currentTarget);
     const code = String(form.get('code') ?? '');
     setPending(true);
+    setMessage('');
     try {
       setMessage(await checkInProbe(eventId, code));
+    } catch {
+      setMessage('Não foi possível verificar o check-in. Tente novamente.');
     } finally {
       setPending(false);
     }

@@ -38,3 +38,31 @@ test('does not render when the preparation probe is unavailable', () => {
     name: 'Verificar check-in',
   })).toBeNull();
 });
+
+test('shows visible feedback and reenables the form after a failure',
+  async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(
+      JSON.stringify({ error: 'unauthenticated' }),
+      { status: 401, headers: { 'content-type': 'application/json' } },
+    )));
+    render(<CancelledCheckInProbe eventId="event-id" />);
+
+    fireEvent.change(
+      screen.getByLabelText('Código para teste de check-in F08'),
+      { target: { value: 'F08-CANCELLED-EVENT' } },
+    );
+    fireEvent.click(screen.getByRole('button', {
+      name: 'Verificar check-in',
+    }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe(
+        'Não foi possível verificar o check-in. Tente novamente.',
+      );
+    });
+    expect(
+      (screen.getByRole('button', {
+        name: 'Verificar check-in',
+      }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
