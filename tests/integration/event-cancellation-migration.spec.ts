@@ -94,6 +94,21 @@ describe('event cancellation migration', () => {
           'F08-BACKFILL-REFUNDED', 'refunded'
         )
     `);
+    await prisma.$executeRawUnsafe(`
+      INSERT INTO "foundation_jobs" (
+        "id", "kind", "payload", "status", "ticket_id",
+        "locked_at", "last_error"
+      )
+      SELECT
+        gen_random_uuid(), 'process_payment', '{"cardSuffix":"0003"}',
+        CASE WHEN "status" = 'confirmed' THEN 'processing' ELSE 'pending' END,
+        "id",
+        CASE WHEN "status" = 'confirmed' THEN CURRENT_TIMESTAMP ELSE NULL END,
+        CASE WHEN "status" = 'confirmed' THEN 'lease previous owner' ELSE NULL END
+      FROM "tickets"
+      WHERE "event_id" = '${historicalCancelledEventId}'
+        AND "status" IN ('confirmed', 'pending')
+    `);
     const cancellationMigration = await readFile(
       new URL(
         '../../apps/backend/prisma/migrations/20261210173000_event_cancellation/migration.sql',
@@ -212,6 +227,40 @@ describe('event cancellation migration', () => {
       { code: 'F08-BACKFILL-DECLINED', status: 'declined' },
       { code: 'F08-BACKFILL-PENDING', status: 'cancelled' },
       { code: 'F08-BACKFILL-REFUNDED', status: 'refunded' },
+    ]);
+    const jobs = await prisma.$queryRawUnsafe<
+      Array<{
+        status: string;
+        locked_at: Date | null;
+        lease_expires_at: Date | null;
+        completed_at: Date | null;
+        last_error: string | null;
+      }>
+    >(`
+      SELECT status, locked_at, lease_expires_at, completed_at, last_error
+      FROM foundation_jobs
+      WHERE ticket_id IN (
+        SELECT id
+        FROM tickets
+        WHERE event_id = '${historicalCancelledEventId}'
+      )
+      ORDER BY created_at
+    `);
+    expect(jobs).toEqual([
+      {
+        status: 'completed',
+        locked_at: null,
+        lease_expires_at: null,
+        completed_at: new Date('2026-12-09T18:00:00.000Z'),
+        last_error: null,
+      },
+      {
+        status: 'completed',
+        locked_at: null,
+        lease_expires_at: null,
+        completed_at: new Date('2026-12-09T18:00:00.000Z'),
+        last_error: null,
+      },
     ]);
   });
 

@@ -50,6 +50,19 @@ INNER JOIN "events" AS "event"
 WHERE "event"."status" = 'cancelled'
   AND "ticket"."status" IN ('confirmed', 'pending');
 
+UPDATE "foundation_jobs" AS "job"
+SET
+  "status" = 'completed',
+  "locked_at" = NULL,
+  "lease_expires_at" = NULL,
+  "completed_at" = "event"."cancelled_at",
+  "last_error" = NULL
+FROM "f08_cancelled_ticket_transitions" AS "transition"
+INNER JOIN "events" AS "event"
+  ON "event"."id" = "transition"."event_id"
+WHERE "job"."ticket_id" = "transition"."ticket_id"
+  AND "job"."status" <> 'completed';
+
 UPDATE "tickets" AS "ticket"
 SET
   "status" = CASE

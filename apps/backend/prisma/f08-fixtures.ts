@@ -13,7 +13,7 @@ export const f08EventFixtures = [
     startsAt: new Date('2027-01-10T18:00:00.000Z'),
     location: 'F08 - cancellable',
     capacity: 10,
-    occupiedSeats: 3,
+    occupiedSeats: 2,
     priceCents: 10_000,
     status: 'published',
   },

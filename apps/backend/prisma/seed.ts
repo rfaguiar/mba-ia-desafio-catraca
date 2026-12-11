@@ -276,6 +276,11 @@ async function seed(): Promise<void> {
       });
     }
 
+    await materializeCancellationSnapshots(
+      transaction,
+      [...eventFixtures, ...f04EventFixtures],
+    );
+
     const pendingFixture = f05TicketFixtures[0];
     await transaction.foundationJob.upsert({
       where: { id: f05PendingPaymentJobId },
@@ -338,6 +343,7 @@ async function seedF06Fixtures(seedStartedAt: Date): Promise<void> {
     await transaction.ticket.deleteMany({
       where: { eventId: { in: f06EventIds } },
     });
+    await deleteCancellationSnapshots(transaction, f06EventIds);
     await transaction.event.deleteMany({
       where: { id: { in: f06EventIds } },
     });
@@ -388,6 +394,10 @@ async function seedF06Fixtures(seedStartedAt: Date): Promise<void> {
         createdAt: seedStartedAt,
       },
     });
+    await materializeCancellationSnapshots(
+      transaction,
+      f06EventFixtures,
+    );
   });
 }
 
@@ -419,18 +429,7 @@ async function seedF08Fixtures(): Promise<void> {
     await transaction.ticket.deleteMany({
       where: { eventId: { in: eventIds } },
     });
-    await transaction.$executeRawUnsafe(
-      'ALTER TABLE "event_cancellation_events" DISABLE TRIGGER "trg_event_cancellation_events_append_only"',
-    );
-    try {
-      await transaction.eventCancellationEvent.deleteMany({
-        where: { eventId: { in: eventIds } },
-      });
-    } finally {
-      await transaction.$executeRawUnsafe(
-        'ALTER TABLE "event_cancellation_events" ENABLE TRIGGER "trg_event_cancellation_events_append_only"',
-      );
-    }
+    await deleteCancellationSnapshots(transaction, eventIds);
     await transaction.event.deleteMany({
       where: { id: { in: eventIds } },
     });
@@ -563,6 +562,63 @@ async function upsertEventFixture(
     create: { id: fixture.id, ...values },
     update,
   });
+}
+
+async function materializeCancellationSnapshots(
+  transaction: Prisma.TransactionClient,
+  fixtures: ReadonlyArray<EventFixture>,
+): Promise<void> {
+  for (const fixture of fixtures) {
+    if (fixture.status !== 'cancelled') continue;
+
+    const event = await transaction.event.findUniqueOrThrow({
+      where: { id: fixture.id },
+      select: { cancelledAt: true, cancelledById: true },
+    });
+    if (!event.cancelledAt || !event.cancelledById) {
+      throw new Error(
+        `Cancelled fixture ${fixture.id} is missing cancellation data`,
+      );
+    }
+    const [refundedCount, cancelledCount] = await Promise.all([
+      transaction.ticket.count({
+        where: { eventId: fixture.id, status: 'refunded' },
+      }),
+      transaction.ticket.count({
+        where: { eventId: fixture.id, status: 'cancelled' },
+      }),
+    ]);
+    await transaction.eventCancellationEvent.upsert({
+      where: { eventId: fixture.id },
+      create: {
+        id: fixture.id,
+        eventId: fixture.id,
+        actorId: event.cancelledById,
+        cancelledAt: event.cancelledAt,
+        refundedCount,
+        cancelledCount,
+      },
+      update: {},
+    });
+  }
+}
+
+async function deleteCancellationSnapshots(
+  transaction: Prisma.TransactionClient,
+  eventIds: string[],
+): Promise<void> {
+  await transaction.$executeRawUnsafe(
+    'ALTER TABLE "event_cancellation_events" DISABLE TRIGGER "trg_event_cancellation_events_append_only"',
+  );
+  try {
+    await transaction.eventCancellationEvent.deleteMany({
+      where: { eventId: { in: eventIds } },
+    });
+  } finally {
+    await transaction.$executeRawUnsafe(
+      'ALTER TABLE "event_cancellation_events" ENABLE TRIGGER "trg_event_cancellation_events_append_only"',
+    );
+  }
 }
 
 function f04PaymentAvailableAt(

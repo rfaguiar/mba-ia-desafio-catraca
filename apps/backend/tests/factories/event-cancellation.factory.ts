@@ -49,7 +49,9 @@ export function createEventCancellationFactory(prisma: PrismaClient) {
           location: `F08 factory - ${input.handle}`,
           capacity: Math.max(10, input.tickets.length),
           occupiedSeats:
-            input.eventStatus === 'cancelled' ? 0 : input.tickets.length,
+            input.eventStatus === 'cancelled'
+              ? 0
+              : countOccupiedTickets(input.tickets),
           priceCents: 10_000,
           status: input.eventStatus,
           cancelledAt,
@@ -148,10 +150,20 @@ export function createEventCancellationFactory(prisma: PrismaClient) {
           await enableCancellationEventTrigger(transaction);
         }
         await transaction.foundationJob.deleteMany({
-          where: { ticketId: { in: ids.tickets } },
+          where: {
+            OR: [
+              { ticketId: { in: ids.tickets } },
+              { ticket: { eventId: { in: ids.events } } },
+            ],
+          },
         });
         await transaction.ticket.deleteMany({
-          where: { id: { in: ids.tickets } },
+          where: {
+            OR: [
+              { id: { in: ids.tickets } },
+              { eventId: { in: ids.events } },
+            ],
+          },
         });
         await transaction.event.deleteMany({
           where: { id: { in: ids.events } },
@@ -161,6 +173,14 @@ export function createEventCancellationFactory(prisma: PrismaClient) {
       eventIds.clear();
     },
   };
+}
+
+function countOccupiedTickets(
+  tickets: ScenarioInput['tickets'],
+): number {
+  return tickets.filter(
+    ({ status }) => status === 'pending' || status === 'confirmed',
+  ).length;
 }
 
 async function disableCancellationEventTrigger(

@@ -49,6 +49,15 @@ afterAll(async () => {
 
 test('keeps F08 fixtures opt-in and reproducible when activated', async () => {
   await runSeed({ databaseUrl });
+  await expect(prisma.eventCancellationEvent.findUnique({
+    where: {
+      eventId: '00000000-0000-4000-8000-000000000104',
+    },
+  })).resolves.toMatchObject({
+    type: 'event.cancelled.v1',
+    refundedCount: 0,
+    cancelledCount: 0,
+  });
   await expect(
     prisma.event.count({
       where: { id: { in: f08EventFixtures.map(({ id }) => id) } },
@@ -66,6 +75,29 @@ test('keeps F08 fixtures opt-in and reproducible when activated', async () => {
   });
   await expect(fixtureSnapshot()).resolves.toEqual(firstSnapshot);
 });
+
+test('materializes and resets cancelled F06 fixtures with durable snapshots',
+  async () => {
+    await runSeed({ resetF06Fixtures: true, databaseUrl });
+    const cancelledEvent = await prisma.event.findUniqueOrThrow({
+      where: { id: '00000000-0000-4000-8000-000000001705' },
+      select: { id: true },
+    });
+
+    await expect(
+      prisma.eventCancellationEvent.findUnique({
+        where: { eventId: cancelledEvent.id },
+      }),
+    ).resolves.toMatchObject({
+      type: 'event.cancelled.v1',
+      refundedCount: 0,
+      cancelledCount: 0,
+    });
+    await expect(runSeed({
+      resetF06Fixtures: true,
+      databaseUrl,
+    })).resolves.toBeUndefined();
+  });
 
 test('loads F08 test configuration and declarative transition matrix', async () => {
   expect(config).toMatchObject({
@@ -276,6 +308,24 @@ test('factory materializes and cleans isolated cancellation states', async () =>
     });
   } finally {
     await factory.cleanup();
+  }
+
+  const publishedFactory = createEventCancellationFactory(prisma);
+  try {
+    const scenario = await publishedFactory.createScenario({
+      handle: 'factory-active-occupancy',
+      eventStatus: 'published',
+      tickets: [
+        { handle: 'confirmed', status: 'confirmed' },
+        { handle: 'pending', status: 'pending' },
+        { handle: 'declined', status: 'declined' },
+        { handle: 'cancelled', status: 'cancelled' },
+        { handle: 'refunded', status: 'refunded' },
+      ],
+    });
+    expect(scenario.event.occupiedSeats).toBe(2);
+  } finally {
+    await publishedFactory.cleanup();
   }
 
   await expect(
