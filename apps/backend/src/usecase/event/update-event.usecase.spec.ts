@@ -82,6 +82,37 @@ describe('UpdateEventUseCase', () => {
     expect(repository.save).not.toHaveBeenCalled();
   });
 
+  test('does not mutate or persist a cancelled event', async () => {
+    const event = Event.restore({
+      id: '9d75a8aa-9a2d-4a93-89f4-7522e4ef08dd',
+      ownerId: organizer.id,
+      name: 'Evento cancelado',
+      startsAt: new Date('2026-12-20T21:00:00.000Z'),
+      location: 'Local válido',
+      capacity: 10,
+      occupiedSeats: 0,
+      priceCents: 10000,
+      status: 'cancelled',
+      cancelledAt: new Date('2026-12-06T13:00:00.000Z'),
+      createdAt: now,
+      updatedAt: new Date('2026-12-06T13:00:00.000Z'),
+    });
+    const repository = createRepository([event]);
+
+    await expect(
+      createUseCase(repository).execute({
+        principal: organizer,
+        eventId: event.id,
+        name: 'Não alterar',
+      }),
+    ).rejects.toMatchObject({
+      code: 'event_not_operable',
+      status: 409,
+    });
+    expect(event.name).toBe('Evento cancelado');
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
   test('returns occupancy reloaded after the conditional update', async () => {
     const stale = createEvent();
     const current = Event.restore({

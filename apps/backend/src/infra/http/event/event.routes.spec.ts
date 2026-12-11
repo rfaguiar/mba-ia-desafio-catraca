@@ -38,6 +38,12 @@ const eventOutput = {
   availableSeats: 80,
   priceCents: 10000,
   status: 'draft' as const,
+  cancelledAt: null,
+  refundedCount: 0,
+  isEditable: true,
+  isPublishable: true,
+  canSell: false,
+  canCheckIn: false,
   managementUrl:
     '/organizer/events/9d75a8aa-9a2d-4a93-89f4-7522e4ef08dd',
 };

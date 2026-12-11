@@ -1,4 +1,7 @@
-import { InvalidTicketStatusError } from './errors.js';
+import {
+  InvalidTicketStatusError,
+  TicketNotOperableError,
+} from './errors.js';
 
 export const ticketStatuses = [
   'pending',
@@ -30,6 +33,26 @@ export class TicketStatus {
 
   static declined(): TicketStatus {
     return new TicketStatus('declined');
+  }
+
+  confirm(): TicketStatus {
+    if (this.value !== 'pending') throw new TicketNotOperableError();
+    return new TicketStatus('confirmed');
+  }
+
+  decline(): TicketStatus {
+    if (this.value !== 'pending') throw new TicketNotOperableError();
+    return new TicketStatus('declined');
+  }
+
+  cancel(): TicketStatus {
+    if (this.value !== 'pending') throw new TicketNotOperableError();
+    return new TicketStatus('cancelled');
+  }
+
+  refund(): TicketStatus {
+    if (this.value !== 'confirmed') throw new TicketNotOperableError();
+    return new TicketStatus('refunded');
   }
 
   equals(other: TicketStatus): boolean {

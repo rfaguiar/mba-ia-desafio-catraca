@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
+  cancelEvent,
   createEvent,
   publishEvent,
   updateEvent,
@@ -81,6 +82,97 @@ describe('event API browser client', () => {
     });
   });
 
+  test('cancels an event with explicit confirmation and exact output', async () => {
+    const cancellation = {
+        eventId: 'event-1',
+        status: 'cancelled',
+        cancelledAt: '2027-01-10T18:00:00.000Z',
+        refundedCount: 2,
+        cancelledCount: 1,
+        availableSeats: 0,
+        revenueCents: 0,
+        idempotent: false,
+    } as const;
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json(cancellation),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(cancelEvent('event 1')).resolves.toEqual(cancellation);
+
+    const [url, init] = fetchMock.mock.calls[0] as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe('/api/organizer/events/event%201/cancel');
+    expect(init).toMatchObject({
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    expect(new Headers(init.headers).get('content-type')).toBe(
+      'application/json',
+    );
+    expect(init.body).toBe(JSON.stringify({ confirmed: true }));
+  });
+
+  test('preserves cancellation errors exactly', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json(
+          { error: 'event_not_operable' },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    await expect(cancelEvent('event-1')).rejects.toMatchObject({
+      name: 'EventApiError',
+      status: 409,
+      code: 'event_not_operable',
+      fields: {},
+    });
+  });
+
+  test.each([
+    { ...cancellationOutput, status: 'published' },
+    { ...cancellationOutput, refundedCount: -1 },
+    { ...cancellationOutput, availableSeats: 1 },
+    { ...cancellationOutput, cancelledAt: 'invalid' },
+  ])('rejects an invalid cancellation response', async (body) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json(body)),
+    );
+
+    await expect(cancelEvent('event-1')).rejects.toMatchObject({
+      status: 502,
+      code: 'invalid_backend_response',
+    });
+  });
+
+  test('preserves terminal status in defensive catalog output', async () => {
+    const { readPublicEvents } = await import('../lib/event-api.js');
+
+    expect(readPublicEvents([{
+      ...cancellationOutput,
+      id: 'event-1',
+      name: 'Evento terminal',
+      startsAt: '2027-01-20T21:00:00.000Z',
+      location: 'Sala A',
+      priceCents: 10_000,
+    }])).toEqual([{
+      id: 'event-1',
+      name: 'Evento terminal',
+      startsAt: '2027-01-20T21:00:00.000Z',
+      location: 'Sala A',
+      priceCents: 10_000,
+      availableSeats: 0,
+      status: 'cancelled',
+    }]);
+  });
+
   test('preserves the capacity conflict minimum', async () => {
     vi.stubGlobal(
       'fetch',
@@ -120,4 +212,15 @@ const eventOutput = {
   availableSeats: 10,
   status: 'draft',
   managementUrl: '/organizer/events/event-1',
+};
+
+const cancellationOutput = {
+  eventId: 'event-1',
+  status: 'cancelled',
+  cancelledAt: '2027-01-10T18:00:00.000Z',
+  refundedCount: 1,
+  cancelledCount: 1,
+  availableSeats: 0,
+  revenueCents: 0,
+  idempotent: false,
 };

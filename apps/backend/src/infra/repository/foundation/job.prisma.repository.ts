@@ -109,9 +109,34 @@ export class JobPrismaRepository implements JobRepository {
           : {}),
       },
     });
-    if (result.count !== 1) {
-      throw new Error('Foundation job completion rejected an obsolete claim');
+    if (result.count === 1) return;
+
+    const completed = await this.prisma.foundationJob.findUnique({
+      where: { id },
+      select: {
+        attempts: true,
+        status: true,
+      },
+    });
+    if (
+      completed?.attempts === attempt &&
+      completed.status === 'completed'
+    ) {
+      if (gatewayCompletedAt) {
+        await this.prisma.foundationJob.updateMany({
+          where: {
+            id,
+            attempts: attempt,
+            status: 'completed',
+            gatewayCompletedAt: null,
+          },
+          data: { gatewayCompletedAt },
+        });
+      }
+      return;
     }
+
+    throw new Error('Foundation job completion rejected an obsolete claim');
   }
 
   async fail(

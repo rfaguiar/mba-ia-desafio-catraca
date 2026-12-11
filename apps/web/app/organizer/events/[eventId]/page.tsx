@@ -7,8 +7,12 @@ import {
   requireOrganizer,
 } from '../../organizer-layout';
 import { EditEventForm } from './edit-event-form';
+import { EventManagementActions } from './event-management-actions';
+import { CancelledEventSummary } from './cancelled-event-summary';
+import { CancelledCheckInProbeIfAvailable } from './cancelled-check-in-probe-if-available';
 import { PublishEventButton } from './publish-event-button';
 import { CheckInPanel } from './check-in-panel';
+import { OperationalCounters } from './operational-counters';
 
 type OrganizerEventPageProps = {
   params: Promise<{ eventId: string }>;
@@ -53,13 +57,25 @@ export default async function OrganizerEventPage({
       <OrganizerLayout name={session.name}>
         <article>
           <h2>{resource.name}</h2>
-          {dashboard ? (
-            <CheckInPanel
-              eventId={resource.id}
-              initialDashboard={dashboard}
-            />
-          ) : null}
-          <p className="status">{eventStatusLabel(resource.status)}</p>
+          {resource.status === 'cancelled' ? (
+            <>
+              <CancelledEventSummary event={resource} />
+              {dashboard ? (
+                <OperationalCounters dashboard={dashboard} />
+              ) : null}
+              <CancelledCheckInProbeIfAvailable eventId={resource.id} />
+            </>
+          ) : (
+            <>
+              {dashboard ? (
+                <CheckInPanel
+                  eventId={resource.id}
+                  initialDashboard={dashboard}
+                />
+              ) : null}
+              <p className="status">{eventStatusLabel(resource.status)}</p>
+            </>
+          )}
           {editing ? (
             <EditEventForm event={resource} />
           ) : (
@@ -88,6 +104,11 @@ export default async function OrganizerEventPage({
               {resource.status === 'draft' ? (
                 <PublishEventButton eventId={resource.id} />
               ) : null}
+              <EventManagementActions event={{
+                id: resource.id,
+                managementUrl: resource.managementUrl,
+                status: resource.status,
+              }} />
             </>
           )}
           <Link href="/organizer">Voltar à lista</Link>
@@ -110,6 +131,6 @@ function eventStatusLabel(
   status: 'draft' | 'published' | 'cancelled',
 ): string {
   if (status === 'published') return 'Publicado';
-  if (status === 'cancelled') return 'Cancelado';
+  if (status === 'cancelled') return 'Evento cancelado';
   return 'Rascunho';
 }

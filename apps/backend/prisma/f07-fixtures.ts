@@ -1,3 +1,5 @@
+import type { Prisma } from '../generated/client/client.js';
+
 export const f07EventFixtures = [
   {
     id: '00000000-0000-4000-8000-000000007001',
@@ -114,6 +116,16 @@ export async function materializeF07Fixtures(
     await transaction.ticket.deleteMany({
       where: { eventId: { in: eventIds } },
     });
+    await transaction.$executeRawUnsafe(
+      'ALTER TABLE "event_cancellation_events" DISABLE TRIGGER "trg_event_cancellation_events_append_only"',
+    );
+    const uuids = eventIds.map((id) => `'${id}'::uuid`).join(', ');
+    await transaction.$executeRawUnsafe(
+      `DELETE FROM "event_cancellation_events" WHERE "event_id" IN (${uuids})`,
+    );
+    await transaction.$executeRawUnsafe(
+      'ALTER TABLE "event_cancellation_events" ENABLE TRIGGER "trg_event_cancellation_events_append_only"',
+    );
     await transaction.event.deleteMany({ where: { id: { in: eventIds } } });
   }
 
@@ -130,6 +142,8 @@ export async function materializeF07Fixtures(
       occupiedSeats: fixture.occupiedSeats,
       priceCents: fixture.priceCents,
       status: fixture.status,
+      cancelledAt: fixture.status === 'cancelled' ? now : null,
+      cancelledById: fixture.status === 'cancelled' ? owner.id : null,
     };
     await transaction.event.upsert({
       where: { id: fixture.id },
@@ -137,7 +151,6 @@ export async function materializeF07Fixtures(
       update: reset ? values : {},
     });
   }
-
   for (const fixture of f07TicketFixtures) {
     const values = {
       eventId: fixture.eventId,
@@ -157,6 +170,26 @@ export async function materializeF07Fixtures(
       update: reset ? values : {},
     });
   }
-}
-import type { Prisma } from '../generated/client/client.js';
 
+  const cancelledFixture = f07EventFixtures.find(
+    ({ status }) => status === 'cancelled',
+  );
+  if (!cancelledFixture) {
+    throw new Error('F07 cancelled event fixture is missing');
+  }
+  const cancelledOwner = await transaction.user.findUniqueOrThrow({
+    where: { email: cancelledFixture.ownerEmail },
+  });
+  await transaction.eventCancellationEvent.upsert({
+    where: { eventId: cancelledFixture.id },
+    create: {
+      id: cancelledFixture.id,
+      eventId: cancelledFixture.id,
+      actorId: cancelledOwner.id,
+      cancelledAt: now,
+      refundedCount: 0,
+      cancelledCount: 0,
+    },
+    update: {},
+  });
+}

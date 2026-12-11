@@ -476,9 +476,18 @@ describe('event creation and owner list API', () => {
     expect(foreignPublish.status).toBe(404);
     expect(await foreignPublish.json()).toEqual({ error: 'not_found' });
 
+    const foreignRow = await prisma.event.findUniqueOrThrow({
+      where: { id: foreign.id },
+      select: { ownerId: true },
+    });
     await prisma.event.update({
       where: { id: foreign.id },
-      data: { status: 'cancelled' },
+      data: {
+        status: 'cancelled',
+        cancelledAt: new Date(),
+        cancelledById: foreignRow.ownerId,
+        occupiedSeats: 0,
+      },
     });
     const cancelledPublish = await publishEvent(organizerB, foreign.id);
     expect(cancelledPublish.status).toBe(409);
@@ -543,9 +552,18 @@ describe('event creation and owner list API', () => {
       where: { id: published.id },
       data: { occupiedSeats: 3 },
     });
+    const cancelledOwner = await prisma.event.findUniqueOrThrow({
+      where: { id: cancelled.id },
+      select: { ownerId: true },
+    });
     await prisma.event.update({
       where: { id: cancelled.id },
-      data: { status: 'cancelled' },
+      data: {
+        status: 'cancelled',
+        cancelledAt: new Date(),
+        cancelledById: cancelledOwner.ownerId,
+        occupiedSeats: 0,
+      },
     });
 
     const response = await fetch(`${backendBaseUrl}/api/events`);

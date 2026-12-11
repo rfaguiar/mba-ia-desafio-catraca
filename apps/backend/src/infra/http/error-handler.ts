@@ -18,7 +18,7 @@ export function toHttpResponse(
   error: unknown,
   context: HttpErrorContext = {},
 ): HttpResponse {
-  if (isPartnerPurchaseParsingError(error, context)) {
+  if (requiresStableInvalidRequest(error, context)) {
     return {
       status: 422,
       body: { error: 'invalid_request' },
@@ -107,21 +107,25 @@ function clientErrorCode(status: number): string {
   return 'request_error';
 }
 
-function isPartnerPurchaseParsingError(
+function requiresStableInvalidRequest(
   error: unknown,
   context: HttpErrorContext,
 ): boolean {
-  if (
-    context.method !== 'POST' ||
-    !/^\/api\/partner\/events\/[^/]+\/purchases(?:\?|$)/u.test(
-      context.path ?? '',
-    )
-  ) {
-    return false;
-  }
+  if (context.method !== 'POST') return false;
+  const path = context.path ?? '';
   if (!error || typeof error !== 'object') return false;
   const code = Reflect.get(error, 'code');
-  return (
+  const cancellationRoute =
+    /^\/api\/organizer\/events\/[^/]+\/cancel(?:\?|$)/u.test(path);
+  if (cancellationRoute) {
+    return (
+      code === 'FST_ERR_CTP_INVALID_JSON_BODY' ||
+      code === 'FST_ERR_CTP_EMPTY_JSON_BODY'
+    );
+  }
+  const partnerPurchaseRoute =
+    /^\/api\/partner\/events\/[^/]+\/purchases(?:\?|$)/u.test(path);
+  return partnerPurchaseRoute && (
     code === 'FST_ERR_CTP_INVALID_JSON_BODY' ||
     code === 'FST_ERR_CTP_EMPTY_JSON_BODY' ||
     code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE'

@@ -23,6 +23,8 @@ const ownedEvent: OwnedEventReadModel = {
   occupiedSeats: 3,
   priceCents: 10000,
   status: 'published',
+  cancelledAt: null,
+  refundedCount: 0,
   createdAt: new Date('2026-12-06T12:00:00.000Z'),
   updatedAt: new Date('2026-12-06T13:00:00.000Z'),
 };
@@ -46,6 +48,12 @@ describe('GetOwnerEventUseCase', () => {
       availableSeats: 7,
       priceCents: 10000,
       status: 'published',
+      cancelledAt: null,
+      refundedCount: 0,
+      isEditable: true,
+      isPublishable: false,
+      canSell: true,
+      canCheckIn: true,
       managementUrl: `/organizer/events/${ownedEvent.id}`,
     });
     expect(queries.getOwned).toHaveBeenCalledWith(

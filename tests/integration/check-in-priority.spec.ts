@@ -67,7 +67,12 @@ describe('persisted check-in priority', () => {
   afterAll(async () => {
     await prisma.event.update({
       where: { id: operational.id },
-      data: { status: 'published' },
+      data: {
+        status: 'published',
+        occupiedSeats: 3,
+        cancelledAt: null,
+        cancelledById: null,
+      },
     });
     await prisma.ticket.update({
       where: { id: unusedTicket.id },
@@ -190,7 +195,12 @@ describe('persisted check-in priority', () => {
     const cancellation = prisma.$transaction(async (transaction) => {
       await transaction.event.update({
         where: { id: operational.id },
-        data: { status: 'cancelled' },
+        data: {
+          status: 'cancelled',
+          occupiedSeats: 0,
+          cancelledAt: new Date(),
+          cancelledById: ownerId,
+        },
       });
       announceLock();
       await keepLock;

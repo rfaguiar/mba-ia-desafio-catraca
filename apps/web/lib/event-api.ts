@@ -11,6 +11,24 @@ export type OrganizerEvent = {
   priceCents: number;
   status: EventStatus;
   managementUrl: string;
+  cancelledAt: string | null;
+  refundedCount: number;
+  revenueCents?: number;
+  isEditable: boolean;
+  isPublishable: boolean;
+  canSell: boolean;
+  canCheckIn: boolean;
+};
+
+export type CancelEventOutput = {
+  eventId: string;
+  status: 'cancelled';
+  cancelledAt: string;
+  refundedCount: number;
+  cancelledCount: number;
+  availableSeats: 0;
+  revenueCents: 0;
+  idempotent: boolean;
 };
 
 export type PublicEvent = {
@@ -20,6 +38,7 @@ export type PublicEvent = {
   location: string;
   priceCents: number;
   availableSeats: number;
+  status?: EventStatus;
 };
 
 export type CreateEventInput = {
@@ -75,6 +94,45 @@ export async function publishEvent(
   );
 }
 
+export async function checkInProbe(
+  eventId: string,
+  code: string,
+): Promise<string> {
+  const response = await fetch(
+    `/api/f08/events/${encodeURIComponent(eventId)}/check-in-probe`,
+    {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code }),
+    },
+  );
+  const body = await response.json() as { message?: unknown };
+  const allowedDecision =
+    response.ok || response.status === 409 || response.status === 422;
+  if (
+    !allowedDecision ||
+    typeof body.message !== 'string' ||
+    body.message.trim().length === 0
+  ) {
+    throw new EventApiError(response.status, 'invalid_backend_response');
+  }
+  return body.message;
+}
+
+export async function cancelEvent(
+  eventId: string,
+): Promise<CancelEventOutput> {
+  const body = await requestEventApi<unknown>(
+    `/api/organizer/events/${encodeURIComponent(eventId)}/cancel`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ confirmed: true }),
+    },
+  );
+  return readCancelEventOutput(body);
+}
+
 export function readPublicEvents(body: unknown): PublicEvent[] {
   if (!Array.isArray(body)) {
     throw new EventApiError(502, 'invalid_backend_response');
@@ -93,18 +151,68 @@ function readPublicEvent(body: unknown): PublicEvent {
   const location = Reflect.get(body, 'location');
   const priceCents = Reflect.get(body, 'priceCents');
   const availableSeats = Reflect.get(body, 'availableSeats');
+  const status = Reflect.get(body, 'status');
   if (
     typeof id !== 'string' ||
     typeof name !== 'string' ||
     typeof startsAt !== 'string' ||
     typeof location !== 'string' ||
     typeof priceCents !== 'number' ||
-    typeof availableSeats !== 'number'
+    typeof availableSeats !== 'number' ||
+    (status !== undefined && !isEventStatus(status))
   ) {
     throw new EventApiError(502, 'invalid_backend_response');
   }
 
-  return { id, name, startsAt, location, priceCents, availableSeats };
+  return {
+    id,
+    name,
+    startsAt,
+    location,
+    priceCents,
+    availableSeats,
+    ...(status === undefined ? {} : { status }),
+  };
+}
+
+function readCancelEventOutput(body: unknown): CancelEventOutput {
+  if (!body || typeof body !== 'object') {
+    throw new EventApiError(502, 'invalid_backend_response');
+  }
+
+  const eventId = Reflect.get(body, 'eventId');
+  const status = Reflect.get(body, 'status');
+  const cancelledAt = Reflect.get(body, 'cancelledAt');
+  const refundedCount = Reflect.get(body, 'refundedCount');
+  const cancelledCount = Reflect.get(body, 'cancelledCount');
+  const availableSeats = Reflect.get(body, 'availableSeats');
+  const revenueCents = Reflect.get(body, 'revenueCents');
+  const idempotent = Reflect.get(body, 'idempotent');
+
+  if (
+    typeof eventId !== 'string' ||
+    status !== 'cancelled' ||
+    typeof cancelledAt !== 'string' ||
+    Number.isNaN(Date.parse(cancelledAt)) ||
+    !isNonNegativeInteger(refundedCount) ||
+    !isNonNegativeInteger(cancelledCount) ||
+    availableSeats !== 0 ||
+    revenueCents !== 0 ||
+    typeof idempotent !== 'boolean'
+  ) {
+    throw new EventApiError(502, 'invalid_backend_response');
+  }
+
+  return {
+    eventId,
+    status,
+    cancelledAt,
+    refundedCount,
+    cancelledCount,
+    availableSeats,
+    revenueCents,
+    idempotent,
+  };
 }
 
 async function requestEventApi<T>(
@@ -146,4 +254,16 @@ export function toEventApiError(
 function isStringRecord(value: unknown): value is Record<string, string> {
   if (!value || typeof value !== 'object') return false;
   return Object.values(value).every((item) => typeof item === 'string');
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 0;
+}
+
+function isEventStatus(value: unknown): value is EventStatus {
+  return value === 'draft' ||
+    value === 'published' ||
+    value === 'cancelled';
 }

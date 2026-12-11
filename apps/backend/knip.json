@@ -1,6 +1,11 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["quality.ts", "src/main.ts", "tests/factories/*.factory.ts"],
+  "entry": [
+    "quality.ts",
+    "src/main.ts",
+    "src/infra/repository/event/event-cancellation.prisma-repository.ts",
+    "tests/factories/*.factory.ts"
+  ],
   "project": ["src/**/*.ts", "tests/**/*.ts"],
   "ignoreDependencies": ["@prisma/client", "@types/pg", "pg"],
   "ignoreBinaries": ["depcruise", "eslint", "knip", "madge", "tsc", "vitest"],

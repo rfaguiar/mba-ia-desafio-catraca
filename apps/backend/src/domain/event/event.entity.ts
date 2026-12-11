@@ -3,6 +3,7 @@ import { EventCapacity } from './event-capacity.vo.js';
 import { EventId } from './event-id.vo.js';
 import { EventLocation } from './event-location.vo.js';
 import { EventName } from './event-name.vo.js';
+import { EventOperabilityPolicy } from './event-operability.policy.js';
 import { EventPrice } from './event-price.vo.js';
 import {
   EventStatus,
@@ -11,6 +12,7 @@ import {
 import {
   EventNotOperableError,
   EventStartNotInFutureError,
+  InvalidEventCancellationError,
 } from './errors.js';
 
 type CreateEventInput = {
@@ -35,6 +37,7 @@ type RestoreEventInput = {
   status: string;
   createdAt: Date;
   updatedAt: Date;
+  cancelledAt?: Date | null;
 };
 
 type UpdateEventInput = {
@@ -54,11 +57,12 @@ export class Event {
     private _startsAt: Date,
     private _location: EventLocation,
     private _capacity: EventCapacity,
-    private readonly _occupiedSeats: number,
+    private _occupiedSeats: number,
     private _price: EventPrice,
     private _status: EventStatus,
     private readonly _createdAt: Date,
     private _updatedAt: Date,
+    private _cancelledAt: Date | null,
   ) {}
 
   static create(input: CreateEventInput): Event {
@@ -81,6 +85,7 @@ export class Event {
       EventStatus.draft(),
       new Date(input.now),
       new Date(input.now),
+      null,
     );
   }
 
@@ -97,11 +102,16 @@ export class Event {
       EventStatus.create(input.status),
       new Date(input.createdAt),
       new Date(input.updatedAt),
+      input.cancelledAt === undefined || input.cancelledAt === null
+        ? null
+        : new Date(input.cancelledAt),
     );
   }
 
   update(input: UpdateEventInput): void {
-    if (this.status === 'cancelled') throw new EventNotOperableError();
+    if (!EventOperabilityPolicy.canEdit(this.status)) {
+      throw new EventNotOperableError();
+    }
 
     const startsAt = input.startsAt ?? this.startsAt;
     if (
@@ -137,6 +147,18 @@ export class Event {
     this._updatedAt = new Date(now);
   }
 
+  cancel(cancelledAt: Date): void {
+    const cancellationInstant = new Date(cancelledAt);
+    if (Number.isNaN(cancellationInstant.getTime())) {
+      throw new InvalidEventCancellationError();
+    }
+
+    this._status = this._status.cancel();
+    this._occupiedSeats = 0;
+    this._cancelledAt = cancellationInstant;
+    this._updatedAt = cancellationInstant;
+  }
+
   get id(): string {
     return this._id.value;
   }
@@ -166,6 +188,7 @@ export class Event {
   }
 
   get availableSeats(): number {
+    if (this.status === 'cancelled') return 0;
     return this.capacity - this.occupiedSeats;
   }
 
@@ -183,6 +206,10 @@ export class Event {
 
   get updatedAt(): Date {
     return new Date(this._updatedAt);
+  }
+
+  get cancelledAt(): Date | null {
+    return this._cancelledAt === null ? null : new Date(this._cancelledAt);
   }
 
   toJSON(): never {

@@ -270,6 +270,56 @@ describe('authentication BFF', () => {
     );
   });
 
+  test('forwards cancellation through the generic BFF unchanged', async () => {
+    const cancellation = {
+      eventId: 'event-1',
+      status: 'cancelled',
+      cancelledAt: '2027-01-10T18:00:00.000Z',
+      refundedCount: 2,
+      cancelledCount: 1,
+      availableSeats: 0,
+      revenueCents: 0,
+      idempotent: false,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json(cancellation)),
+    );
+
+    const response = await POST(
+      new Request(
+        'http://127.0.0.1:3000/api/organizer/events/event-1/cancel',
+        {
+          method: 'POST',
+          headers: {
+            host: '127.0.0.1:3000',
+            origin: 'http://127.0.0.1:3000',
+            cookie: 'tracking=public; catraca_session=opaque-token',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({ confirmed: true }),
+        },
+      ),
+      context(['organizer', 'events', 'event-1', 'cancel']),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(cancellation);
+    const [target, init] = vi.mocked(fetch).mock.calls[0] as [
+      URL,
+      RequestInit,
+    ];
+    expect(target.href).toBe(
+      'http://127.0.0.1:4000/api/organizer/events/event-1/cancel',
+    );
+    const headers = new Headers(init.headers);
+    expect(headers.get('cookie')).toBe('catraca_session=opaque-token');
+    expect(headers.get('origin')).toBe('http://127.0.0.1:3000');
+    expect(await new Response(init.body).text()).toBe(
+      JSON.stringify({ confirmed: true }),
+    );
+  });
+
   test('never returns the internal backend URL in a redirect', async () => {
     vi.stubGlobal(
       'fetch',

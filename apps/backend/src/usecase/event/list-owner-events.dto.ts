@@ -16,6 +16,12 @@ export type OwnerEventSummary = {
   availableSeats: number;
   priceCents: number;
   status: EventStatusValue;
+  cancelledAt: string | null;
+  refundedCount: number;
+  isEditable: boolean;
+  isPublishable: boolean;
+  canSell: boolean;
+  canCheckIn: boolean;
   managementUrl: string;
 };
 
@@ -31,9 +37,17 @@ export function toOwnerEventSummary(
     location: event.location,
     capacity: event.capacity,
     occupiedSeats: event.occupiedSeats,
-    availableSeats: event.capacity - event.occupiedSeats,
+    availableSeats: event.status === 'cancelled'
+      ? 0
+      : event.capacity - event.occupiedSeats,
     priceCents: event.priceCents,
     status: event.status,
+    cancelledAt: event.cancelledAt?.toISOString() ?? null,
+    refundedCount: event.refundedCount,
+    isEditable: event.status !== 'cancelled',
+    isPublishable: event.status === 'draft',
+    canSell: event.status === 'published',
+    canCheckIn: event.status === 'published',
     managementUrl: `/organizer/events/${event.id}`,
   };
 }

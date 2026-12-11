@@ -1,0 +1,27 @@
+[
+  {
+    "sourceStatus": "confirmed",
+    "expectedStatus": "refunded",
+    "transitioned": true
+  },
+  {
+    "sourceStatus": "pending",
+    "expectedStatus": "cancelled",
+    "transitioned": true
+  },
+  {
+    "sourceStatus": "declined",
+    "expectedStatus": "declined",
+    "transitioned": false
+  },
+  {
+    "sourceStatus": "cancelled",
+    "expectedStatus": "cancelled",
+    "transitioned": false
+  },
+  {
+    "sourceStatus": "refunded",
+    "expectedStatus": "refunded",
+    "transitioned": false
+  }
+]
