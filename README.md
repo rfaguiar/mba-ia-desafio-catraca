@@ -82,7 +82,7 @@ nunca deve ser prefixada nem exposta como variável do frontend.
 | Diário de F01 | [`docs/F01-fundacao-da-plataforma-e-harness/implementation-progress.md`](docs/F01-fundacao-da-plataforma-e-harness/implementation-progress.md) |
 | Guias de agentes | [`AGENTS.md`](AGENTS.md) e [`docs/agent-guides/`](docs/agent-guides/) |
 | Relatórios de avaliação por feature | `docs/F<ID>-*/eval-report-*.md` |
-| Auditoria integrada final | [`docs/integrated-audit-2026-12-11T09-50-39Z.md`](docs/integrated-audit-2026-12-11T09-50-39Z.md) |
+| Auditoria integrada final | [`docs/integrated-audit-2026-12-11T13-13-36Z.md`](docs/integrated-audit-2026-12-11T13-13-36Z.md) |
 | Harness | [`scripts/`](scripts/) e [`docker-compose.yml`](docker-compose.yml) |
 
 ## Regras de entrega
