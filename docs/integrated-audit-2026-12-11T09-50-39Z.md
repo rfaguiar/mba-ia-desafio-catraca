@@ -31,6 +31,22 @@ Os gates executaram Prisma, lint, typecheck, arquitetura, build, auditoria de
 dependências, scan de segredos, validadores de artefatos, smoke/runtime,
 integração e E2E crítico.
 
+## Reprodução a partir de clone limpo
+
+| Verificação | Evidência | Resultado |
+|---|---|---|
+| Clone | Repositório público clonado na branch `master` em diretório vazio | PASS |
+| Commit | `git rev-parse HEAD` retornou `4f0a5dab554f946d5d896518c05d57ab6e5a93bd` | PASS |
+| Sincronização remota | O clone ficou em `master...origin/master` no mesmo commit | PASS |
+| Subida | `npm run up` instalou dependências, criou imagens, aplicou migrações e seed, iniciou web, API e PostgreSQL | PASS |
+| Derrubada | `npm run down` removeu containers e rede; nenhuma porta do projeto permaneceu exposta | PASS |
+| Gates completos | `npm run gates` passou com 32 arquivos de integração, 132 testes e 53 testes E2E | PASS |
+| Teardown dos gates | O runtime foi derrubado ao final e o comando terminou com sucesso | PASS |
+
+O clone limpo confirmou o requisito do desafio de reproducibilidade em uma
+cópia vazia do repositório: nenhum passo manual foi necessário além da clonagem
+e da execução dos comandos documentados no README.
+
 ## Conformidade funcional
 
 | Requisitos | Resultado | Evidência |
