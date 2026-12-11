@@ -33,6 +33,10 @@ describe('operational snapshot', () => {
   test.each([
     { ...input, pending: -1 },
     { ...input, revenueCents: 1.5 },
+    {
+      ...input,
+      revenueCents: BigInt(Number.MAX_SAFE_INTEGER) + 1n,
+    },
     { ...input, checkIns: 3 },
     { ...input, eventStatus: 'cancelled' as const, availableSeats: 1 },
     { ...input, checkedAt: new Date('invalid') },

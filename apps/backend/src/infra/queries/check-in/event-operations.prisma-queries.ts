@@ -83,7 +83,7 @@ export class EventOperationsPrismaQueries implements EventOperationsQueries {
       pending: snapshot.pending,
       checkIns: snapshot.check_ins,
       availableSeats: snapshot.available_seats,
-      revenueCents: Number(snapshot.revenue_cents),
+      revenueCents: snapshot.revenue_cents,
       refunded: snapshot.refunded,
       checkedAt: snapshot.checked_at,
     });

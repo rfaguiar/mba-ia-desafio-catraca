@@ -7,7 +7,7 @@ export type OperationalSnapshotInput = {
   pending: number;
   checkIns: number;
   availableSeats: number;
-  revenueCents: number;
+  revenueCents: number | bigint;
   refunded: number;
   checkedAt: Date;
 };
@@ -26,12 +26,13 @@ export class OperationalSnapshot {
   ) {}
 
   static create(input: OperationalSnapshotInput): OperationalSnapshot {
+    const revenueCents = safeRevenueCents(input.revenueCents);
     const counters = [
       input.confirmed,
       input.pending,
       input.checkIns,
       input.availableSeats,
-      input.revenueCents,
+      revenueCents,
       input.refunded,
     ];
     if (
@@ -53,7 +54,7 @@ export class OperationalSnapshot {
       input.pending,
       input.checkIns,
       input.availableSeats,
-      input.revenueCents,
+      revenueCents,
       input.refunded,
       new Date(input.checkedAt),
     );
@@ -62,6 +63,16 @@ export class OperationalSnapshot {
   get checkedAt(): Date {
     return new Date(this._checkedAt);
   }
+}
+
+function safeRevenueCents(value: number | bigint): number {
+  if (
+    typeof value === 'bigint' &&
+    (value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER))
+  ) {
+    throw new InvalidOperationalSnapshotError();
+  }
+  return typeof value === 'bigint' ? Number(value) : value;
 }
 
 export class InvalidOperationalSnapshotError extends DomainError {
