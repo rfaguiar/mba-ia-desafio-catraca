@@ -2,11 +2,11 @@
 
 ## Estado atual
 
-- Status: PR #34 aberto; 9 comentários corrigidos e gates finais verdes;
-  resolução dos threads pendente
+- Status: PR #34 aberto; 9 comentários do primeiro review corrigidos e
+  resolvidos; integração com F07 em validação final
 - Branch: `feature/F08-cancelamento-e-estorno`
 - Início: 2026-12-10T20:26:41.290Z
-- Atualização: 2026-12-11T03:56:38Z
+- Atualização: 2026-12-11T11:02:33Z
 - Dependências verdes: F02, F03 e F04
 
 ## Revisões
@@ -52,6 +52,7 @@ contexto independente e aprovou os 52 itens e 14 ACs então existentes.
 | 22R2 | Projeções, índices e corrida | `1c98387` | `npx vitest run tests/integration/event-cancellation-migration.spec.ts tests/integration/event-cancellation-repository.spec.ts tests/integration/f08-reservation-boundary.spec.ts --no-file-parallelism --maxWorkers=1 --testTimeout=30000 --hookTimeout=30000`: exit 0, 20/20; lint e typecheck verdes; colunas UUID não convertidas e parâmetros convertidos para UUID, verificados no diff | estornos persistidos, comparação UUID potencialmente indexável, reserva anterior ao cancelamento | Standards 0 / Spec 0 |
 | 22R3 | Disponibilidade do probe na UI | `e4acd85`, `787ed5b` | componente 2/2; web typecheck e lint verdes | controle ausente quando o probe está desabilitado; decisão permanece no Server Component | revisão de `e4acd85`: Standards 1 / Spec 0; `787ed5b`: Standards 0 / Spec 0 |
 | 22R-final | Validação das correções do PR | commits `cbcd3b1`–`558d458` | `npm run gates`: exit 0; integração 111/111, E2E 50/50, lint/typecheck/build/arquitetura/dependências/segredos/runtime verdes | nove comentários Copilot cobertos; threads ainda não resolvidos | correções de cada boundary revisadas; revalidação global executada |
+| 23 | Integração com master/F07 | merge de `46eb279` | integrações F07/F08 39/39; E2E cruzados 8/8; seeds F07/F08 resetáveis e snapshot durável; lint/typecheck verdes; gate global pendente do merge commit para reconhecer relatórios F07 | coexistência entre cancelamento terminal F08 e painel/check-in F07 | resolução de conflitos preserva F07; UI evita formulário F07 em cancelados, mantém contadores e resumo/probe F08 |
 
 ## Validações pré-revisão do PR
 
@@ -107,6 +108,20 @@ contexto independente e aprovou os 52 itens e 14 ACs então existentes.
   evidência final usada para o fechamento das correções.
 - Prisma, lint, typecheck, build, arquitetura, dependências, scan de segredos
   e smoke/runtime aprovados no mesmo run.
+
+## Validações da integração F07/F08
+
+- `check-in.e2e.spec.ts`, `event-cancellation.e2e.spec.ts` e
+  `event-cancellation-late-gateway.e2e.spec.ts`: 8/8.
+- APIs, prioridade, concorrência, rollback, painel e repositório de
+  cancelamento: 39/39.
+- Fixtures:
+  - reset F07 repetível com evento cancelado de shape F08;
+  - snapshot durável `event.cancelled.v1`;
+  - seed padrão usa timeout explícito de 30 segundos para a transação
+    conjunta F02–F08.
+- O gate `artifacts` só será rerexecutado após o merge commit, porque antes
+  dele os relatórios F07 ainda não pertencem ao histórico alcançável por HEAD.
 
 ## Desvios
 

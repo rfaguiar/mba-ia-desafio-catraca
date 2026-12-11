@@ -12,6 +12,7 @@
     "prisma:seed": "prisma db seed",
     "prisma:reset:f04-fixtures": "tsx prisma/seed.ts --reset-f04-fixtures",
     "prisma:reset:f06-fixtures": "tsx prisma/seed.ts --reset-f06-fixtures",
+    "prisma:reset:f07-fixtures": "tsx prisma/seed.ts --reset-f07-fixtures",
     "prisma:seed:f04-payment-jobs": "tsx prisma/seed.ts --activate-f04-payment-jobs",
     "prisma:seed:f08-cancellation-fixtures": "tsx prisma/seed.ts --activate-f08-cancellation-fixtures",
     "test": "vitest run --config vitest.config.ts --no-file-parallelism --maxWorkers=1 --testTimeout=15000 --hookTimeout=30000",

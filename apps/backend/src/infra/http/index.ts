@@ -24,6 +24,10 @@ import {
   partnerRoutes,
   type PartnerHttpDeps,
 } from './partner/partner.routes.js';
+import {
+  checkInRoutes,
+  type CheckInHttpDeps,
+} from './check-in/check-in.routes.js';
 
 export type HttpDependencies = HealthHttpDeps &
   FoundationHttpDeps &
@@ -31,6 +35,7 @@ export type HttpDependencies = HealthHttpDeps &
   Partial<AuthorizationProbeHttpDeps> &
   Partial<EventHttpDeps> &
   Partial<TicketHttpDeps> &
+  Partial<CheckInHttpDeps> &
   PartnerHttpDeps;
 
 export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
@@ -83,6 +88,7 @@ export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
       : [];
   const tickets = ticketRoutes(dependencies);
   const partner = partnerRoutes(dependencies);
+  const checkIns = checkInRoutes(dependencies);
   return [
     ...healthRoutes(dependencies),
     ...foundationRoutes(dependencies),
@@ -90,6 +96,7 @@ export function buildHttpRoutes(dependencies: HttpDependencies): HttpRoute[] {
     ...authorizationProbe,
     ...events,
     ...tickets,
+    ...checkIns,
     ...partner,
   ];
 }

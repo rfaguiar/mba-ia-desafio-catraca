@@ -32,7 +32,7 @@ export function CancelledCheckInProbe({
       onSubmit={submit}
     >
       <label>
-        Código do ingresso
+        Código para teste de check-in F08
         <input name="code" type="text" required />
       </label>
       <button type="submit" disabled={pending}>

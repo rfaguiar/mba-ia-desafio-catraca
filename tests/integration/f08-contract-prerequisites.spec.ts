@@ -7,6 +7,7 @@ import {
   f08EventFixtures,
   f08TicketFixtures,
 } from '../../apps/backend/prisma/f08-fixtures.js';
+import { f07EventFixtures } from '../../apps/backend/prisma/f07-fixtures.js';
 import { config } from '../../apps/backend/src/config/env.js';
 import { createEventCancellationFactory } from '../../apps/backend/tests/factories/event-cancellation.factory.js';
 import {
@@ -95,6 +96,26 @@ test('materializes and resets cancelled F06 fixtures with durable snapshots',
     });
     await expect(runSeed({
       resetF06Fixtures: true,
+      databaseUrl,
+    })).resolves.toBeUndefined();
+  });
+
+test('materializes and resets cancelled F07 fixtures with durable snapshots',
+  async () => {
+    await runSeed({ resetF07Fixtures: true, databaseUrl });
+    const cancelledEvent = f07EventFixtures.find(
+      ({ status }) => status === 'cancelled',
+    );
+    if (!cancelledEvent) throw new Error('F07 cancelled fixture is missing');
+    await expect(prisma.eventCancellationEvent.findUnique({
+      where: { eventId: cancelledEvent.id },
+    })).resolves.toMatchObject({
+      type: 'event.cancelled.v1',
+      refundedCount: 0,
+      cancelledCount: 0,
+    });
+    await expect(runSeed({
+      resetF07Fixtures: true,
       databaseUrl,
     })).resolves.toBeUndefined();
   });

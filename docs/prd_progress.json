@@ -109,13 +109,13 @@
         "F03",
         "F04"
       ],
-      "status": "pending",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
-      "started_at": null,
-      "updated_at": "2026-12-01T19:53:20Z",
-      "completed_at": null
+      "report_path": "docs/F07-check-in-e-painel-operacional/eval-report-2026-12-11T00-41-19Z.md",
+      "started_at": "2026-12-10T20:20:32Z",
+      "updated_at": "2026-12-11T00:50:37.770Z",
+      "completed_at": "2026-12-11T00:50:37.770Z"
     },
     "F08": {
       "name": "Cancelamento e estorno",
@@ -131,7 +131,7 @@
       "failure_reason": null,
       "report_path": "docs/F08-cancelamento-e-estorno/eval-report-2026-12-11T02-06-52Z.md",
       "started_at": "2026-12-10T20:26:41.290Z",
-      "updated_at": "2026-12-11T03:56:38Z",
+      "updated_at": "2026-12-11T11:02:33Z",
       "completed_at": "2026-12-11T02:26:00Z"
     }
   }

@@ -7,6 +7,13 @@ type HttpErrorContext = Readonly<{
   path?: string;
 }>;
 
+const decisionErrorCodes = new Set([
+  'ticket_invalid_for_event',
+  'event_cancelled',
+  'ticket_not_confirmed',
+  'ticket_already_used',
+]);
+
 export function toHttpResponse(
   error: unknown,
   context: HttpErrorContext = {},
@@ -37,6 +44,9 @@ export function toHttpResponse(
       if (typeof minCapacity === 'number') {
         return { error: error.code, minCapacity };
       }
+    }
+    if (decisionErrorCodes.has(error.code)) {
+      return { error: error.code, message: error.message };
     }
     return { error: error.code };
   }

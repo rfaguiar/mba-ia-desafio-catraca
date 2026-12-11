@@ -85,7 +85,7 @@ test.describe('F08 cancellation management', () => {
   test('shows the exact cancelled check-in message', async ({ page }) => {
     await login(page);
     await page.goto(`/organizer/events/${cancelledEventId}`);
-    await page.getByLabel('Código do ingresso').fill(
+    await page.getByLabel('Código para teste de check-in F08').fill(
       'F08-CANCELLED-EVENT',
     );
     await page.getByRole('button', { name: 'Verificar check-in' }).click();
@@ -105,6 +105,7 @@ async function login(page: Page): Promise<void> {
 
 function summaryValue(page: Page, label: string) {
   return page
+    .getByLabel('Resumo do evento cancelado')
     .locator('.event-management-summary div')
     .filter({ has: page.getByText(label, { exact: true }) })
     .locator('dd');

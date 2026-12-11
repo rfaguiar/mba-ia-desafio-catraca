@@ -1,7 +1,8 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { getOrganizerEvent } from '../../../../lib/event-api.server';
+import { getOperationalPanel } from '../../../../lib/operational-panel-api.server';
 import {
+  OrganizerAccessDenied,
   OrganizerLayout,
   requireOrganizer,
 } from '../../organizer-layout';
@@ -10,6 +11,8 @@ import { EventManagementActions } from './event-management-actions';
 import { CancelledEventSummary } from './cancelled-event-summary';
 import { CancelledCheckInProbeIfAvailable } from './cancelled-check-in-probe-if-available';
 import { PublishEventButton } from './publish-event-button';
+import { CheckInPanel } from './check-in-panel';
+import { OperationalCounters } from './operational-counters';
 
 type OrganizerEventPageProps = {
   params: Promise<{ eventId: string }>;
@@ -23,7 +26,13 @@ export default async function OrganizerEventPage({
   const { eventId } = await params;
   const nextPath = `/organizer/events/${encodeURIComponent(eventId)}`;
   const session = await requireOrganizer(nextPath);
-  if (!session) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  if (!session) {
+    return (
+      <main>
+        <OrganizerAccessDenied />
+      </main>
+    );
+  }
   const resource = await getOrganizerEvent(eventId);
 
   if (!resource) {
@@ -37,6 +46,7 @@ export default async function OrganizerEventPage({
       </main>
     );
   }
+  const dashboard = await getOperationalPanel(eventId);
 
   const editing =
     resource.status !== 'cancelled' &&
@@ -47,15 +57,25 @@ export default async function OrganizerEventPage({
       <OrganizerLayout name={session.name}>
         <article>
           <h2>{resource.name}</h2>
-          {resource.status !== 'cancelled' ? (
-            <p className="status">{eventStatusLabel(resource.status)}</p>
-          ) : null}
           {resource.status === 'cancelled' ? (
             <>
               <CancelledEventSummary event={resource} />
+              {dashboard ? (
+                <OperationalCounters dashboard={dashboard} />
+              ) : null}
               <CancelledCheckInProbeIfAvailable eventId={resource.id} />
             </>
-          ) : null}
+          ) : (
+            <>
+              {dashboard ? (
+                <CheckInPanel
+                  eventId={resource.id}
+                  initialDashboard={dashboard}
+                />
+              ) : null}
+              <p className="status">{eventStatusLabel(resource.status)}</p>
+            </>
+          )}
           {editing ? (
             <EditEventForm event={resource} />
           ) : (

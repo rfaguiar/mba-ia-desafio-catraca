@@ -20,16 +20,9 @@ export async function runSeed(options?: {
   resetF04Fixtures?: boolean;
   resetF05Fixtures?: boolean;
   resetF06Fixtures?: boolean;
+  resetF07Fixtures?: boolean;
 }): Promise<void> {
-  const script = options?.activateF04PaymentJobs
-    ? 'prisma:seed:f04-payment-jobs'
-    : options?.activateF08CancellationFixtures
-      ? 'prisma:seed:f08-cancellation-fixtures'
-    : options?.resetF04Fixtures
-      ? 'prisma:reset:f04-fixtures'
-      : options?.resetF06Fixtures
-        ? 'prisma:reset:f06-fixtures'
-        : 'prisma:seed';
+  const script = seedScript(options);
   if (process.platform === 'win32') {
     await exec(process.env['ComSpec'] ?? 'cmd.exe', [
       '/d',
@@ -56,6 +49,19 @@ export async function runSeed(options?: {
       ),
     },
   );
+}
+
+function seedScript(
+  options?: Parameters<typeof runSeed>[0],
+): string {
+  if (options?.activateF04PaymentJobs) return 'prisma:seed:f04-payment-jobs';
+  if (options?.activateF08CancellationFixtures) {
+    return 'prisma:seed:f08-cancellation-fixtures';
+  }
+  if (options?.resetF04Fixtures) return 'prisma:reset:f04-fixtures';
+  if (options?.resetF06Fixtures) return 'prisma:reset:f06-fixtures';
+  if (options?.resetF07Fixtures) return 'prisma:reset:f07-fixtures';
+  return 'prisma:seed';
 }
 
 export async function runMigrations(databaseUrl: string): Promise<void> {

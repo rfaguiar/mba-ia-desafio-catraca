@@ -17,7 +17,7 @@ test('renders the exact cancelled check-in message', async () => {
   )));
   render(<CancelledCheckInProbe eventId="event-id" />);
 
-  fireEvent.change(screen.getByLabelText('Código do ingresso'), {
+  fireEvent.change(screen.getByLabelText('Código para teste de check-in F08'), {
     target: { value: 'F08-CANCELLED-EVENT' },
   });
   fireEvent.click(screen.getByRole('button', {
