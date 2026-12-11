@@ -100,8 +100,8 @@ implements EventCancellationRepository {
     await transaction.$queryRaw`
       SELECT "id"
       FROM "events"
-      WHERE "id"::text = ${input.eventId}
-        AND "owner_id"::text = ${input.actorId}
+      WHERE "id" = ${input.eventId}::uuid
+        AND "owner_id" = ${input.actorId}::uuid
       FOR UPDATE
     `;
 
@@ -124,7 +124,7 @@ implements EventCancellationRepository {
       WITH "eligible_tickets" AS (
         SELECT "id", "status" AS "previous_status"
         FROM "tickets"
-        WHERE "event_id"::text = ${input.eventId}
+        WHERE "event_id" = ${input.eventId}::uuid
           AND "status" IN ('confirmed', 'pending')
         FOR UPDATE
       ),

@@ -6,6 +6,7 @@ import { PrismaClient } from '../../apps/backend/generated/client/client.js';
 import { config } from '../../apps/backend/src/config/env.js';
 import { EventNotAvailableError } from '../../apps/backend/src/domain/ticket/errors.js';
 import { PrismaUnitOfWork } from '../../apps/backend/src/infra/persistence/prisma-unit-of-work.js';
+import { EventCancellationPrismaRepository } from '../../apps/backend/src/infra/repository/event/event-cancellation.prisma-repository.js';
 import { TicketPrismaRepository } from '../../apps/backend/src/infra/repository/ticket/ticket.prisma.repository.js';
 import { TicketReservationPrismaRepository } from '../../apps/backend/src/infra/repository/ticket/ticket-reservation.prisma.repository.js';
 import { ReserveTicketUseCase } from '../../apps/backend/src/usecase/ticket/reserve-ticket.usecase.js';
@@ -77,6 +78,49 @@ test('rejects a cancelled event before creating a ticket or payment job',
     await expect(prisma.foundationJob.count({
       where: { ticket: { eventId: scenario.event.id } },
     })).resolves.toBe(0);
+  });
+
+test('cancels a reservation committed immediately before cancellation',
+  async () => {
+    const scenario = await factory.createScenario({
+      handle: 'reservation-before-cancellation',
+      eventStatus: 'published',
+      tickets: [
+        { handle: 'confirmed', status: 'confirmed' },
+        { handle: 'pending', status: 'pending' },
+        { handle: 'declined', status: 'declined' },
+      ],
+    });
+    expect(scenario.event.occupiedSeats).toBe(2);
+
+    await createReservationUseCase().execute({
+      channel: 'partner',
+      eventId: scenario.event.id,
+      buyerEmail: 'before-cancel@example.com',
+      cardNumber: '4000000000000001',
+    });
+    await expect(prisma.event.findUniqueOrThrow({
+      where: { id: scenario.event.id },
+      select: { occupiedSeats: true },
+    })).resolves.toEqual({ occupiedSeats: 3 });
+
+    const repository = new EventCancellationPrismaRepository(prisma);
+    await repository.cancel({
+      eventId: scenario.event.id,
+      actorId: scenario.owner.id,
+      cancelledAt: new Date(),
+    });
+
+    const tickets = await prisma.ticket.findMany({
+      where: { eventId: scenario.event.id },
+      select: { status: true },
+    });
+    expect(tickets.filter(({ status }) => status === 'refunded'))
+      .toHaveLength(1);
+    expect(tickets.filter(({ status }) => status === 'cancelled'))
+      .toHaveLength(2);
+    expect(tickets.filter(({ status }) => status === 'declined'))
+      .toHaveLength(1);
   });
 
 test('waits on the event lock and observes cancellation committed first',
@@ -265,7 +309,17 @@ test('projects cancelled operations with zero revenue and refund history',
         { handle: 'refunded-two', status: 'refunded', priceCents: 9000 },
         { handle: 'declined', status: 'declined', priceCents: 8000 },
       ],
-      createCancellationEvent: true,
+      createCancellationEvent: false,
+    });
+    await prisma.eventCancellationEvent.create({
+      data: {
+        id: randomUUID(),
+        eventId: cancelled.event.id,
+        actorId: cancelled.owner.id,
+        cancelledAt: cancelled.event.cancelledAt!,
+        refundedCount: 1,
+        cancelledCount: 0,
+      },
     });
     const queries = new EventPrismaQueries(prisma);
     const owned = await queries.getOwned(

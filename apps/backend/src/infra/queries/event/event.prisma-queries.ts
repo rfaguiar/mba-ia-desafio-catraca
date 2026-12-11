@@ -16,7 +16,13 @@ export class EventPrismaQueries implements EventQueries, OperationalEventQueries
   async listOwned(ownerId: string): Promise<OwnedEventReadModel[]> {
     const rows = await activePrismaClient(this.prisma).event.findMany({
       where: { ownerId },
-      include: { cancellationEvent: { select: { refundedCount: true } } },
+      include: {
+        _count: {
+          select: {
+            tickets: { where: { status: 'refunded' } },
+          },
+        },
+      },
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
     });
 
@@ -29,7 +35,13 @@ export class EventPrismaQueries implements EventQueries, OperationalEventQueries
   ): Promise<OwnedEventReadModel | null> {
     const row = await activePrismaClient(this.prisma).event.findUnique({
       where: { id: eventId, ownerId },
-      include: { cancellationEvent: { select: { refundedCount: true } } },
+      include: {
+        _count: {
+          select: {
+            tickets: { where: { status: 'refunded' } },
+          },
+        },
+      },
     });
     return row ? toReadModel(row) : null;
   }
@@ -74,8 +86,10 @@ export class EventPrismaQueries implements EventQueries, OperationalEventQueries
         id: true,
         status: true,
         cancelledAt: true,
-        cancellationEvent: {
-          select: { refundedCount: true },
+        _count: {
+          select: {
+            tickets: { where: { status: 'refunded' } },
+          },
         },
       },
     });
@@ -87,7 +101,7 @@ export class EventPrismaQueries implements EventQueries, OperationalEventQueries
       cancelledAt: event.cancelledAt ? new Date(event.cancelledAt) : null,
       availableSeats: 0,
       revenueCents: 0,
-      refunded: event.cancellationEvent?.refundedCount ?? 0,
+      refunded: event._count.tickets,
     };
   }
 
@@ -128,7 +142,7 @@ export class EventPrismaQueries implements EventQueries, OperationalEventQueries
 type EventRow = Awaited<
   ReturnType<PrismaClient['event']['findFirstOrThrow']>
 > & {
-  cancellationEvent: { refundedCount: number } | null;
+  _count: { tickets: number };
 };
 
 function toReadModel(row: EventRow): OwnedEventReadModel {
@@ -139,6 +153,6 @@ function toReadModel(row: EventRow): OwnedEventReadModel {
     updatedAt: new Date(row.updatedAt),
     status: EventStatus.create(row.status).value,
     cancelledAt: row.cancelledAt ? new Date(row.cancelledAt) : null,
-    refundedCount: row.cancellationEvent?.refundedCount ?? 0,
+    refundedCount: row._count.tickets,
   };
 }
