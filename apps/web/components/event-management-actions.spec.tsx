@@ -2,6 +2,7 @@
 
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { EventManagementActions } from '../app/organizer/events/[eventId]/event-management-actions';
 import { cancelEvent } from '../lib/event-api';
@@ -86,6 +87,33 @@ describe('event cancellation', () => {
     ).toBe(false);
     expect(cancelEvent).not.toHaveBeenCalled();
   });
+
+  test('keeps the reopened dialog visible during a Strict Mode close event',
+    async () => {
+      const user = userEvent.setup();
+      const previousClose = HTMLDialogElement.prototype.close;
+      HTMLDialogElement.prototype.close = function close(): void {
+        this.removeAttribute('open');
+        queueMicrotask(() => this.dispatchEvent(new Event('close')));
+      };
+      try {
+        render(
+          <StrictMode>
+            <EventManagementActions event={publishedEvent} />
+          </StrictMode>,
+        );
+        await user.click(screen.getByRole('button', {
+          name: 'Cancelar evento',
+        }));
+        await waitFor(() => {
+          expect(screen.getByRole('dialog', {
+            name: 'Cancelar evento?',
+          }).hasAttribute('open')).toBe(true);
+        });
+      } finally {
+        HTMLDialogElement.prototype.close = previousClose;
+      }
+    });
 
   test('focuses the confirmation and restores focus after Escape', async () => {
     const user = userEvent.setup();

@@ -96,7 +96,9 @@ export function CancelEventDialog({
       }}
       onClick={handleBackdropClick}
       onKeyDown={handleKeyDown}
-      onClose={onClose}
+      onClose={() => {
+        if (!dialogRef.current?.open) onClose();
+      }}
     >
       <h2 id="cancel-event-title">Cancelar evento?</h2>
       <p id="cancel-event-description">
