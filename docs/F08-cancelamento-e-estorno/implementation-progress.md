@@ -48,7 +48,7 @@ contexto independente e aprovou os 52 itens e 14 ACs então existentes.
 | 22R1-test | Regressão de job concluído | `a3bc770` | migração 5/5; subagentes isolados rerevisaram o diff | preservação de job `completed` | Standards 0 / Spec 0 |
 | 22R1-doc | Auditoria do slice | `b31f12a` | documentação e `prd_progress.json`; sem novo gate global | rastreabilidade dos commits de R1 | Standards 1 / Spec 2: agregação excessiva e gates atribuídos sem nova execução |
 | 22R1-doc-fix | Qualificação temporal da auditoria | `5655dc6` | documentação e `prd_progress.json`; sem novo gate global | separação dos commits de correção | Standards 1 / Spec 2: ainda agregava pré-PR e deixava a revisão PR como se encerrada |
-| 22R2 | Projeções, índices e corrida | `1c98387` | `event-cancellation-migration` + `event-cancellation-repository` + `f08-reservation-boundary`: 20/20; lint e typecheck verdes | estornos persistidos, UUID indexado, reserva anterior ao cancelamento | Standards 0 / Spec 0 |
+| 22R2 | Projeções, índices e corrida | `1c98387` | `npx vitest run tests/integration/event-cancellation-migration.spec.ts tests/integration/event-cancellation-repository.spec.ts tests/integration/f08-reservation-boundary.spec.ts --no-file-parallelism --maxWorkers=1 --testTimeout=30000 --hookTimeout=30000`: exit 0, 20/20; lint e typecheck verdes; predicados UUID sem cast verificados por inspeção do diff | estornos persistidos, UUID comparado sem cast, reserva anterior ao cancelamento | Standards 0 / Spec 0 |
 
 ## Validações pré-revisão do PR
 
@@ -87,7 +87,9 @@ contexto independente e aprovou os 52 itens e 14 ACs então existentes.
     As evidências pós-review registradas até aqui são `typecheck`, `lint` e a
     suíte focal de backend 20/20: `event-cancellation-migration.spec.ts`,
     `event-cancellation-repository.spec.ts` e
-    `f08-reservation-boundary.spec.ts`, incluindo migração 5/5.
+    `f08-reservation-boundary.spec.ts`, incluindo migração 5/5. A propriedade
+    indexável dos predicados UUID foi verificada por inspeção do SQL no diff;
+    não foi alegada por um plano `EXPLAIN`.
 
 ## Desvios
 
