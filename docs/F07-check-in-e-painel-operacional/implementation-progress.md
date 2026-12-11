@@ -27,6 +27,7 @@
 | 21. Revisão GitHub Copilot — SQL operacional | `18c922b` + `47fa3bc` | 18 integrações PostgreSQL; teste de teto seguro; lint; typecheck; arquitetura; `git diff --check` | API-DASHBOARD-01..03, API-CHECKIN-05/11 | Standards e Spec limpos | soma preservada em `bigint` até validação de teto seguro, UUID indexável e rascunhos fora da operação |
 | 22. Revisão GitHub Copilot — UI e E2E | `640271e` | 5 testes React; Playwright F07 3/3; lint; typecheck; build; `git diff --check` | UI-DASHBOARD-01..03, E2E-DASHBOARD-01..02 | Standards e Spec limpos | snapshot do servidor sincronizado após refresh; contadores comparados exatamente |
 | 23. Reavaliação após revisão do PR | `bebb0e7` | avaliação canônica limpa sobre `640271e`; 32/32 itens; 13/13 ACs; 18 integrações; 3 E2E; todos os gates | Coverage Manifest completo após as cinco correções | avaliação independente e revisão documental limpas | relatório `eval-report-2026-12-11T00-41-19Z.md` |
+| 24. Correção do gate de artefatos | este commit | `validate-artifacts` e gates estáticos verdes; smoke local bloqueado por volume externo com constraint F08 ausente do schema da branch | imutabilidade por caminho de relatório | revisão pendente | remove heurística `--follow` que confundia cópias de relatórios timestampados com alteração; não altera fixture para acomodar DB compartilhado |
 
 ## Estado
 

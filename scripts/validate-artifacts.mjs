@@ -234,7 +234,7 @@ async function validateStateAndReports() {
     if (path.endsWith('.json')) JSON.parse(report);
     const commits = execFileSync(
       'git',
-      ['log', '--follow', '--format=%H', '--', path],
+      ['log', '--format=%H', '--', path],
       { cwd: root, encoding: 'utf8' },
     )
       .split(/\r?\n/)
