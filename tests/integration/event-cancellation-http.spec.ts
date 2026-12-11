@@ -136,6 +136,23 @@ describe('event cancellation HTTP boundary', () => {
         error: 'invalid_request',
       });
     }
+
+    const invalidMedia = await fetch(
+      `${backendBaseUrl}/api/organizer/events/${ids.cancelled}/cancel`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/xml',
+          cookie: ownerCookie,
+          origin: webBaseUrl,
+        },
+        body: 'confirmed=true',
+      },
+    );
+    expect(invalidMedia.status).toBe(415);
+    await expect(invalidMedia.json()).resolves.toEqual({
+      error: 'unsupported_media_type',
+    });
   });
 
   test('preparation probes expose terminal catalog, snapshot and check-in', async () => {

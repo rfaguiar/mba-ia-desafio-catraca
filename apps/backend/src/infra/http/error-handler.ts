@@ -103,13 +103,19 @@ function requiresStableInvalidRequest(
 ): boolean {
   if (context.method !== 'POST') return false;
   const path = context.path ?? '';
-  const stableRoute =
-    /^\/api\/partner\/events\/[^/]+\/purchases(?:\?|$)/u.test(path) ||
-    /^\/api\/organizer\/events\/[^/]+\/cancel(?:\?|$)/u.test(path);
-  if (!stableRoute) return false;
   if (!error || typeof error !== 'object') return false;
   const code = Reflect.get(error, 'code');
-  return (
+  const cancellationRoute =
+    /^\/api\/organizer\/events\/[^/]+\/cancel(?:\?|$)/u.test(path);
+  if (cancellationRoute) {
+    return (
+      code === 'FST_ERR_CTP_INVALID_JSON_BODY' ||
+      code === 'FST_ERR_CTP_EMPTY_JSON_BODY'
+    );
+  }
+  const partnerPurchaseRoute =
+    /^\/api\/partner\/events\/[^/]+\/purchases(?:\?|$)/u.test(path);
+  return partnerPurchaseRoute && (
     code === 'FST_ERR_CTP_INVALID_JSON_BODY' ||
     code === 'FST_ERR_CTP_EMPTY_JSON_BODY' ||
     code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE'
