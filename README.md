@@ -81,7 +81,8 @@ nunca deve ser prefixada nem exposta como variável do frontend.
 | Estado das features | [`docs/prd_progress.json`](docs/prd_progress.json) |
 | Diário de F01 | [`docs/F01-fundacao-da-plataforma-e-harness/implementation-progress.md`](docs/F01-fundacao-da-plataforma-e-harness/implementation-progress.md) |
 | Guias de agentes | [`AGENTS.md`](AGENTS.md) e [`docs/agent-guides/`](docs/agent-guides/) |
-| Relatórios de avaliação | `docs/eval-reports/` |
+| Relatórios de avaliação por feature | `docs/F<ID>-*/eval-report-*.md` |
+| Auditoria integrada final | [`docs/integrated-audit-2026-12-11T09-50-39Z.md`](docs/integrated-audit-2026-12-11T09-50-39Z.md) |
 | Harness | [`scripts/`](scripts/) e [`docker-compose.yml`](docker-compose.yml) |
 
 ## Regras de entrega
@@ -94,9 +95,14 @@ nunca deve ser prefixada nem exposta como variável do frontend.
 - não há mock de produção, segredo real, commit direto na `master`, amend para
   ocultar correções ou alteração de gates para acomodar implementação.
 
-PRs da wave ficam visíveis em
+PRs da wave paralela:
+
+- [PR #33 - F07 Check-in e painel operacional](https://github.com/rfaguiar/mba-ia-desafio-catraca/pull/33);
+- [PR #34 - F08 Cancelamento e estorno](https://github.com/rfaguiar/mba-ia-desafio-catraca/pull/34).
+
+A lista completa permanece em
 [GitHub Pull Requests](https://github.com/rfaguiar/mba-ia-desafio-catraca/pulls?q=is%3Apr).
-O PR de F01 é criado e revisado autonomamente no fechamento da feature.
+O PR de F01 foi criado e revisado autonomamente no fechamento da feature.
 
 ## Diagnóstico rápido
 
