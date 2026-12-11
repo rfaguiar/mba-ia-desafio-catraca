@@ -61,7 +61,8 @@ Step 22.
 
 ## Rollback
 
-Rollback exige reverter a migration somente após impedir novas escritas; o
-cancelamento é terminal e o evento durável é append-only. Operacionalmente,
-integrar por merge commit permite rollback por commit inverso sem reescrever a
-história.
+Rollback de aplicação deve ser forward-compatible e manter a migration e os
+dados já persistidos: cancelamento é terminal, a transição não é reversível e o
+evento durável é append-only. Qualquer remediação de banco exige plano
+operacional separado, migration explícita, backup verificado e testes próprios;
+reverter Git não desfaz o PostgreSQL.
