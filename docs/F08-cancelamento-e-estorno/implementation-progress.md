@@ -6,7 +6,7 @@
   resolução dos threads pendente
 - Branch: `feature/F08-cancelamento-e-estorno`
 - Início: 2026-12-10T20:26:41.290Z
-- Atualização: 2026-12-11T03:33:30Z
+- Atualização: 2026-12-11T03:56:38Z
 - Dependências verdes: F02, F03 e F04
 
 ## Revisões
@@ -100,7 +100,9 @@ contexto independente e aprovou os 52 itens e 14 ACs então existentes.
 ## Validações pós-revisão do PR
 
 - `npm run gates` executado depois de todas as correções: exit 0.
-- 111 testes de integração e 50 E2E aprovados.
+- Repetição reproduzível após `npm run down`: exit 0; 26 arquivos e 111 testes
+  de integração aprovados, depois 50/50 E2E.
+- 111 testes de integração e 50 E2E aprovados nos dois runs limpos.
 - Prisma, lint, typecheck, build, arquitetura, dependências, scan de segredos
   e smoke/runtime aprovados no mesmo run.
 
