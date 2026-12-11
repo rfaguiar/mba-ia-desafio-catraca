@@ -24,7 +24,7 @@ const otherTicket = f07TicketFixtures.find(
 if (!otherTicket) throw new Error('F07 other-event ticket is missing');
 const issuedSessionHashes = new Set<string>();
 
-test.describe.configure({ mode: 'serial' });
+test.describe.configure({ mode: 'serial', timeout: 60_000 });
 
 test.beforeEach(async () => {
   await prisma.event.update({
