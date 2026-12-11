@@ -2,10 +2,10 @@
 
 ## Estado atual
 
-- Status: implementação e avaliação canônica concluídas; PR pendente
+- Status: PR #34 aberto; correções da revisão do GitHub Copilot em andamento
 - Branch: `feature/F08-cancelamento-e-estorno`
 - Início: 2026-12-10T20:26:41.290Z
-- Atualização: 2026-12-11T02:26:00Z
+- Atualização: 2026-12-11T02:52:27Z
 - Dependências verdes: F02, F03 e F04
 
 ## Revisões
@@ -40,7 +40,7 @@ e aprovou todos os 52 itens e 14 ACs do contrato.
 | 19 | Confirmação irreversível | `7023475`, `4ab9966` | diálogo nativo; 84 testes web; Playwright | UI-CANCEL-01/02 | 0/0 após acessibilidade |
 | 20 | Estado visual | `de4389c`, `12f7a97`, `722fdd1` | 2/2 UI E2E; zero vazamento de preço; summary real | UI-CANCEL-03/04, UI-STATE-01/02 | 0/0 |
 | 21 | Gateway tardio real | `5d83424`, `0dad3e3` | 2 cenários Playwright, 0003/0004; conclusão 30-45s observada | E2E-LATE-01/02 | 0/0 |
-| 22 | Avaliação e PR | `70ed05e` | evaluator canônico `clean`; gates finais completos; PR e revisão Copilot pendentes | 52/52 itens; 14/14 ACs | evaluator independente obrigatório |
+| 22 | Avaliação e PR | `70ed05e`, `cbcd3b1` | evaluator canônico `clean`; gates finais completos; PR #34 com 9 achados em correção | 52/52 itens; 14/14 ACs | Copilot: 9 comentários abertos; revisão do slice 1 encontrou 2 correções aplicadas |
 
 ## Validações finais observadas
 
@@ -59,6 +59,13 @@ e aprovou todos os 52 itens e 14 ACs do contrato.
 - Avaliador canônico:
   `eval-report-2026-12-11T02-06-52Z.md`, status `clean`, 52/52 itens e 14/14
   ACs.
+- Revisão Copilot do PR #34:
+  - `cbcd3b1` fecha backfill de jobs, snapshots de seed/reset e ocupação
+    baseada somente em `pending`/`confirmed`;
+  - revisão Standards encontrou diário/progresso ausente; Spec encontrou
+    alteração indevida de jobs `failed`;
+  - correção seguinte limita o backfill a `pending`/`processing`, preserva
+    falhas terminais e registra o slice nos arquivos de progresso.
 
 ## Desvios
 

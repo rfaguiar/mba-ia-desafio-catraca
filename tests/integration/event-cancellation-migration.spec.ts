@@ -92,6 +92,11 @@ describe('event cancellation migration', () => {
           '${randomUUID()}', '${historicalCancelledEventId}',
           'partner', 'refunded@catraca.local', 6000,
           'F08-BACKFILL-REFUNDED', 'refunded'
+        ),
+        (
+          '${randomUUID()}', '${historicalCancelledEventId}',
+          'partner', 'failed-job@catraca.local', 5000,
+          'F08-BACKFILL-FAILED-JOB', 'confirmed'
         )
     `);
     await prisma.$executeRawUnsafe(`
@@ -101,10 +106,25 @@ describe('event cancellation migration', () => {
       )
       SELECT
         gen_random_uuid(), 'process_payment', '{"cardSuffix":"0003"}',
-        CASE WHEN "status" = 'confirmed' THEN 'processing' ELSE 'pending' END,
+        CASE
+          WHEN "code" = 'F08-BACKFILL-FAILED-JOB' THEN 'failed'
+          WHEN "status" = 'confirmed' THEN 'processing'
+          ELSE 'pending'
+        END,
         "id",
-        CASE WHEN "status" = 'confirmed' THEN CURRENT_TIMESTAMP ELSE NULL END,
-        CASE WHEN "status" = 'confirmed' THEN 'lease previous owner' ELSE NULL END
+        CASE
+          WHEN "status" = 'confirmed'
+            AND "code" <> 'F08-BACKFILL-FAILED-JOB'
+          THEN CURRENT_TIMESTAMP
+          ELSE NULL
+        END,
+        CASE
+          WHEN "code" = 'F08-BACKFILL-FAILED-JOB'
+          THEN 'gateway terminal failure'
+          WHEN "status" = 'confirmed'
+          THEN 'lease previous owner'
+          ELSE NULL
+        END
       FROM "tickets"
       WHERE "event_id" = '${historicalCancelledEventId}'
         AND "status" IN ('confirmed', 'pending')
@@ -218,13 +238,14 @@ describe('event cancellation migration', () => {
       event_id: historicalCancelledEventId,
       actor_id: organizerId,
       cancelled_at: new Date('2026-12-09T18:00:00.000Z'),
-      refunded_count: 1,
+      refunded_count: 2,
       cancelled_count: 1,
     });
     expect(tickets).toEqual([
       { code: 'F08-BACKFILL-CANCELLED', status: 'cancelled' },
       { code: 'F08-BACKFILL-CONFIRMED', status: 'refunded' },
       { code: 'F08-BACKFILL-DECLINED', status: 'declined' },
+      { code: 'F08-BACKFILL-FAILED-JOB', status: 'refunded' },
       { code: 'F08-BACKFILL-PENDING', status: 'cancelled' },
       { code: 'F08-BACKFILL-REFUNDED', status: 'refunded' },
     ]);
@@ -235,19 +256,21 @@ describe('event cancellation migration', () => {
         lease_expires_at: Date | null;
         completed_at: Date | null;
         last_error: string | null;
+        code: string;
       }>
     >(`
-      SELECT status, locked_at, lease_expires_at, completed_at, last_error
-      FROM foundation_jobs
-      WHERE ticket_id IN (
-        SELECT id
-        FROM tickets
-        WHERE event_id = '${historicalCancelledEventId}'
-      )
-      ORDER BY created_at
+      SELECT
+        ticket.code,
+        job.status, job.locked_at, job.lease_expires_at,
+        job.completed_at, job.last_error
+      FROM foundation_jobs AS job
+      INNER JOIN tickets AS ticket ON ticket.id = job.ticket_id
+      WHERE ticket.event_id = '${historicalCancelledEventId}'
+      ORDER BY ticket.code
     `);
     expect(jobs).toEqual([
       {
+        code: 'F08-BACKFILL-CONFIRMED',
         status: 'completed',
         locked_at: null,
         lease_expires_at: null,
@@ -255,6 +278,15 @@ describe('event cancellation migration', () => {
         last_error: null,
       },
       {
+        code: 'F08-BACKFILL-FAILED-JOB',
+        status: 'failed',
+        locked_at: null,
+        lease_expires_at: null,
+        completed_at: null,
+        last_error: 'gateway terminal failure',
+      },
+      {
+        code: 'F08-BACKFILL-PENDING',
         status: 'completed',
         locked_at: null,
         lease_expires_at: null,

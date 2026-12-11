@@ -61,7 +61,7 @@ FROM "f08_cancelled_ticket_transitions" AS "transition"
 INNER JOIN "events" AS "event"
   ON "event"."id" = "transition"."event_id"
 WHERE "job"."ticket_id" = "transition"."ticket_id"
-  AND "job"."status" <> 'completed';
+  AND "job"."status" IN ('pending', 'processing');
 
 UPDATE "tickets" AS "ticket"
 SET
