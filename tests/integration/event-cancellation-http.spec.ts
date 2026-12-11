@@ -121,6 +121,23 @@ describe('event cancellation HTTP boundary', () => {
     });
   });
 
+  test('maps parser-level invalid bodies to the stable request error', async () => {
+    for (const body of ['', '{"confirmed":']) {
+      const response = await fetch(
+        `${backendBaseUrl}/api/organizer/events/${ids.cancelled}/cancel`,
+        {
+          method: 'POST',
+          headers: jsonHeaders(ownerCookie),
+          ...(body ? { body } : {}),
+        },
+      );
+      expect(response.status).toBe(422);
+      await expect(response.json()).resolves.toEqual({
+        error: 'invalid_request',
+      });
+    }
+  });
+
   test('preparation probes expose terminal catalog, snapshot and check-in', async () => {
     const catalog = await authenticated(
       `${backendBaseUrl}/api/f08/partner-catalog-probe`,

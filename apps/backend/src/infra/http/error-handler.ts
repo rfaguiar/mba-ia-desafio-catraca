@@ -11,7 +11,7 @@ export function toHttpResponse(
   error: unknown,
   context: HttpErrorContext = {},
 ): HttpResponse {
-  if (isPartnerPurchaseParsingError(error, context)) {
+  if (requiresStableInvalidRequest(error, context)) {
     return {
       status: 422,
       body: { error: 'invalid_request' },
@@ -97,18 +97,16 @@ function clientErrorCode(status: number): string {
   return 'request_error';
 }
 
-function isPartnerPurchaseParsingError(
+function requiresStableInvalidRequest(
   error: unknown,
   context: HttpErrorContext,
 ): boolean {
-  if (
-    context.method !== 'POST' ||
-    !/^\/api\/partner\/events\/[^/]+\/purchases(?:\?|$)/u.test(
-      context.path ?? '',
-    )
-  ) {
-    return false;
-  }
+  if (context.method !== 'POST') return false;
+  const path = context.path ?? '';
+  const stableRoute =
+    /^\/api\/partner\/events\/[^/]+\/purchases(?:\?|$)/u.test(path) ||
+    /^\/api\/organizer\/events\/[^/]+\/cancel(?:\?|$)/u.test(path);
+  if (!stableRoute) return false;
   if (!error || typeof error !== 'object') return false;
   const code = Reflect.get(error, 'code');
   return (
