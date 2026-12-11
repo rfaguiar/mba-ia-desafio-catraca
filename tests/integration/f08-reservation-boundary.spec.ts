@@ -153,7 +153,12 @@ test('serializes thirty simultaneous reservations behind cancellation',
     });
     const cancellationLock = deferred();
     const releaseCancellation = deferred();
+    const cancellationBackendPid = deferredNumber();
     const cancellation = prisma.$transaction(async (transaction) => {
+      const [backend] = await transaction.$queryRaw<{ pid: number }[]>`
+        SELECT pg_backend_pid()::int AS "pid"
+      `;
+      cancellationBackendPid.resolve(backend!.pid);
       await transaction.$queryRaw`
         SELECT "id"
         FROM "events"
@@ -173,19 +178,31 @@ test('serializes thirty simultaneous reservations behind cancellation',
       });
     });
     await cancellationLock.promise;
+    const blockerPid = await cancellationBackendPid.promise;
 
-    const reservations = Array.from({ length: 30 }, (_, index) =>
-      createReservationUseCase().execute({
+    const reservationClients = Array.from({ length: 30 }, () =>
+      new PrismaClient({
+        adapter: new PrismaPg({ connectionString: databaseUrl }),
+      }));
+    const reservations = reservationClients.map((client, index) =>
+      createReservationUseCase(client).execute({
         channel: 'partner',
         eventId: scenario.event.id,
         buyerEmail: `wave-${index}@example.com`,
         cardNumber: '4000000000000001',
       }),
     );
-    releaseCancellation.resolve();
+    try {
+      await waitForBlockedEventReservations(blockerPid, 30);
+    } finally {
+      releaseCancellation.resolve();
+    }
     await cancellation;
 
     const results = await Promise.allSettled(reservations);
+    await Promise.all(reservationClients.map((client) =>
+      client.$disconnect(),
+    ));
     expect(results).toHaveLength(30);
     expect(results.every(({ status }) => status === 'rejected')).toBe(true);
     for (const result of results) {
@@ -214,6 +231,7 @@ test('removes cancelled events from public and partner catalog projections',
       eventStatus: 'published',
       tickets: [],
     });
+
     const cancelled = await factory.createScenario({
       handle: 'cancelled-catalog',
       eventStatus: 'cancelled',
@@ -308,11 +326,38 @@ test('classifies invalid ticket before a cancelled event message', async () => {
   });
 });
 
-function createReservationUseCase(): ReserveTicketUseCase {
+function createReservationUseCase(
+  client: PrismaClient = prisma,
+): ReserveTicketUseCase {
   return new ReserveTicketUseCase(
-    new TicketPrismaRepository(prisma),
+    new TicketPrismaRepository(client),
     new TicketReservationPrismaRepository(),
-    new PrismaUnitOfWork(prisma),
+    new PrismaUnitOfWork(client),
+  );
+}
+
+async function waitForBlockedEventReservations(
+  blockerPid: number,
+  expected: number,
+): Promise<void> {
+  const timeoutMs = 4_500;
+  const maxAttempts = 1_000;
+  const deadline = performance.now() + timeoutMs;
+  let attempts = 0;
+  while (attempts < maxAttempts && performance.now() < deadline) {
+    attempts += 1;
+    const blocked = await prisma.$queryRaw<{ count: number }[]>`
+      SELECT count(*)::int AS "count"
+      FROM "pg_stat_activity" AS "activity"
+      WHERE "activity"."datname" = current_database()
+        AND "activity"."wait_event_type" = 'Lock'
+        AND "activity"."pid" <> ${blockerPid}
+    `;
+    if ((blocked[0]?.count ?? 0) >= expected) return;
+  }
+  throw new Error(
+    `${expected} reservations did not block on event lock after ` +
+    `${attempts} attempts within ${timeoutMs}ms (pid ${blockerPid})`,
   );
 }
 

@@ -122,6 +122,17 @@ export class JobPrismaRepository implements JobRepository {
       completed?.attempts === attempt &&
       completed.status === 'completed'
     ) {
+      if (gatewayCompletedAt) {
+        await this.prisma.foundationJob.updateMany({
+          where: {
+            id,
+            attempts: attempt,
+            status: 'completed',
+            gatewayCompletedAt: null,
+          },
+          data: { gatewayCompletedAt },
+        });
+      }
       return;
     }
 

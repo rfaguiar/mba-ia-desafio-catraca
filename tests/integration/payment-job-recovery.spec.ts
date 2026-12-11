@@ -73,7 +73,7 @@ test('completion is idempotent after cancellation already completed the job', as
     status: 'completed',
     attempts: 1,
     completedAt,
-    gatewayCompletedAt: null,
+    gatewayCompletedAt: new Date('2027-01-10T18:00:35.000Z'),
   });
   await expect(prisma.ticket.findUniqueOrThrow({
     where: { id: terminalTicketId },
