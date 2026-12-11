@@ -5,15 +5,16 @@
 - Status: PR #34 aberto; correções da revisão do GitHub Copilot em andamento
 - Branch: `feature/F08-cancelamento-e-estorno`
 - Início: 2026-12-10T20:26:41.290Z
-- Atualização: 2026-12-11T03:03:23Z
+- Atualização: 2026-12-11T03:06:31Z
 - Dependências verdes: F02, F03 e F04
 
 ## Revisões
 
-Cada commit de comportamento recebeu revisão isolada nos eixos Standards e Spec.
-Todos os achados foram corrigidos em commits adicionais e re-revisados até zero
-pendências. A avaliação canônica final foi executada por contexto independente
-e aprovou todos os 52 itens e 14 ACs do contrato.
+Cada commit de comportamento da implementação original recebeu revisão
+isolada nos eixos Standards e Spec, sem pendências antes do PR. A revisão do
+PR #34 produziu nove comentários novos; suas correções seguem sendo tratadas
+por commit e re-revisão. A avaliação canônica anterior ao PR foi executada por
+contexto independente e aprovou os 52 itens e 14 ACs então existentes.
 
 ## Slices auditáveis
 
@@ -40,13 +41,15 @@ e aprovou todos os 52 itens e 14 ACs do contrato.
 | 19 | Confirmação irreversível | `7023475`, `4ab9966` | diálogo nativo; 84 testes web; Playwright | UI-CANCEL-01/02 | 0/0 após acessibilidade |
 | 20 | Estado visual | `de4389c`, `12f7a97`, `722fdd1` | 2/2 UI E2E; zero vazamento de preço; summary real | UI-CANCEL-03/04, UI-STATE-01/02 | 0/0 |
 | 21 | Gateway tardio real | `5d83424`, `0dad3e3` | 2 cenários Playwright, 0003/0004; conclusão 30-45s observada | E2E-LATE-01/02 | 0/0 |
-| 22A | Avaliação e PR inicial | `70ed05e`, `fcf201a` | `npm run gates`: 109/109 integração, 50/50 E2E; evaluator `52/52`, `14/14`, `clean`; PR #34 | cobertura canônica anterior à revisão do PR | evaluator independente; revisão de implementação 0/0 |
+| 22A | Correção do evaluator | `70ed05e` | regressões focadas verdes e revisão 0/0; antecede gates globais repetidos | UI-STATE-03, E2E-CANCEL-07 | Standards 0 / Spec 0 |
+| 22B | Evidência canônica e PR | `fcf201a` | `npm run gates`: 109/109 integração, 50/50 E2E; evaluator `52/52`, `14/14`, `clean`; PR #34 | cobertura canônica anterior à revisão do PR | evaluator independente; docs de evidência |
 | 22R1 | Persistência, snapshots e ocupação | `cbcd3b1` | regressões focadas verdes no conjunto de trabalho; lint e typecheck verdes | jobs do backfill, snapshots de seed/reset, ocupação ativa | Standards 1 / Spec 1: diário ausente e `failed` tratado como completado |
 | 22R1-fix | Preservação de falhas e diário | `faf9ac7` | migração 5/5 após correção | pending/processing do backfill; `failed` preservado | Standards 1 / Spec 2: diário ainda incompleto e `completed` não coberto |
 | 22R1-test | Regressão de job concluído | `a3bc770` | migração 5/5; subagentes isolados rerevisaram o diff | preservação de job `completed` | Standards 0 / Spec 0 |
 | 22R1-doc | Auditoria do slice | `b31f12a` | documentação e `prd_progress.json`; sem novo gate global | rastreabilidade dos commits de R1 | Standards 1 / Spec 2: agregação excessiva e gates atribuídos sem nova execução |
+| 22R1-doc-fix | Qualificação temporal da auditoria | `5655dc6` | documentação e `prd_progress.json`; sem novo gate global | separação dos commits de correção | Standards 1 / Spec 2: ainda agregava pré-PR e deixava a revisão PR como se encerrada |
 
-## Validações finais observadas
+## Validações pré-revisão do PR
 
 - HTTP F08: 5/5.
 - Concorrência/reserva: 6/6.
@@ -74,6 +77,8 @@ e aprovou todos os 52 itens e 14 ACs do contrato.
     pós-commit ficou Standards 0 / Spec 0.
   - `b31f12a` tentou registrar a correção, mas a revisão posterior exigiu
     entradas por commit e separação entre gates históricos e pós-PR.
+  - `5655dc6` separou parte da trilha, mas ainda precisava qualificar como
+    abertas as correções integrais do PR e rotular os gates como pré-revisão.
   - Os gates globais de 109/109 e 50/50 pertencem à avaliação anterior ao
     review; eles não são reapresentados como evidência das correções do PR.
     As evidências pós-review registradas até aqui são `typecheck`, `lint` e a
