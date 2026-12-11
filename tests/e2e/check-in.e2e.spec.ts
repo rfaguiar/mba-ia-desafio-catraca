@@ -207,6 +207,6 @@ async function expectCounter(
   await expect(
     page.locator('.operational-counters div').filter({
       has: page.getByText(label, { exact: true }),
-    }),
-  ).toContainText(value);
+    }).locator('dd'),
+  ).toHaveText(value);
 }

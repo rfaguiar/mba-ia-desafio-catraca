@@ -25,6 +25,7 @@
 | 19. Estado cancelado e acesso | `faa9098` + correção auditável neste commit | testes React/E2E; typecheck; lint; build; `git diff --check` | UI-CHECKIN-02, UI-DASHBOARD-02, UI-OWNERSHIP-01/02 | Standards 2/2 resolvidos; Spec 0 | participante recebe negação sem painel; cancelado substitui formulário |
 | 20. Evidência, avaliação e PR | `1456275` + correções auditáveis; avaliação final em `9303c91` | gates estáticos oficiais; 93 integrações; 21+454+76 testes; Playwright F07 3/3; runtime compilado isolado; concorrência/rollback | Coverage Manifest completo e prerequisites | revisão isolada final limpa; avaliação canônica separada e pós-merge limpa | PR a abrir; E2E F01 global incompatível com isolamento; item conhecido fora do contrato F07 |
 | 21. Revisão GitHub Copilot — SQL operacional | `18c922b` + correção auditável neste commit | 16 integrações PostgreSQL; teste de teto seguro; lint; typecheck; arquitetura; `git diff --check` | API-DASHBOARD-01..03, API-CHECKIN-05/11 | Standards limpo; Spec corrigido | soma preservada em `bigint` até validação de teto seguro, UUID indexável e rascunhos fora da operação |
+| 22. Revisão GitHub Copilot — UI e E2E | este commit | 5 testes React; Playwright F07 3/3; lint; typecheck; build; `git diff --check` | UI-DASHBOARD-01..03, E2E-DASHBOARD-01..02 | revisão pendente | snapshot do servidor sincronizado após refresh; contadores comparados exatamente |
 
 ## Estado
 

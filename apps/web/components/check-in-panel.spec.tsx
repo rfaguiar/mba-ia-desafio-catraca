@@ -127,6 +127,31 @@ test('shows fallback feedback for BFF errors without a message', async () => {
   ).toBe('1');
 });
 
+test('synchronizes counters when the server refreshes the snapshot', () => {
+  const view = render(
+    <CheckInPanel
+      eventId={dashboard.eventId}
+      initialDashboard={dashboard}
+    />,
+  );
+
+  view.rerender(
+    <CheckInPanel
+      eventId={dashboard.eventId}
+      initialDashboard={{
+        ...dashboard,
+        availableSeats: 17,
+        checkedAt: '2026-12-10T12:01:00.000Z',
+      }}
+    />,
+  );
+
+  expect(
+    screen.getByText('Vagas disponíveis').parentElement?.querySelector('dd')
+      ?.textContent,
+  ).toBe('17');
+});
+
 test('replaces the operational form for a cancelled event', () => {
   render(
     <CheckInPanel

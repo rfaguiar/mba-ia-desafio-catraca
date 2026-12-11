@@ -1,6 +1,6 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import type { OperationalPanel } from '../../../../lib/operational-panel-api';
 import { OperationalCounters } from './operational-counters';
 
@@ -22,6 +22,10 @@ export function CheckInPanel({
   const [code, setCode] = useState('');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    setDashboard(initialDashboard);
+  }, [initialDashboard]);
 
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
