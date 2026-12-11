@@ -8,7 +8,7 @@ import {
 import { EditEventForm } from './edit-event-form';
 import { EventManagementActions } from './event-management-actions';
 import { CancelledEventSummary } from './cancelled-event-summary';
-import { CancelledCheckInProbe } from './cancelled-check-in-probe';
+import { CancelledCheckInProbeIfAvailable } from './cancelled-check-in-probe-if-available';
 import { PublishEventButton } from './publish-event-button';
 
 type OrganizerEventPageProps = {
@@ -53,12 +53,7 @@ export default async function OrganizerEventPage({
           {resource.status === 'cancelled' ? (
             <>
               <CancelledEventSummary event={resource} />
-              <CancelledCheckInProbe
-                eventId={resource.id}
-                available={
-                  process.env['F08_PREPARATION_PROBES_ENABLED'] === 'true'
-                }
-              />
+              <CancelledCheckInProbeIfAvailable eventId={resource.id} />
             </>
           ) : null}
           {editing ? (

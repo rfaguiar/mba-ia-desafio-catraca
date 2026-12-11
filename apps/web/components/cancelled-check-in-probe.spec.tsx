@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { CancelledCheckInProbe } from '../app/organizer/events/[eventId]/cancelled-check-in-probe';
+import { CancelledCheckInProbeIfAvailable } from '../app/organizer/events/[eventId]/cancelled-check-in-probe-if-available';
 
 afterEach(() => {
   cleanup();
@@ -14,7 +15,7 @@ test('renders the exact cancelled check-in message', async () => {
     JSON.stringify({ message: 'Evento cancelado' }),
     { status: 409, headers: { 'content-type': 'application/json' } },
   )));
-  render(<CancelledCheckInProbe eventId="event-id" available />);
+  render(<CancelledCheckInProbe eventId="event-id" />);
 
   fireEvent.change(screen.getByLabelText('Código do ingresso'), {
     target: { value: 'F08-CANCELLED-EVENT' },
@@ -29,7 +30,8 @@ test('renders the exact cancelled check-in message', async () => {
 });
 
 test('does not render when the preparation probe is unavailable', () => {
-  render(<CancelledCheckInProbe eventId="event-id" available={false} />);
+  vi.stubEnv('F08_PREPARATION_PROBES_ENABLED', 'false');
+  render(<CancelledCheckInProbeIfAvailable eventId="event-id" />);
 
   expect(screen.queryByRole('form', { name: 'Teste de check-in' })).toBeNull();
   expect(screen.queryByRole('button', {

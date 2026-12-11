@@ -5,12 +5,10 @@ import { checkInProbe } from '../../../../lib/event-api';
 
 type CancelledCheckInProbeProps = {
   eventId: string;
-  available: boolean;
 };
 
 export function CancelledCheckInProbe({
   eventId,
-  available,
 }: CancelledCheckInProbeProps) {
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
@@ -26,8 +24,6 @@ export function CancelledCheckInProbe({
       setPending(false);
     }
   }
-
-  if (!available) return null;
 
   return (
     <form
