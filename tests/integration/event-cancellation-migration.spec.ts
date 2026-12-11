@@ -97,17 +97,23 @@ describe('event cancellation migration', () => {
           '${randomUUID()}', '${historicalCancelledEventId}',
           'partner', 'failed-job@catraca.local', 5000,
           'F08-BACKFILL-FAILED-JOB', 'confirmed'
+        ),
+        (
+          '${randomUUID()}', '${historicalCancelledEventId}',
+          'partner', 'completed-job@catraca.local', 4000,
+          'F08-BACKFILL-COMPLETED-JOB', 'confirmed'
         )
     `);
     await prisma.$executeRawUnsafe(`
       INSERT INTO "foundation_jobs" (
         "id", "kind", "payload", "status", "ticket_id",
-        "locked_at", "last_error"
+        "locked_at", "completed_at", "last_error"
       )
       SELECT
         gen_random_uuid(), 'process_payment', '{"cardSuffix":"0003"}',
         CASE
           WHEN "code" = 'F08-BACKFILL-FAILED-JOB' THEN 'failed'
+          WHEN "code" = 'F08-BACKFILL-COMPLETED-JOB' THEN 'completed'
           WHEN "status" = 'confirmed' THEN 'processing'
           ELSE 'pending'
         END,
@@ -115,13 +121,20 @@ describe('event cancellation migration', () => {
         CASE
           WHEN "status" = 'confirmed'
             AND "code" <> 'F08-BACKFILL-FAILED-JOB'
+            AND "code" <> 'F08-BACKFILL-COMPLETED-JOB'
           THEN CURRENT_TIMESTAMP
+          ELSE NULL
+        END,
+        CASE
+          WHEN "code" = 'F08-BACKFILL-COMPLETED-JOB'
+          THEN '2026-12-08T18:00:00.000Z'::timestamptz
           ELSE NULL
         END,
         CASE
           WHEN "code" = 'F08-BACKFILL-FAILED-JOB'
           THEN 'gateway terminal failure'
           WHEN "status" = 'confirmed'
+            AND "code" <> 'F08-BACKFILL-COMPLETED-JOB'
           THEN 'lease previous owner'
           ELSE NULL
         END
@@ -238,11 +251,12 @@ describe('event cancellation migration', () => {
       event_id: historicalCancelledEventId,
       actor_id: organizerId,
       cancelled_at: new Date('2026-12-09T18:00:00.000Z'),
-      refunded_count: 2,
+      refunded_count: 3,
       cancelled_count: 1,
     });
     expect(tickets).toEqual([
       { code: 'F08-BACKFILL-CANCELLED', status: 'cancelled' },
+      { code: 'F08-BACKFILL-COMPLETED-JOB', status: 'refunded' },
       { code: 'F08-BACKFILL-CONFIRMED', status: 'refunded' },
       { code: 'F08-BACKFILL-DECLINED', status: 'declined' },
       { code: 'F08-BACKFILL-FAILED-JOB', status: 'refunded' },
@@ -269,6 +283,14 @@ describe('event cancellation migration', () => {
       ORDER BY ticket.code
     `);
     expect(jobs).toEqual([
+      {
+        code: 'F08-BACKFILL-COMPLETED-JOB',
+        status: 'completed',
+        locked_at: null,
+        lease_expires_at: null,
+        completed_at: new Date('2026-12-08T18:00:00.000Z'),
+        last_error: null,
+      },
       {
         code: 'F08-BACKFILL-CONFIRMED',
         status: 'completed',
