@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { PrismaClient } from '../../apps/backend/generated/client/client.js';
+import { eventFixtures } from '../../apps/backend/prisma/event-fixtures.js';
 import {
   f07EventFixtures,
   f07TicketFixtures,
@@ -55,6 +56,39 @@ test('forces zero seats for a cancelled event', async () => {
     availableSeats: 0,
     revenueCents: 12_000,
   });
+});
+
+test('does not expose an operational snapshot for a draft event', async () => {
+  await expect(
+    queries.getSnapshot(eventFixtures[0]!.id, ownerId),
+  ).resolves.toBeNull();
+});
+
+test('preserves revenue sums above the PostgreSQL integer range', async () => {
+  await prisma.ticket.updateMany({
+    where: {
+      id: { in: f07TicketFixtures.slice(0, 2).map(({ id }) => id) },
+      status: 'confirmed',
+    },
+    data: { priceCents: 1_100_000_000 },
+  });
+
+  try {
+    await expect(
+      queries.getSnapshot(operational.id, ownerId),
+    ).resolves.toMatchObject({
+      revenueCents: 2_200_000_000,
+    });
+  } finally {
+    await Promise.all(
+      f07TicketFixtures.slice(0, 2).map((fixture) =>
+        prisma.ticket.update({
+          where: { id: fixture.id },
+          data: { priceCents: fixture.priceCents },
+        }),
+      ),
+    );
+  }
 });
 
 test('does not disclose a snapshot to a different owner', async () => {

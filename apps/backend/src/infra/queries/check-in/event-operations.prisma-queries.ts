@@ -36,7 +36,7 @@ export class EventOperationsPrismaQueries implements EventOperationsQueries {
         pending: number;
         check_ins: number;
         available_seats: number;
-        revenue_cents: number;
+        revenue_cents: bigint;
         refunded: number;
         checked_at: Date;
       }>
@@ -57,14 +57,15 @@ export class EventOperationsPrismaQueries implements EventOperationsQueries {
         END AS available_seats,
         COALESCE(SUM(t."price_cents") FILTER (
           WHERE t."status" = 'confirmed'
-        ), 0)::integer AS revenue_cents,
+        ), 0)::bigint AS revenue_cents,
         COUNT(*) FILTER (WHERE t."status" = 'refunded')::integer
           AS refunded,
         now() AS checked_at
       FROM "events" e
       LEFT JOIN "tickets" t ON t."event_id" = e."id"
-      WHERE e."id"::text = ${eventId}
-        AND e."owner_id"::text = ${ownerId}
+      WHERE e."id" = ${eventId}::uuid
+        AND e."owner_id" = ${ownerId}::uuid
+        AND e."status" <> 'draft'
       GROUP BY
         e."id",
         e."status",
@@ -82,7 +83,7 @@ export class EventOperationsPrismaQueries implements EventOperationsQueries {
       pending: snapshot.pending,
       checkIns: snapshot.check_ins,
       availableSeats: snapshot.available_seats,
-      revenueCents: snapshot.revenue_cents,
+      revenueCents: Number(snapshot.revenue_cents),
       refunded: snapshot.refunded,
       checkedAt: snapshot.checked_at,
     });

@@ -41,8 +41,9 @@ export class CheckInPrismaGateway implements CheckInGateway {
       >`
         SELECT "status"
         FROM "events"
-        WHERE "id"::text = ${input.eventId}
-          AND "owner_id"::text = ${input.ownerId}
+        WHERE "id" = ${input.eventId}::uuid
+          AND "owner_id" = ${input.ownerId}::uuid
+          AND "status" <> 'draft'
         FOR UPDATE
       `;
       const event = events[0];
@@ -72,8 +73,8 @@ export class CheckInPrismaGateway implements CheckInGateway {
         SET "checked_in" = true,
             "checked_in_at" = now(),
             "updated_at" = now()
-        WHERE "id"::text = ${ticket.id}
-          AND "event_id"::text = ${input.eventId}
+        WHERE "id" = ${ticket.id}::uuid
+          AND "event_id" = ${input.eventId}::uuid
           AND "status" = 'confirmed'
           AND "checked_in" = false
         RETURNING "id", "checked_in_at"
