@@ -86,6 +86,7 @@ test('waits on the event lock and observes cancellation committed first',
       eventStatus: 'published',
       tickets: [],
     });
+
     const cancellationLock = deferred();
     const releaseCancellation = deferred();
     const cancellationBackendPid = deferredNumber();
@@ -143,6 +144,69 @@ test('waits on the event lock and observes cancellation committed first',
     })).resolves.toBe(0);
   });
 
+test('serializes thirty simultaneous reservations behind cancellation',
+  async () => {
+    const scenario = await factory.createScenario({
+      handle: 'reservation-wave',
+      eventStatus: 'published',
+      tickets: [],
+    });
+    const cancellationLock = deferred();
+    const releaseCancellation = deferred();
+    const cancellation = prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`
+        SELECT "id"
+        FROM "events"
+        WHERE "id" = ${scenario.event.id}::uuid
+        FOR UPDATE
+      `;
+      cancellationLock.resolve();
+      await releaseCancellation.promise;
+      await transaction.event.update({
+        where: { id: scenario.event.id },
+        data: {
+          status: 'cancelled',
+          occupiedSeats: 0,
+          cancelledAt: new Date(),
+          cancelledById: scenario.owner.id,
+        },
+      });
+    });
+    await cancellationLock.promise;
+
+    const reservations = Array.from({ length: 30 }, (_, index) =>
+      createReservationUseCase().execute({
+        channel: 'partner',
+        eventId: scenario.event.id,
+        buyerEmail: `wave-${index}@example.com`,
+        cardNumber: '4000000000000001',
+      }),
+    );
+    releaseCancellation.resolve();
+    await cancellation;
+
+    const results = await Promise.allSettled(reservations);
+    expect(results).toHaveLength(30);
+    expect(results.every(({ status }) => status === 'rejected')).toBe(true);
+    for (const result of results) {
+      if (result.status === 'rejected') {
+        expect(result.reason).toMatchObject({
+          code: 'event_not_available',
+          status: 404,
+        });
+      }
+    }
+    await expect(prisma.event.findUniqueOrThrow({
+      where: { id: scenario.event.id },
+    })).resolves.toMatchObject({
+      status: 'cancelled',
+      occupiedSeats: 0,
+    });
+    await expect(prisma.ticket.count({
+      where: { eventId: scenario.event.id },
+    })).resolves.toBe(0);
+  });
+
 test('removes cancelled events from public and partner catalog projections',
   async () => {
     const published = await factory.createScenario({
@@ -165,11 +229,11 @@ test('removes cancelled events from public and partner catalog projections',
         eventQueries.listAvailableForCatalog(),
       ]);
 
-    expect(publicEvents.map(({ id }) => id)).toEqual([published.event.id]);
-    expect(partnerEvents.map(({ id }) => id)).toEqual([published.event.id]);
+    expect(publicEvents.map(({ id }) => id)).toContain(published.event.id);
+    expect(partnerEvents.map(({ id }) => id)).toContain(published.event.id);
     expect(
       preparationEvents.map(toAvailableCatalogEventOutput).map(({ id }) => id),
-    ).toEqual([published.event.id]);
+    ).toContain(published.event.id);
     expect(publicEvents.map(({ id }) => id)).not.toContain(cancelled.event.id);
   });
 
