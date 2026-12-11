@@ -85,7 +85,7 @@ contexto independente e aprovou os 52 itens e 14 ACs então existentes.
   - Os gates globais de 109/109 e 50/50 pertencem à avaliação anterior ao
     review; eles não são reapresentados como evidência das correções do PR.
     As evidências pós-review registradas até aqui são `typecheck`, `lint` e a
-    suíte focal de migração 5/5.
+    suíte focal de backend 19/19, que inclui migração 5/5.
 
 ## Desvios
 
