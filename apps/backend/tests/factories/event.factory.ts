@@ -14,6 +14,8 @@ export type EventFactoryInput = {
 
 export function createEventFactory(prisma: PrismaClient) {
   return async function createEvent(input: EventFactoryInput) {
+    const status = input.status ?? 'draft';
+    const cancelledAt = status === 'cancelled' ? new Date() : null;
     return prisma.event.create({
       data: {
         id: randomUUID(),
@@ -22,9 +24,13 @@ export function createEventFactory(prisma: PrismaClient) {
         startsAt: input.startsAt,
         location: input.location,
         capacity: input.capacity,
-        occupiedSeats: input.occupiedSeats ?? 0,
+        occupiedSeats: status === 'cancelled'
+          ? 0
+          : input.occupiedSeats ?? 0,
         priceCents: input.priceCents,
-        status: input.status ?? 'draft',
+        status,
+        cancelledAt,
+        cancelledById: cancelledAt ? input.ownerId : null,
       },
     });
   };

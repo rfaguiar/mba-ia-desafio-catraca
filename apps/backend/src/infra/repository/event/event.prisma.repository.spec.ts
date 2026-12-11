@@ -43,27 +43,22 @@ describe('EventPrismaRepository', () => {
     );
     databaseCreated = true;
     await prisma.$connect();
-    await prisma.$executeRawUnsafe(`
-      CREATE TABLE "users" (
-        "id" UUID NOT NULL,
-        "email" VARCHAR(320) NOT NULL,
-        "name" VARCHAR(120) NOT NULL,
-        "password_hash" TEXT NOT NULL,
-        "role" VARCHAR(20) NOT NULL,
-        "created_at" TIMESTAMPTZ NOT NULL,
-        "updated_at" TIMESTAMPTZ NOT NULL,
-        CONSTRAINT "pk_users" PRIMARY KEY ("id"),
-        CONSTRAINT "uq_users_email" UNIQUE ("email")
-      )
-    `);
-    const migration = await readFile(
-      new URL(
-        '../../../../prisma/migrations/20261206120000_events/migration.sql',
-        import.meta.url,
-      ),
-      'utf8',
-    );
-    await prisma.$executeRawUnsafe(migration);
+    for (const directory of [
+      '20261203125200_foundation',
+      '20261206120000_events',
+      '20261207144500_tickets_and_payment_jobs',
+      '20261207145500_payment_job_ticket_link',
+      '20261210173000_event_cancellation',
+    ]) {
+      const migration = await readFile(
+        new URL(
+          `../../../../prisma/migrations/${directory}/migration.sql`,
+          import.meta.url,
+        ),
+        'utf8',
+      );
+      await prisma.$executeRawUnsafe(migration);
+    }
     await prisma.user.create({
       data: {
         id: ownerId,
