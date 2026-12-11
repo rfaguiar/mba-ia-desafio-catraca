@@ -5,7 +5,7 @@
 - Status: PR #34 aberto; correções da revisão do GitHub Copilot em andamento
 - Branch: `feature/F08-cancelamento-e-estorno`
 - Início: 2026-12-10T20:26:41.290Z
-- Atualização: 2026-12-11T03:06:31Z
+- Atualização: 2026-12-11T03:10:23Z
 - Dependências verdes: F02, F03 e F04
 
 ## Revisões
@@ -48,6 +48,7 @@ contexto independente e aprovou os 52 itens e 14 ACs então existentes.
 | 22R1-test | Regressão de job concluído | `a3bc770` | migração 5/5; subagentes isolados rerevisaram o diff | preservação de job `completed` | Standards 0 / Spec 0 |
 | 22R1-doc | Auditoria do slice | `b31f12a` | documentação e `prd_progress.json`; sem novo gate global | rastreabilidade dos commits de R1 | Standards 1 / Spec 2: agregação excessiva e gates atribuídos sem nova execução |
 | 22R1-doc-fix | Qualificação temporal da auditoria | `5655dc6` | documentação e `prd_progress.json`; sem novo gate global | separação dos commits de correção | Standards 1 / Spec 2: ainda agregava pré-PR e deixava a revisão PR como se encerrada |
+| 22R2 | Projeções, índices e corrida | `1c98387` | 19 testes focados backend; lint e typecheck verdes | estornos persistidos, UUID indexado, reserva anterior ao cancelamento | Standards 0 / Spec 0 |
 
 ## Validações pré-revisão do PR
 
@@ -79,6 +80,8 @@ contexto independente e aprovou os 52 itens e 14 ACs então existentes.
     entradas por commit e separação entre gates históricos e pós-PR.
   - `5655dc6` separou parte da trilha, mas ainda precisava qualificar como
     abertas as correções integrais do PR e rotular os gates como pré-revisão.
+  - `1c98387` conta somente `refunded` persistidos nas projeções, evita casts
+    em colunas UUID e cobre a reserva concluída antes do cancelamento.
   - Os gates globais de 109/109 e 50/50 pertencem à avaliação anterior ao
     review; eles não são reapresentados como evidência das correções do PR.
     As evidências pós-review registradas até aqui são `typecheck`, `lint` e a
