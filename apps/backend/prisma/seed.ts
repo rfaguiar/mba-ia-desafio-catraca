@@ -150,6 +150,7 @@ async function seed(): Promise<void> {
     const f04EventIds = f04EventFixtures.map(({ id }) => id);
     const f04TicketIds = f04TicketFixtures.map(({ id }) => id);
     if (resetF04Fixtures) {
+      await deleteCancellationSnapshots(transaction, f04EventIds);
       const staleTickets = await transaction.ticket.findMany({
         where: {
           eventId: { in: f04EventIds },

@@ -8,6 +8,8 @@ import {
   f08TicketFixtures,
 } from '../../apps/backend/prisma/f08-fixtures.js';
 import { f07EventFixtures } from '../../apps/backend/prisma/f07-fixtures.js';
+import { f04EventFixtures } from '../../apps/backend/prisma/f04-fixtures.js';
+import { EventCancellationPrismaRepository } from '../../apps/backend/src/infra/repository/event/event-cancellation.prisma-repository.js';
 import { config } from '../../apps/backend/src/config/env.js';
 import { createEventCancellationFactory } from '../../apps/backend/tests/factories/event-cancellation.factory.js';
 import {
@@ -119,6 +121,39 @@ test('materializes and resets cancelled F07 fixtures with durable snapshots',
       databaseUrl,
     })).resolves.toBeUndefined();
   });
+
+test('clears stale F04 cancellation snapshots before reset', async () => {
+  const publishedEvent = f04EventFixtures.find(
+    ({ handle }) => handle === 'published-5',
+  );
+  if (!publishedEvent) throw new Error('F04 published fixture is missing');
+  await runSeed({ resetF04Fixtures: true, databaseUrl });
+  const event = await prisma.event.findUniqueOrThrow({
+    where: { id: publishedEvent.id },
+  });
+  await prisma.eventCancellationEvent.create({
+    data: {
+      id: randomUUID(),
+      eventId: event.id,
+      actorId: event.ownerId,
+      cancelledAt: new Date(),
+      refundedCount: 1,
+      cancelledCount: 0,
+    },
+  });
+
+  await runSeed({ resetF04Fixtures: true, databaseUrl });
+  await expect(prisma.eventCancellationEvent.findUnique({
+    where: { eventId: event.id },
+  })).resolves.toBeNull();
+  await expect(
+    new EventCancellationPrismaRepository(prisma).cancel({
+      eventId: event.id,
+      actorId: event.ownerId,
+      cancelledAt: new Date(),
+    }),
+  ).resolves.toMatchObject({ idempotent: false });
+});
 
 test('loads F08 test configuration and declarative transition matrix', async () => {
   expect(config).toMatchObject({
