@@ -126,13 +126,13 @@
         "F03",
         "F04"
       ],
-      "status": "implementing",
+      "status": "done",
       "cycles": 0,
       "failure_reason": null,
-      "report_path": null,
+      "report_path": "docs/F08-cancelamento-e-estorno/eval-report-2026-12-11T02-06-52Z.md",
       "started_at": "2026-12-10T20:26:41.290Z",
-      "updated_at": "2026-12-11T00:58:34.632Z",
-      "completed_at": null
+      "updated_at": "2026-12-11T02:26:00Z",
+      "completed_at": "2026-12-11T02:26:00Z"
     }
   }
 }

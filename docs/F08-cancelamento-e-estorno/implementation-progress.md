@@ -2,18 +2,18 @@
 
 ## Estado atual
 
-- Status: implementação concluída; avaliação canônica e PR pendentes
+- Status: implementação e avaliação canônica concluídas; PR pendente
 - Branch: `feature/F08-cancelamento-e-estorno`
 - Início: 2026-12-10T20:26:41.290Z
-- Atualização: 2026-12-11T00:58:34.632Z
+- Atualização: 2026-12-11T02:26:00Z
 - Dependências verdes: F02, F03 e F04
 
 ## Revisões
 
 Cada commit de comportamento recebeu revisão isolada nos eixos Standards e Spec.
 Todos os achados foram corrigidos em commits adicionais e re-revisados até zero
-pendências. O relatório canônico do contrato será produzido pelo `evaluator` no
-Step 22.
+pendências. A avaliação canônica final foi executada por contexto independente
+e aprovou todos os 52 itens e 14 ACs do contrato.
 
 ## Slices auditáveis
 
@@ -40,7 +40,7 @@ Step 22.
 | 19 | Confirmação irreversível | `7023475`, `4ab9966` | diálogo nativo; 84 testes web; Playwright | UI-CANCEL-01/02 | 0/0 após acessibilidade |
 | 20 | Estado visual | `de4389c`, `12f7a97`, `722fdd1` | 2/2 UI E2E; zero vazamento de preço; summary real | UI-CANCEL-03/04, UI-STATE-01/02 | 0/0 |
 | 21 | Gateway tardio real | `5d83424`, `0dad3e3` | 2 cenários Playwright, 0003/0004; conclusão 30-45s observada | E2E-LATE-01/02 | 0/0 |
-| 22 | Avaliação e PR | pendente | gates completos e evaluator independente; PR e revisão Copilot ainda pendentes | Coverage Manifest completo | evaluator separado obrigatório |
+| 22 | Avaliação e PR | `70ed05e` | evaluator canônico `clean`; gates finais completos; PR e revisão Copilot pendentes | 52/52 itens; 14/14 ACs | evaluator independente obrigatório |
 
 ## Validações finais observadas
 
@@ -49,13 +49,19 @@ Step 22.
 - Cancelamento UI: 2/2.
 - Gestão F03 regressiva: 2/2.
 - Gateway tardio: 2/2, incluindo `0003` e `0004`.
-- `npm run gates`: executar novamente após este registro documental.
+- `npm run gates`: 109 testes de integração e 50 E2E aprovados; lint, typecheck,
+  build, arquitetura, dependências, segredos e smoke/runtime verdes.
+- Evaluator inicial:
+  `eval-report-2026-12-11T01-30-00Z.md`, com 50/52 itens e dois gaps.
+- Correções dos dois gaps: `70ed05e`, re-revisado com Standards 0 / Spec 0.
+- Retry focado: `eval-report-2026-12-11T01-45-12Z.md`, dois itens reaprovados;
+  ACs parciais pela seleção de execução.
+- Avaliador canônico:
+  `eval-report-2026-12-11T02-06-52Z.md`, status `clean`, 52/52 itens e 14/14
+  ACs.
 
 ## Desvios
 
-- `E2E-INTEGRATION-01` depende de F07, que não estava concluído no fechamento do
-  implementation. A implementação F08 prepara o boundary, mas o evaluator
-  registrará se esse item fica bloqueado por ausência do consumidor.
 - Probes F08 são registrados somente fora de produção, sob
   `F08_PREPARATION_PROBES_ENABLED=true`.
 
