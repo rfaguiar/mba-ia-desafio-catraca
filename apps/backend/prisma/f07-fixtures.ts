@@ -119,15 +119,13 @@ export async function materializeF07Fixtures(
     await transaction.$executeRawUnsafe(
       'ALTER TABLE "event_cancellation_events" DISABLE TRIGGER "trg_event_cancellation_events_append_only"',
     );
-    try {
-      await transaction.eventCancellationEvent.deleteMany({
-        where: { eventId: { in: eventIds } },
-      });
-    } finally {
-      await transaction.$executeRawUnsafe(
-        'ALTER TABLE "event_cancellation_events" ENABLE TRIGGER "trg_event_cancellation_events_append_only"',
-      );
-    }
+    const uuids = eventIds.map((id) => `'${id}'::uuid`).join(', ');
+    await transaction.$executeRawUnsafe(
+      `DELETE FROM "event_cancellation_events" WHERE "event_id" IN (${uuids})`,
+    );
+    await transaction.$executeRawUnsafe(
+      'ALTER TABLE "event_cancellation_events" ENABLE TRIGGER "trg_event_cancellation_events_append_only"',
+    );
     await transaction.event.deleteMany({ where: { id: { in: eventIds } } });
   }
 

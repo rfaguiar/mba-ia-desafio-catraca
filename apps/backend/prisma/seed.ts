@@ -648,15 +648,21 @@ async function deleteCancellationSnapshots(
   await transaction.$executeRawUnsafe(
     'ALTER TABLE "event_cancellation_events" DISABLE TRIGGER "trg_event_cancellation_events_append_only"',
   );
-  try {
-    await transaction.eventCancellationEvent.deleteMany({
-      where: { eventId: { in: eventIds } },
-    });
-  } finally {
-    await transaction.$executeRawUnsafe(
-      'ALTER TABLE "event_cancellation_events" ENABLE TRIGGER "trg_event_cancellation_events_append_only"',
-    );
-  }
+  await deleteCancellationRows(transaction, eventIds);
+  await transaction.$executeRawUnsafe(
+    'ALTER TABLE "event_cancellation_events" ENABLE TRIGGER "trg_event_cancellation_events_append_only"',
+  );
+}
+
+async function deleteCancellationRows(
+  transaction: Prisma.TransactionClient,
+  eventIds: string[],
+): Promise<void> {
+  if (eventIds.length === 0) return;
+  const uuids = eventIds.map((id) => `'${id}'::uuid`).join(', ');
+  await transaction.$executeRawUnsafe(
+    `DELETE FROM "event_cancellation_events" WHERE "event_id" IN (${uuids})`,
+  );
 }
 
 function f04PaymentAvailableAt(
