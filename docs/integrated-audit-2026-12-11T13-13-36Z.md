@@ -1,8 +1,8 @@
 # Auditoria integrada final — DESAFIO e PRD
 
-**Data:** `2026-12-11T09-50-39Z`
+**Data:** `2026-12-11T13-13-36Z`
 **Branch auditada:** `master`
-**Commit auditado:** `4f0a5dab554f946d5d896518c05d57ab6e5a93bd`
+**Commit auditado:** `d6583642c1597241ab670a7af3efa0065576940b`
 **Ferramenta:** GitHub Copilot / harness local
 **Modelo:** GitHub Copilot
 **Veredito:** PASS
@@ -18,7 +18,7 @@ gates oficiais.
 
 | Verificação | Evidência | Resultado |
 |---|---|---|
-| Sincronização Git | `HEAD` e `origin/master` em `4f0a5dab554f946d5d896518c05d57ab6e5a93bd` | PASS |
+| Sincronização Git | `HEAD` e `origin/master` em `d6583642c1597241ab670a7af3efa0065576940b` | PASS |
 | Árvores de trabalho | `git status --short --branch` limpo antes desta correção documental | PASS |
 | Gates oficiais | `npm run gates` terminou com código zero | PASS |
 | Integração | 32 arquivos, 132 testes aprovados | PASS |
@@ -36,7 +36,7 @@ integração e E2E crítico.
 | Verificação | Evidência | Resultado |
 |---|---|---|
 | Clone | Repositório público clonado na branch `master` em diretório vazio | PASS |
-| Commit | `git rev-parse HEAD` retornou `4f0a5dab554f946d5d896518c05d57ab6e5a93bd` | PASS |
+| Commit | `git rev-parse HEAD` retornou `d6583642c1597241ab670a7af3efa0065576940b` | PASS |
 | Sincronização remota | O clone ficou em `master...origin/master` no mesmo commit | PASS |
 | Subida | `npm run up` instalou dependências, criou imagens, aplicou migrações e seed, iniciou web, API e PostgreSQL | PASS |
 | Derrubada | `npm run down` removeu containers e rede; nenhuma porta do projeto permaneceu exposta | PASS |
