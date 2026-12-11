@@ -80,7 +80,11 @@ export default async function OrganizerEventPage({
               {resource.status === 'draft' ? (
                 <PublishEventButton eventId={resource.id} />
               ) : null}
-              <EventManagementActions event={resource} />
+              <EventManagementActions event={{
+                id: resource.id,
+                managementUrl: resource.managementUrl,
+                status: resource.status,
+              }} />
             </>
           )}
           <Link href="/organizer">Voltar à lista</Link>

@@ -1,11 +1,31 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { expect, test, type Page } from '@playwright/test';
 
+const execFileAsync = promisify(execFile);
 const cancellableEventId =
   '00000000-0000-4000-8000-000000001801';
 const cancelledEventId =
   '00000000-0000-4000-8000-000000001803';
 
 test.describe('F08 cancellation management', () => {
+  test.beforeEach(async () => {
+    await execFileAsync(
+      'npm',
+      [
+        'run',
+        'prisma:seed:f08-cancellation-fixtures',
+        '--workspace',
+        '@catraca/backend',
+      ],
+      {
+        cwd: process.cwd(),
+        env: process.env,
+        shell: process.platform === 'win32',
+      },
+    );
+  });
+
   test('confirms once and reloads the same URL in terminal state', async ({
     page,
   }) => {
