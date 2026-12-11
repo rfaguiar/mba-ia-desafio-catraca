@@ -8,6 +8,7 @@ import {
 import { EditEventForm } from './edit-event-form';
 import { EventManagementActions } from './event-management-actions';
 import { CancelledEventSummary } from './cancelled-event-summary';
+import { CancelledCheckInProbe } from './cancelled-check-in-probe';
 import { PublishEventButton } from './publish-event-button';
 
 type OrganizerEventPageProps = {
@@ -50,7 +51,10 @@ export default async function OrganizerEventPage({
             <p className="status">{eventStatusLabel(resource.status)}</p>
           ) : null}
           {resource.status === 'cancelled' ? (
-            <CancelledEventSummary event={resource} />
+            <>
+              <CancelledEventSummary event={resource} />
+              <CancelledCheckInProbe eventId={resource.id} />
+            </>
           ) : null}
           {editing ? (
             <EditEventForm event={resource} />

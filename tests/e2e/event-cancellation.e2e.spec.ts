@@ -77,7 +77,21 @@ test.describe('F08 cancellation management', () => {
     await expect(page.getByRole('link', { name: 'Editar' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Publicar|Cancelar evento/u }))
       .toHaveCount(0);
-    await expect(page.getByLabel(/check-in/iu)).toHaveCount(0);
+    await expect(page.getByRole('button', {
+      name: 'Realizar check-in',
+    })).toHaveCount(0);
+  });
+
+  test('shows the exact cancelled check-in message', async ({ page }) => {
+    await login(page);
+    await page.goto(`/organizer/events/${cancelledEventId}`);
+    await page.getByLabel('Código do ingresso').fill(
+      'F08-CANCELLED-EVENT',
+    );
+    await page.getByRole('button', { name: 'Verificar check-in' }).click();
+    await expect(
+      page.getByLabel('Teste de check-in').getByRole('alert'),
+    ).toHaveText('Evento cancelado');
   });
 });
 

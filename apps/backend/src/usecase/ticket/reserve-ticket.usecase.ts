@@ -30,7 +30,43 @@ export class ReserveTicketUseCase {
         ? BuyerEmail.create(input.buyerEmail).value
         : undefined;
 
-    const ticket = await this.unitOfWork.run(async () => {
+    const ticket = await this.reserveWithConflictRetry(
+      input,
+      identity,
+      cardSuffix,
+    );
+
+    return toReserveTicketOutput(ticket);
+  }
+
+  private async reserveWithConflictRetry(
+    input: ReserveTicketInput,
+    identity: string | undefined,
+    cardSuffix: string,
+  ): Promise<Ticket> {
+    const attempts = 3;
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      try {
+        return await this.reserve(input, identity, cardSuffix);
+      } catch (error) {
+        if (
+          !(error instanceof ReservationConflictError) ||
+          attempt === attempts
+        ) {
+          throw error;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    }
+    throw new ReservationConflictError();
+  }
+
+  private async reserve(
+    input: ReserveTicketInput,
+    identity: string | undefined,
+    cardSuffix: string,
+  ): Promise<Ticket> {
+    return this.unitOfWork.run(async () => {
       const event = await this.reservations.lockEvent(input.eventId);
       if (!event || !EventOperabilityPolicy.canSell(event.status)) {
         throw new EventNotAvailableError();
@@ -66,7 +102,5 @@ export class ReserveTicketUseCase {
       });
       return ticket;
     });
-
-    return toReserveTicketOutput(ticket);
   }
 }

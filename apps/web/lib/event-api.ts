@@ -94,6 +94,26 @@ export async function publishEvent(
   );
 }
 
+export async function checkInProbe(
+  eventId: string,
+  code: string,
+): Promise<string> {
+  const response = await fetch(
+    `/api/f08/events/${encodeURIComponent(eventId)}/check-in-probe`,
+    {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code }),
+    },
+  );
+  const body = await response.json() as { message?: unknown };
+  if (typeof body.message !== 'string') {
+    throw new EventApiError(response.status, 'invalid_backend_response');
+  }
+  return body.message;
+}
+
 export async function cancelEvent(
   eventId: string,
 ): Promise<CancelEventOutput> {
