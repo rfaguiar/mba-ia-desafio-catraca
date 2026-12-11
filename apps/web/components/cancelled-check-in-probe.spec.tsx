@@ -14,7 +14,7 @@ test('renders the exact cancelled check-in message', async () => {
     JSON.stringify({ message: 'Evento cancelado' }),
     { status: 409, headers: { 'content-type': 'application/json' } },
   )));
-  render(<CancelledCheckInProbe eventId="event-id" />);
+  render(<CancelledCheckInProbe eventId="event-id" available />);
 
   fireEvent.change(screen.getByLabelText('Código do ingresso'), {
     target: { value: 'F08-CANCELLED-EVENT' },
@@ -26,4 +26,13 @@ test('renders the exact cancelled check-in message', async () => {
   await waitFor(() => {
     expect(screen.getByRole('alert').textContent).toBe('Evento cancelado');
   });
+});
+
+test('does not render when the preparation probe is unavailable', () => {
+  render(<CancelledCheckInProbe eventId="event-id" available={false} />);
+
+  expect(screen.queryByRole('form', { name: 'Teste de check-in' })).toBeNull();
+  expect(screen.queryByRole('button', {
+    name: 'Verificar check-in',
+  })).toBeNull();
 });

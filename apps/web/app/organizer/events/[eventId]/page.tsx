@@ -53,7 +53,12 @@ export default async function OrganizerEventPage({
           {resource.status === 'cancelled' ? (
             <>
               <CancelledEventSummary event={resource} />
-              <CancelledCheckInProbe eventId={resource.id} />
+              <CancelledCheckInProbe
+                eventId={resource.id}
+                available={
+                  process.env['F08_PREPARATION_PROBES_ENABLED'] === 'true'
+                }
+              />
             </>
           ) : null}
           {editing ? (

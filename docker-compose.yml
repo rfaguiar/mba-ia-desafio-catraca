@@ -71,6 +71,7 @@ services:
       WEB_PORT: 3000
       WEB_BASE_URL: http://127.0.0.1:3000
       BFF_BACKEND_URL: http://backend:4000
+      F08_PREPARATION_PROBES_ENABLED: "true"
       PORT: 3000
     ports:
       - "3000:3000"
