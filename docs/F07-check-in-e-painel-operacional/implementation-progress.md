@@ -23,10 +23,12 @@
 | 17. Painel visível | `51beadc` + correção auditável neste commit | testes React/server; typecheck; lint; build; `git diff --check` | UI-DASHBOARD-01/02/03 | Standards 2/2 resolvidos; Spec 0 | leitura server-side e seis categorias; adapter verifica cookie/origem/404 |
 | 18. Formulário de check-in | `1dbc0e7` + correção auditável neste commit | 3 testes React; typecheck; lint; build; `git diff --check` | UI-CHECKIN-01/03/04/05/06 | Standards 0; Spec 1/1 resolvido | feedback único também para erros BFF sem `message` |
 | 19. Estado cancelado e acesso | `faa9098` + correção auditável neste commit | testes React/E2E; typecheck; lint; build; `git diff --check` | UI-CHECKIN-02, UI-DASHBOARD-02, UI-OWNERSHIP-01/02 | Standards 2/2 resolvidos; Spec 0 | participante recebe negação sem painel; cancelado substitui formulário |
-| 20. Evidência, avaliação e PR | `1456275` + correção desta etapa (sem criação de PR por override explícito) | gates estáticos oficiais; 93 integrações; 21+454+76 testes; Playwright F07 3/3; runtime compilado isolado; concorrência/rollback | Coverage Manifest completo e prerequisitos | revisão isolada final corrigida; avaliação canônica separada pendente | PR não criado; E2E F01 global incompatível com isolamento; lifecycle permanece preliminar até avaliação |
+| 20. Evidência, avaliação e PR | `1456275` + correções auditáveis; avaliação final em `9303c91` | gates estáticos oficiais; 93 integrações; 21+454+76 testes; Playwright F07 3/3; runtime compilado isolado; concorrência/rollback | Coverage Manifest completo e prerequisites | revisão isolada final limpa; avaliação canônica separada e pós-merge limpa | PR a abrir; E2E F01 global incompatível com isolamento; item conhecido fora do contrato F07 |
 
 ## Estado
 
-Implementação iniciada a partir da branch corrente. Cada slice subsequente registra
-hash, gates, itens/cobertura e resultado de revisão. Prontidão permanece
-preliminar até a avaliação canônica do contrato.
+Implementação concluída e sincronizada com `master`. Cada slice registra hash,
+gates, itens/cobertura e resultado de revisão. O relatório canônico
+`eval-report-2026-12-11T00-05-47Z.md` avaliou o HEAD pós-merge
+`f2ab6ff425e38d035f6793324d4f478e419a561b` com 32/32 itens e 13/13 critérios
+verificados, status `clean` e estado de progresso `done`.
