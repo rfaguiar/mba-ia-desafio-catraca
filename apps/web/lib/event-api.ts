@@ -108,7 +108,13 @@ export async function checkInProbe(
     },
   );
   const body = await response.json() as { message?: unknown };
-  if (typeof body.message !== 'string') {
+  const allowedDecision =
+    response.ok || response.status === 409 || response.status === 422;
+  if (
+    !allowedDecision ||
+    typeof body.message !== 'string' ||
+    body.message.trim().length === 0
+  ) {
     throw new EventApiError(response.status, 'invalid_backend_response');
   }
   return body.message;
