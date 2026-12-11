@@ -1,16 +1,67 @@
-# F08 — Progresso de implementação
+# F08 - Progresso de implementação
 
 ## Estado atual
 
-- Status: implementação iniciada
-- Branch: `feature/F08-lane-audit`
+- Status: implementação concluída; avaliação canônica e PR pendentes
+- Branch: `feature/F08-cancelamento-e-estorno`
 - Início: 2026-12-10T20:26:41.290Z
-- Escopo: step 1 — diário de implementação e prerequisite estático
-- Dependências: F02, F03 e F04 concluídas na baseline
+- Atualização: 2026-12-11T00:58:34.632Z
+- Dependências verdes: F02, F03 e F04
+
+## Revisões
+
+Cada commit de comportamento recebeu revisão isolada nos eixos Standards e Spec.
+Todos os achados foram corrigidos em commits adicionais e re-revisados até zero
+pendências. O relatório canônico do contrato será produzido pelo `evaluator` no
+Step 22.
 
 ## Slices auditáveis
 
-| Step | Boundary | Status | Commit/assunto | Gates | Contrato/critério | Revisão | Desvios |
-|---|---|---|---|---|---|---|---|
-| 1 | Diário e fixture de transições | pendente da próxima revisão limpa | inicial `52ffd699eb6012e36ce535b22837c6c378c8e9f9` — `docs(F08): iniciar trilha auditável do cancelamento` | JSON e Markdown validados; `npm run gates` e `git diff --check` verdes antes do commit inicial | `plan.md` step 1, P-SLICE e prerequisite Static inputs; sem AC observável próprio | revisão inicial de `52ffd699eb6012e36ce535b22837c6c378c8e9f9`: Standards = 0 / Spec = 1; exigiu correção da trilha auditável | a fixture representa somente estados, sem dados completos de cartão |
-| 1-review | Correção da trilha de revisão | pendente da próxima revisão limpa | corretivo `13ff39a70f5b909dfb7f306033f831104d05ebcf` — `docs(F08): registrar correção da revisão inicial` | JSON e Markdown validados; `git diff --check` verde | registro da revisão pós-commit de `52ffd699eb6012e36ce535b22837c6c378c8e9f9` | revisão pós-correção de `13ff39a70f5b909dfb7f306033f831104d05ebcf`: Standards = 0 / Spec = 1; achado de rastreabilidade documental permanece até este novo commit, que registra o resultado sem alegar revisão limpa não realizada | Step 1 permanece pendente até revisão limpa posterior |
+| Step | Boundary | Commit(s) | Gates e evidências | Contrato | Revisão |
+|---|---|---|---|---|---|
+| 1 | Diário e fixture | `e0d3579`, `a3d22e2`, `9877d15` | JSON/Markdown; gates iniciais; `git diff --check` | prerequisite estático; trilha P-SLICE | Standards 0 / Spec 0 após correções |
+| 2 | Terminalidade | `9fb205b`, `7eccb56` | 119 testes de domínio; lint, typecheck, build, arquitetura | SVC-CANCEL-01/03/04, EVT-CANCEL-01/02 | 0/0 após correção |
+| 3 | Operabilidade | `3996be5` | 40 testes focados; lint, typecheck, build, arquitetura | SVC-OPERABILITY-01/02/03 | Spec 0; documentação consolidada neste diário |
+| 4 | Caso de uso e DTO | `3e052ca` | testes TDD; lint, typecheck, build, arquitetura | SVC-CANCEL-01/02/03/04 | 0/0 |
+| 5 | Migração | `b2927c9`, `a14f555`, `7f1906b`, `0f3ca22` | banco isolado; 5 testes migration; Prisma, lint, typecheck, build | EVT-CANCEL-01/03; constraints e backfill | 0/0 após correções |
+| 6 | Factory, seed e configuração | `c1564bb`, `e92bec5` | 6 testes PostgreSQL; reset idempotente; env/gates | Persistent state e Configuration | 0/0 após correções |
+| 7 | Agregado PostgreSQL | `d73632f` | banco isolado 8/8; rollback e neutralidade | SVC-CANCEL-01/02, SVC-ROLLBACK-01 | Spec 0; docs consolidados |
+| 8 | Transição de tickets | `1734114` | integrações de status, preço, código e check-in histórico | SVC-CANCEL-01/04, EVT-CANCEL-01 | 0/0 |
+| 9 | Jobs e evento durável | `40234bc` | integração atômica jobs/evento | EVT-CANCEL-01/03 | 0/0 |
+| 10 | Idempotência e rollback | `542a654` | concorrência, snapshot e rollback | SVC-CANCEL-03, EVT-CANCEL-02/03 | 0/0 |
+| 11 | Reserva bloqueada | `3ff1524`, `9d035f0`, `515e1c9`, `84f57ee` | 6 testes; 30 transações observadas em lock | SVC-OPERABILITY-03, E2E-CANCEL-07 | 0/0 após sincronização |
+| 12 | Catálogos | `dcdc932`, `0d6787f` | integração HTTP/probe de catálogo | API-OPS-01/02 | 0/0 |
+| 13 | Edição/publicação | `45654da` | testes de boundary e HTTP | API-OPS-04/05, E2E-CANCEL-03/04 | 0/0 |
+| 14 | Snapshot/check-in | `5036caa`, `0d6787f` | integração de snapshot e mensagens exatas | API-OPS-06/07/08, UI-STATE-03 | 0/0 |
+| 15 | Gateway tardio | `519a9fe`, `0dad3e3` | 17 unitários; integração worker; gateway marker idempotente | WRK-LATE-01/02 | 0/0 |
+| 16 | Concorrência integrada | `5d83424`, `0dad3e3` | 30 reservas bloqueadas; estados/jobs finais; sem oversell | E2E-CANCEL-07, E2E-ATOMIC-01 | 0/0 |
+| 17 | Rota Fastify/probes | `0d6787f`, `4271dbc`, `b86f051` | 5 testes HTTP; 401/403/404/409/422/415/200 | API-CANCEL-01..08, API-OPS | 0/0 após correções |
+| 18 | BFF | `d13aa92` | 83 testes web; build; same-origin | API-CANCEL e E2E-CANCEL | 0/0 |
+| 19 | Confirmação irreversível | `7023475`, `4ab9966` | diálogo nativo; 84 testes web; Playwright | UI-CANCEL-01/02 | 0/0 após acessibilidade |
+| 20 | Estado visual | `de4389c`, `12f7a97`, `722fdd1` | 2/2 UI E2E; zero vazamento de preço; summary real | UI-CANCEL-03/04, UI-STATE-01/02 | 0/0 |
+| 21 | Gateway tardio real | `5d83424`, `0dad3e3` | 2 cenários Playwright, 0003/0004; conclusão 30-45s observada | E2E-LATE-01/02 | 0/0 |
+| 22 | Avaliação e PR | pendente | gates completos e evaluator independente; PR e revisão Copilot ainda pendentes | Coverage Manifest completo | evaluator separado obrigatório |
+
+## Validações finais observadas
+
+- HTTP F08: 5/5.
+- Concorrência/reserva: 6/6.
+- Cancelamento UI: 2/2.
+- Gestão F03 regressiva: 2/2.
+- Gateway tardio: 2/2, incluindo `0003` e `0004`.
+- `npm run gates`: executar novamente após este registro documental.
+
+## Desvios
+
+- `E2E-INTEGRATION-01` depende de F07, que não estava concluído no fechamento do
+  implementation. A implementação F08 prepara o boundary, mas o evaluator
+  registrará se esse item fica bloqueado por ausência do consumidor.
+- Probes F08 são registrados somente fora de produção, sob
+  `F08_PREPARATION_PROBES_ENABLED=true`.
+
+## Rollback
+
+Rollback exige reverter a migration somente após impedir novas escritas; o
+cancelamento é terminal e o evento durável é append-only. Operacionalmente,
+integrar por merge commit permite rollback por commit inverso sem reescrever a
+história.
