@@ -41,16 +41,17 @@ test.describe('F02 organizer authorization', () => {
     await expect(page.getByText('Publicado B')).not.toBeVisible();
   });
 
-  test('participant detail URL redirects to login', async ({ page }) => {
+  test('participant detail URL denies operational access', async ({ page }) => {
     await login(page, 'participant@catraca.local');
 
     await page.goto(
       '/organizer/events/00000000-0000-4000-8000-000000000101',
     );
 
-    await expect(page).toHaveURL(
-      /\/login\?next=%2Forganizer%2Fevents%2F00000000-0000-4000-8000-000000000101$/u,
-    );
+    await expect(page.getByText('Acesso negado')).toBeVisible();
+    await expect(page.getByText('Painel operacional')).not.toBeVisible();
+    await expect(page.getByLabel('Código do ingresso')).not.toBeVisible();
+    await expect(page.getByText('Publicado A')).not.toBeVisible();
   });
 
   test('visitor is redirected to login', async ({ page }) => {

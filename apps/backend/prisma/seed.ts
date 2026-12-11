@@ -19,6 +19,7 @@ import {
   f06PendingPaymentJobId,
   f06TicketFixtures,
 } from './f06-fixtures.js';
+import { materializeF07Fixtures } from './f07-fixtures.js';
 
 const DEFAULT_SEED_PASSWORD = 'Catraca123!';
 
@@ -55,6 +56,7 @@ const resetF05Fixtures =
   process.env['RESET_F05_FIXTURES'] === 'true' ||
   process.argv.includes('--reset-f05-fixtures');
 const resetF06Fixtures = process.argv.includes('--reset-f06-fixtures');
+const resetF07Fixtures = process.argv.includes('--reset-f07-fixtures');
 type EventFixture = {
   id: string;
   name: string;
@@ -82,6 +84,10 @@ async function seed(): Promise<void> {
   const seedStartedAt = new Date();
   if (resetF06Fixtures) {
     await seedF06Fixtures(seedStartedAt);
+    return;
+  }
+  if (resetF07Fixtures) {
+    await seedF07Fixtures(seedStartedAt);
     return;
   }
   const passwordHash = await hashSeedPassword();
@@ -294,6 +300,35 @@ async function seed(): Promise<void> {
         : {},
     });
 
+    await materializeF07Fixtures(
+      transaction,
+      seedStartedAt,
+      resetF07Fixtures,
+    );
+  });
+}
+
+async function seedF07Fixtures(seedStartedAt: Date): Promise<void> {
+  const passwordHash = await hashSeedPassword();
+  await prisma.$transaction(async (transaction) => {
+    for (const account of foundationAccounts) {
+      const email = account.email.trim().toLowerCase();
+      await transaction.user.upsert({
+        where: { email },
+        create: {
+          email,
+          name: account.name,
+          passwordHash,
+          role: account.role,
+        },
+        update: {
+          name: account.name,
+          passwordHash,
+          role: account.role,
+        },
+      });
+    }
+    await materializeF07Fixtures(transaction, seedStartedAt, true);
   });
 }
 

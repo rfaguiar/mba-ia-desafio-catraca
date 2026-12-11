@@ -1,12 +1,14 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { getOrganizerEvent } from '../../../../lib/event-api.server';
+import { getOperationalPanel } from '../../../../lib/operational-panel-api.server';
 import {
+  OrganizerAccessDenied,
   OrganizerLayout,
   requireOrganizer,
 } from '../../organizer-layout';
 import { EditEventForm } from './edit-event-form';
 import { PublishEventButton } from './publish-event-button';
+import { CheckInPanel } from './check-in-panel';
 
 type OrganizerEventPageProps = {
   params: Promise<{ eventId: string }>;
@@ -20,7 +22,13 @@ export default async function OrganizerEventPage({
   const { eventId } = await params;
   const nextPath = `/organizer/events/${encodeURIComponent(eventId)}`;
   const session = await requireOrganizer(nextPath);
-  if (!session) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  if (!session) {
+    return (
+      <main>
+        <OrganizerAccessDenied />
+      </main>
+    );
+  }
   const resource = await getOrganizerEvent(eventId);
 
   if (!resource) {
@@ -34,6 +42,7 @@ export default async function OrganizerEventPage({
       </main>
     );
   }
+  const dashboard = await getOperationalPanel(eventId);
 
   const editing =
     resource.status !== 'cancelled' &&
@@ -44,6 +53,12 @@ export default async function OrganizerEventPage({
       <OrganizerLayout name={session.name}>
         <article>
           <h2>{resource.name}</h2>
+          {dashboard ? (
+            <CheckInPanel
+              eventId={resource.id}
+              initialDashboard={dashboard}
+            />
+          ) : null}
           <p className="status">{eventStatusLabel(resource.status)}</p>
           {editing ? (
             <EditEventForm event={resource} />
