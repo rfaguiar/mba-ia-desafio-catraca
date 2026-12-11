@@ -6,7 +6,7 @@
   primeiro review corrigidos e resolvidos
 - Branch: `feature/F08-cancelamento-e-estorno`
 - Início: 2026-12-10T20:26:41.290Z
-- Atualização: 2026-12-11T11:23:05Z
+- Atualização: 2026-12-11T12:09:48Z
 - Dependências verdes: F02, F03 e F04
 
 ## Revisões
@@ -54,6 +54,10 @@ contexto independente e aprovou os 52 itens e 14 ACs então existentes.
 | 22R-final | Validação das correções do PR | commits `cbcd3b1`–`558d458` | `npm run gates`: exit 0; integração 111/111, E2E 50/50, lint/typecheck/build/arquitetura/dependências/segredos/runtime verdes | nove comentários Copilot cobertos; threads ainda não resolvidos | correções de cada boundary revisadas; revalidação global executada |
 | 23 | Integração com master/F07 | merge de `46eb279` | integrações F07/F08 39/39; E2E cruzados 8/8; seeds F07/F08 resetáveis e snapshot durável; lint/typecheck verdes; gate global pendente do merge commit para reconhecer relatórios F07 | coexistência entre cancelamento terminal F08 e painel/check-in F07 | resolução de conflitos preserva F07; UI evita formulário F07 em cancelados, mantém contadores e resumo/probe F08 |
 | 23-fix | Estabilidade E2E integrada | `95373d8`, `f2dc90b` | merge commit + timeout serial F07; `npm run down; npm run gates`: exit 0, 131/131 integração e 53/53 E2E | regressão F07/F08 após integração com `46eb279` | Standards 0 / Spec 0 para o ajuste de timeout; gates globais verdes |
+| 24R1 | Reset F04 pós-cancelamento | `748bf84`, `d7fb1af` | fixture 9/9; reset F04 real e novo cancelamento verdes; lint/typecheck verdes | snapshot obsoleto removido sem quebrar append-only fora do seed | primeira revisão 0/0; correção do caminho ORM para SQL controlado revisada 0/0 |
+| 24R2 | Strict Mode do diálogo | `c3e2f32` | componentes 9/9; lint/typecheck verdes | close obsoleto não fecha diálogo reaberto | Standards 0 / Spec 0 |
+| 24R3 | Falha visível do probe | `1ac1460`, `240d064` | componente 4/4; lint/typecheck verdes | 401/rede/sem mensagem mostram fallback; 409/422 continuam válidos | primeira revisão Standards 1 / Spec 1; correção `240d064` revisada 0/0 |
+| 24-final | Revisão final Copilot | commits `748bf84`–`d7fb1af` | `npm run down; npm run gates`: exit 0, 132/132 integração e 53/53 E2E | três comentários novos do review final | cada commit corretivo revisado; threads prontos para resolução |
 
 ## Validações pré-revisão do PR
 
@@ -119,6 +123,17 @@ contexto independente e aprovou os 52 itens e 14 ACs então existentes.
   sem relaxar asserções.
 - `npm run down; npm run gates` final: exit 0, 131/131 integrações e 53/53 E2E.
 - F07 e F08 permanecem `done` em `docs/prd_progress.json`.
+
+## Fechamento da segunda revisão do PR
+
+- `748bf84`/`d7fb1af`: reset F04 remove snapshots obsoletos por DDL + DELETE
+  SQL na mesma transação; rollback restaura o trigger e um novo cancelamento
+  conclui.
+- `c3e2f32`: evento `close` só chama `onClose` quando o diálogo não foi
+  reaberto pelo segundo setup do Strict Mode.
+- `1ac1460`/`240d064`: o probe limpa estado anterior, mostra pending, rejeita
+  401/respostas vazias e preserva mensagens de domínio 409/422.
+- Gate final: 32 arquivos e 132 testes de integração, depois 53 E2E verdes.
 
 ## Validações da integração F07/F08
 
