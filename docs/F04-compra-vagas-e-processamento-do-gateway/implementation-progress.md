@@ -258,3 +258,15 @@
   SVC-HISTORY-01 estão preparados no boundary persistido. A verificação
   concorrente 5/25 foi exercitada no step 11; HTTP, worker/UI e a feature
   completa pertencem às fases seguintes e ao evaluator final.
+
+## Reavaliação de identidade do avaliador (2026-12-15)
+
+- Motivo: a correção do desafio apontou que os relatórios anteriores não
+  registravam ferramenta e modelo do avaliador. Os relatórios antigos foram
+  preservados sem edição.
+- Novo relatório: [`eval-report-2026-12-15T16-47-35Z.md`](eval-report-2026-12-15T16-47-35Z.md), contexto
+  independente (Claude Code, subagente com a skill `evaluator`, modelo
+  `claude-opus-5-5`), commit avaliado `baae642`.
+- Veredito: `clean`, 40/40 itens PASS e 13/13 ACs verificados.
+  A rajada R07 (duas rodadas, 30 compras, lotação 5) deu 5 `202` e 25 `409
+  sold_out` por API, BFF e caso de uso.

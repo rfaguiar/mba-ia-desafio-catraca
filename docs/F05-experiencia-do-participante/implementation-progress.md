@@ -135,3 +135,24 @@ próxima observação ancorada em uma nova leitura da coleção autorizada.
   final marcou 28/28 itens e 8/8 ACs como verificados. As revisões finais
   Standards/Spec 0/0 dos steps 18, 19 e 20 estão vinculadas respectivamente a
   `d1941ca`, `f7a55d3` e `f70cdc2`.
+
+## Reavaliação de identidade do avaliador (2026-12-15)
+
+- Motivo: a correção do desafio apontou que os relatórios anteriores não
+  registravam ferramenta e modelo do avaliador. Os relatórios antigos foram
+  preservados sem edição.
+- Novo relatório: `eval-report-2026-12-15T16-47-15Z.md` (removido; ver `83908f8`), contexto
+  independente (Claude Code, subagente com a skill `evaluator`, modelo
+  `claude-opus-5-5`), commit avaliado `baae642`.
+- Veredito: `clean`, 28/28 itens PASS e 8/8 ACs verificados.
+  Inclui baseline visual de todos os itens UI/E2E (30 screenshots).
+- Revisão do PR #38 reprovou `eval-report-2026-12-15T16-47-15Z.md`: ele
+  registrava o número completo do cartão de teste, contrariando o PRD
+  ("o número completo do cartão não aparece em ... relatórios"). Como nunca
+  chegou à `master`, foi removido da árvore sem edição e permanece no
+  histórico do Git no commit `83908f8`.
+- Reavaliação: [`eval-report-2026-12-15T17-15-44Z.md`](eval-report-2026-12-15T17-15-44Z.md),
+  mesmo avaliador independente (Claude Code, `claude-opus-5-5`), commit
+  avaliado `83908f8`, `clean` com 28/28 itens e 8/8 ACs. Cartão mascarado
+  (`4000********0001`); busca por sequências de 13 a 19 dígitos no relatório
+  retornou zero ocorrências. É o relatório de referência de F05.
