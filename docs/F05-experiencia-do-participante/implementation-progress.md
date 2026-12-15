@@ -148,8 +148,9 @@ próxima observação ancorada em uma nova leitura da coleção autorizada.
   Inclui baseline visual de todos os itens UI/E2E (30 screenshots).
 - Revisão do PR #38 reprovou `eval-report-2026-12-15T16-47-15Z.md`: ele
   registrava o número completo do cartão de teste, contrariando o PRD
-  ("o número completo do cartão não aparece em ... relatórios"). O relatório
-  foi preservado sem edição, como histórico.
+  ("o número completo do cartão não aparece em ... relatórios"). Como nunca
+  chegou à `master`, foi removido da árvore sem edição e permanece no
+  histórico do Git no commit `83908f8`.
 - Reavaliação: [`eval-report-2026-12-15T17-15-44Z.md`](eval-report-2026-12-15T17-15-44Z.md),
   mesmo avaliador independente (Claude Code, `claude-opus-5-5`), commit
   avaliado `83908f8`, `clean` com 28/28 itens e 8/8 ACs. Cartão mascarado
