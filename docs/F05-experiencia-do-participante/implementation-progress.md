@@ -135,3 +135,14 @@ próxima observação ancorada em uma nova leitura da coleção autorizada.
   final marcou 28/28 itens e 8/8 ACs como verificados. As revisões finais
   Standards/Spec 0/0 dos steps 18, 19 e 20 estão vinculadas respectivamente a
   `d1941ca`, `f7a55d3` e `f70cdc2`.
+
+## Reavaliação de identidade do avaliador (2026-12-15)
+
+- Motivo: a correção do desafio apontou que os relatórios anteriores não
+  registravam ferramenta e modelo do avaliador. Os relatórios antigos foram
+  preservados sem edição.
+- Novo relatório: [`eval-report-2026-12-15T16-47-15Z.md`](eval-report-2026-12-15T16-47-15Z.md), contexto
+  independente (Claude Code, subagente com a skill `evaluator`, modelo
+  `claude-opus-5-5`), commit avaliado `baae642`.
+- Veredito: `clean`, 28/28 itens PASS e 8/8 ACs verificados.
+  Inclui baseline visual de todos os itens UI/E2E (30 screenshots).
