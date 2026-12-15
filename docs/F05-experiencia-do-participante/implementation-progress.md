@@ -141,7 +141,7 @@ próxima observação ancorada em uma nova leitura da coleção autorizada.
 - Motivo: a correção do desafio apontou que os relatórios anteriores não
   registravam ferramenta e modelo do avaliador. Os relatórios antigos foram
   preservados sem edição.
-- Novo relatório: [`eval-report-2026-12-15T16-47-15Z.md`](eval-report-2026-12-15T16-47-15Z.md), contexto
+- Novo relatório: `eval-report-2026-12-15T16-47-15Z.md` (removido; ver `83908f8`), contexto
   independente (Claude Code, subagente com a skill `evaluator`, modelo
   `claude-opus-5-5`), commit avaliado `baae642`.
 - Veredito: `clean`, 28/28 itens PASS e 8/8 ACs verificados.
