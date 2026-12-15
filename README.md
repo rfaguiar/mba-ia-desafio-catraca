@@ -81,6 +81,7 @@ nunca deve ser prefixada nem exposta como variável do frontend.
 | Estado das features | [`docs/prd_progress.json`](docs/prd_progress.json) |
 | Diário de F01 | [`docs/F01-fundacao-da-plataforma-e-harness/implementation-progress.md`](docs/F01-fundacao-da-plataforma-e-harness/implementation-progress.md) |
 | Guias de agentes | [`AGENTS.md`](AGENTS.md) e [`docs/agent-guides/`](docs/agent-guides/) |
+| Skills de agentes | [`.agents/skills/`](.agents/skills/); no Claude Code, [`CLAUDE.md`](CLAUDE.md) importa `AGENTS.md` e `npm run skills:claude` vincula as skills em `.claude/skills/` |
 | Relatórios de avaliação por feature | `docs/F<ID>-*/eval-report-*.md` |
 | Auditoria integrada final | [`docs/integrated-audit-2026-12-11T13-13-36Z.md`](docs/integrated-audit-2026-12-11T13-13-36Z.md) |
 | Harness | [`scripts/`](scripts/) e [`docker-compose.yml`](docker-compose.yml) |
