@@ -72,6 +72,48 @@ nunca deve ser prefixada nem exposta como variável do frontend.
 - worker PostgreSQL no processo do backend, sem Redis;
 - imagens multi-stage não root e Compose com namespace exclusivo `catraca-f01`.
 
+## Decisões
+
+### Como R07 foi garantida sob concorrência
+
+A lotação é protegida no PostgreSQL, não na memória do processo, porque web e
+API de parceiros compram pelo mesmo caso de uso e podem rodar em várias
+conexões ao mesmo tempo.
+
+- **Lock pessimista por evento:** cada compra abre uma transação e lê o evento
+  com `SELECT ... FOR UPDATE`
+  ([`ticket-reservation.prisma.repository.ts`](apps/backend/src/infra/repository/ticket/ticket-reservation.prisma.repository.ts)).
+  Compras do mesmo evento são serializadas; eventos diferentes não disputam o
+  mesmo lock.
+- **Contagem e decisão dentro do lock:**
+  [`reserve-ticket.usecase.ts`](apps/backend/src/usecase/ticket/reserve-ticket.usecase.ts)
+  conta os ingressos `pending`/`confirmed`, confere que a contagem bate com
+  `occupied_seats` e recusa com `SoldOutError` (`409 sold_out`) quando
+  `ocupadas >= lotação`. Ingresso, incremento de vaga e job de pagamento são
+  gravados na mesma transação: ou tudo persiste, ou nada.
+- **Incremento condicional:** `occupied_seats` só sobe com
+  `UPDATE ... WHERE occupied_seats = <valor lido> AND status = 'published'`.
+  Se nenhuma linha muda, a transação aborta como conflito; conflitos têm até 3
+  tentativas antes de falhar, sem nunca ultrapassar a lotação.
+- **Última barreira no schema:** a constraint
+  `CHECK (occupied_seats >= 0 AND occupied_seats <= capacity)`
+  ([migration de eventos](apps/backend/prisma/migrations/20261206120000_events/migration.sql))
+  rejeita qualquer escrita que ultrapasse a lotação, mesmo de um caminho futuro
+  que esqueça o lock.
+- **Liberação de vaga:** a recusa do gateway decrementa `occupied_seats` na
+  mesma transação que move o ingresso de `pending` para `declined`
+  ([`ticket.prisma.repository.ts`](apps/backend/src/infra/repository/ticket/ticket.prisma.repository.ts)),
+  então a vaga volta a ficar disponível sem deriva entre contador e ingressos.
+
+Prova: duas rodadas, cada uma em evento novo com lotação 5, de 30 compras
+simultâneas. [`tests/integration/ticket-concurrency.spec.ts`](tests/integration/ticket-concurrency.spec.ts)
+dispara a rajada no caso de uso e exige 5 reservas, 25 `SoldOutError` e
+`occupied_seats = 5`;
+[`tests/integration/partner-purchase-concurrency.spec.ts`](tests/integration/partner-purchase-concurrency.spec.ts)
+repete a rajada por HTTP na API de parceiros e exige 5 `202` e 25 `409`. O
+avaliador de F04 refaz as duas rodadas contra o runtime real
+(`E2E-CONCURRENCY-01`).
+
 ## Mapa de artefatos
 
 | Artefato | Local |
